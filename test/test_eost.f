@@ -248,9 +248,10 @@ c
       integer freeunit
       real*8 kelvin0
       real*8 deltag0
+      real*8 deltagk0,deltags0
       real*8 gmax,gdiff
-      real*8 efreetot
       real*8 fmean0(5)
+      real*8 fkern0(5),fsamp0(5)
       real*8 gkern0(5,5)
       logical exist
       logical stray
@@ -291,10 +292,13 @@ c
       nlmdahist = 3
       call buildostindex
       call buildkernels
-      lmdadeltag = efreetot ()
       deltag0 = lmdadeltag
+      deltagk0 = deltagkernel
+      deltags0 = deltagsample
       do i = 1, 5
          fmean0(i) = lmdafmean(i)
+         fkern0(i) = fkernelmean(i)
+         fsamp0(i) = fsamplemean(i)
          do j = 1, 5
             gkern0(i,j) = gkernel(i,j)
          end do
@@ -347,6 +351,14 @@ c
      &                  'initostfile restores the theta velocity')
       call assert_array1 (lmdafmean,fmean0,5,1.0d-12,
      &                    'initostfile restores the mean force')
+      call assert_array1 (fkernelmean,fkern0,5,1.0d-12,
+     &                    'initostfile restores the kernel mean force')
+      call assert_array1 (fsamplemean,fsamp0,5,1.0d-12,
+     &                    'initostfile restores the sample mean force')
+      call assert_real (deltagkernel,deltagk0,1.0d-12,
+     &                  'initostfile restores the kernel estimate')
+      call assert_real (deltagsample,deltags0,1.0d-12,
+     &                  'initostfile restores the sample estimate')
       gmax = 0.0d0
       gdiff = 0.0d0
       do i = 1, 5
@@ -1532,25 +1544,25 @@ c
       call assert_real (gkernel(4,4),expected,1.0d-12,
      &                  'buildgkernel off-center value')
 c
-c     updategkernel adds only the newest gaussian to current grid
+c     addkernelhist adds only the newest gaussian to current grid
 c
       gkernel = 0.0d0
-      call updategkernel
+      call addkernelhist (nlmdahist,.false.)
       call assert_real (gkernel(3,3),1.0d0,1.0d-12,
-     &                  'updategkernel center value')
+     &                  'addkernelhist g newest center')
 c
 c     adding a taller gaussian updates only from the new history entry
 c
       nlmdahist = 2
       call sethist (2,0.75d0,1.0d0,2.0d0*height,wlmda,wflmda)
       call buildostindex
-      call updategkernel
+      call addkernelhist (nlmdahist,.false.)
       expected = 2.0d0 + exp(-1.0d0)
       call assert_real (gkernel(4,4),expected,1.0d-12,
-     &                  'updategkernel added new center')
+     &                  'addkernelhist g added new center')
       expected = 1.0d0 + 2.0d0*exp(-1.0d0)
       call assert_real (gkernel(3,3),expected,1.0d-12,
-     &                  'updategkernel keeps old plus new overlap')
+     &                  'addkernelhist keeps old plus new overlap')
 c
 c     egkernel evaluates the continuous gaussian and derivatives
 c
@@ -1716,13 +1728,13 @@ c
       gkernelmax(3) = log(4.0d0) * rt
       call buildfkernel
       expected = 1.0d0 / 3.0d0
-      call assert_real (lmdafmean(3),expected,1.0d-12,
+      call assert_real (fkernelmean(3),expected,1.0d-12,
      &                  'buildfkernel weighted mean force')
-      call assert_real (lmdafmean(1),0.0d0,1.0d-12,
+      call assert_real (fkernelmean(1),0.0d0,1.0d-12,
      &                  'buildfkernel empty row')
 c
 c     build gkernel incrementally from multiple gaussians using
-c     updategkernel, then construct the f kernel
+c     addkernelhist, then construct the f kernel
 c
       call resetost (5,5,4)
       rt = gasconst * kelvin
@@ -1731,17 +1743,17 @@ c
       nlmdahist = 1
       call sethist (1,0.25d0,-1.0d0,1.0d0*height,wlmda,wflmda)
       call buildostindex
-      call updategkernel
+      call addkernelhist (nlmdahist,.false.)
 c
       nlmdahist = 2
       call sethist (2,0.50d0, 0.0d0,2.0d0*height,wlmda,wflmda)
       call buildostindex
-      call updategkernel
+      call addkernelhist (nlmdahist,.false.)
 c
       nlmdahist = 3
       call sethist (3,0.75d0, 1.0d0,3.0d0*height,wlmda,wflmda)
       call buildostindex
-      call updategkernel
+      call addkernelhist (nlmdahist,.false.)
 c
       call buildfkernel
 c
@@ -1755,7 +1767,7 @@ c
       
       expected = (-2.d0*w1 - w2 + w4 + 2.d0*w5)
      &     /(w1+w2+w3+w4+w5)
-      call assert_real (lmdafmean(3),expected,1.0d-12,
+      call assert_real (fkernelmean(3),expected,1.0d-12,
      &                  'buildfkernel from updated gkernel')
 c
 c     the weights undo the bias on the atoms at the bath temperature,
@@ -1775,10 +1787,10 @@ c
      &                     'buildfkernel hot weights would differ')
       lmdakelvin = 3.0d0 * kelvin
       call buildfkernel
-      call assert_real (lmdafmean(3),expected,1.0d-12,
+      call assert_real (fkernelmean(3),expected,1.0d-12,
      &                  'buildfkernel mean force at a hot lambda')
       call buildkernels
-      call assert_real (lmdafmean(3),expected,1.0d-12,
+      call assert_real (fkernelmean(3),expected,1.0d-12,
      &                  'buildkernels mean force at a hot lambda')
       lmdakelvin = 0.0d0
 c
@@ -1793,7 +1805,7 @@ c
       call buildfkernel
       wratio = exp((499.0d0-500.0d0)/rt)
       expected = (-1.0d0 + wratio) / (1.0d0 + wratio)
-      call assert_real (lmdafmean(3),expected,1.0d-12,
+      call assert_real (fkernelmean(3),expected,1.0d-12,
      &                  'buildfkernel large bias no overflow')
       return
       end
@@ -1862,7 +1874,7 @@ c
       call buildgkernel
       call buildfkernel
       do i = 1, nlmda
-         fref(i) = lmdafmean(i)
+         fref(i) = fkernelmean(i)
          do j = 1, nflmda
             gref(i,j) = gkernel(i,j)
          end do
@@ -1900,20 +1912,20 @@ c
          fsumref(i) = fsum
          pfref(i) = partfunc
       end do
-      call assert_array1 (lmdafmean,fmanual,nlmda,1.0d-12,
+      call assert_array1 (fkernelmean,fmanual,nlmda,1.0d-12,
      &                    'buildfkernel all-row weighted mean')
-      call assert_array1 (lmdafsum,fsumref,nlmda,1.0d-12,
+      call assert_array1 (fkernelsum,fsumref,nlmda,1.0d-12,
      &                    'buildfkernel fsum accumulator')
-      call assert_array1 (lmdafwt,pfref,nlmda,1.0d-12,
+      call assert_array1 (fkernelwt,pfref,nlmda,1.0d-12,
      &                    'buildfkernel partfunc accumulator')
 c
-c     buildkernels must produce the same gkernel, lmdafmean and
-c     free energy accumulators as the old full rebuild path
+c     buildkernels must produce the same gkernel, kernel mean force
+c     and its accumulators as the separate g and f kernel builds
 c
       do i = 1, nlmda
-         lmdafmean(i) = -123.0d0
-         lmdafsum(i) = -123.0d0
-         lmdafwt(i) = -123.0d0
+         fkernelmean(i) = -123.0d0
+         fkernelsum(i) = -123.0d0
+         fkernelwt(i) = -123.0d0
          do j = 1, nflmda
             gkernel(i,j) = -123.0d0
          end do
@@ -1921,11 +1933,11 @@ c
       call buildkernels
       call assert_array2 (gkernel,gref,nlmda,nflmda,1.0d-12,
      &                    'buildkernels gkernel reference')
-      call assert_array1 (lmdafmean,fref,nlmda,1.0d-12,
-     &                    'buildkernels lmdafmean reference')
-      call assert_array1 (lmdafsum,fsumref,nlmda,1.0d-12,
+      call assert_array1 (fkernelmean,fref,nlmda,1.0d-12,
+     &                    'buildkernels fkernelmean reference')
+      call assert_array1 (fkernelsum,fsumref,nlmda,1.0d-12,
      &                    'buildkernels fsum reference')
-      call assert_array1 (lmdafwt,pfref,nlmda,1.0d-12,
+      call assert_array1 (fkernelwt,pfref,nlmda,1.0d-12,
      &                    'buildkernels partfunc reference')
 c
 c     incrementally updating kernels one history at a time must match
@@ -1951,16 +1963,16 @@ c
             call sethist (ihist,1.00d0,0.0d0,0.9d0*height,wlmda,wflmda)
          end if
          call buildostindex
-         call updatekernels
+         call addkernelhist (nlmdahist,.true.)
       end do
       call assert_array2 (gkernel,gref,nlmda,nflmda,1.0d-12,
-     &                    'updatekernels gkernel reference')
-      call assert_array1 (lmdafmean,fref,nlmda,1.0d-12,
-     &                    'updatekernels lmdafmean reference')
-      call assert_array1 (lmdafsum,fsumref,nlmda,1.0d-12,
-     &                    'updatekernels fsum reference')
-      call assert_array1 (lmdafwt,pfref,nlmda,1.0d-12,
-     &                    'updatekernels partfunc reference')
+     &                    'addkernelhist gkernel reference')
+      call assert_array1 (fkernelmean,fref,nlmda,1.0d-12,
+     &                    'addkernelhist fkernelmean reference')
+      call assert_array1 (fkernelsum,fsumref,nlmda,1.0d-12,
+     &                    'addkernelhist fsum reference')
+      call assert_array1 (fkernelwt,pfref,nlmda,1.0d-12,
+     &                    'addkernelhist partfunc reference')
       return
       end
 c
@@ -2411,10 +2423,10 @@ c
       nlmdahist = 3
       call sethist (3,0.5d0,-1.0d0,1.5d0,0.25d0,1.0d0)
       call buildostindex
-      call updatekernels
+      call addkernelhist (nlmdahist,.true.)
       do i = 1, nlmda
          call assert_real (gkernelmax(i),brutegkmax(i),1.0d-12,
-     &                     'updatekernels running maximum')
+     &                     'addkernelhist running maximum')
       end do
 c
 c     the g kernel only path reproduces both kernel and maximum
@@ -2538,18 +2550,18 @@ c
          call assert_logical (lmdasampled(i),i.ge.4,
      &                        'buildkernels rows with support')
       end do
-      call assert_real (lmdafmean(3),0.0d0,0.0d0,
+      call assert_real (fkernelmean(3),0.0d0,0.0d0,
      &                  'buildkernels empty row mean force')
 c
 c     the g kernel and f kernel path sets the same row weights
 c
       do i = 1, nlmda
-         wtref(i) = lmdafwt(i)
-         lmdafwt(i) = -123.0d0
+         wtref(i) = fkernelwt(i)
+         fkernelwt(i) = -123.0d0
       end do
       call buildgkernel
       call buildfkernel
-      call assert_array1 (lmdafwt,wtref,nlmda,1.0d-12,
+      call assert_array1 (fkernelwt,wtref,nlmda,1.0d-12,
      &                    'buildfkernel row weights')
       do i = 1, nlmda
          call assert_logical (lmdasampled(i),i.ge.4,
@@ -2568,9 +2580,9 @@ c
       do i = 1, nlmda
          call assert_logical (lmdasampled(i),.false.,
      &                        'zero height gaussian rows without data')
-         call assert_real (lmdafsum(i),0.0d0,0.0d0,
+         call assert_real (fkernelsum(i),0.0d0,0.0d0,
      &                     'zero height gaussian row force sum')
-         call assert_real (lmdafmean(i),0.0d0,0.0d0,
+         call assert_real (fkernelmean(i),0.0d0,0.0d0,
      &                     'zero height gaussian row mean force')
       end do
 c
@@ -2584,14 +2596,14 @@ c
       call buildostindex
       call buildkernels
       do i = 1, nlmda
-         wtref(i) = lmdafwt(i)
-         sumref(i) = lmdafsum(i)
+         wtref(i) = fkernelwt(i)
+         sumref(i) = fkernelsum(i)
       end do
       call buildgkernel
       call buildfkernel
-      call assert_array1 (lmdafwt,wtref,nlmda,1.0d-12,
+      call assert_array1 (fkernelwt,wtref,nlmda,1.0d-12,
      &                    'zero height gaussian row weights')
-      call assert_array1 (lmdafsum,sumref,nlmda,1.0d-12,
+      call assert_array1 (fkernelsum,sumref,nlmda,1.0d-12,
      &                    'zero height gaussian row force sums')
       do i = 1, nlmda
          call assert_logical (lmdasampled(i),i.ge.4,
@@ -3608,12 +3620,14 @@ c
 c
 c     "test_eost_meanforce" checks the OST-MEANFORCE keyword, the sample
 c     mean force of a small history against weights found by hand,
-c     that the sample mean force built one gaussian at a time matches
-c     a rebuild from the history, that the interpolated and the direct
-c     bias give the same weights at grid nodes, that the kernel and the
-c     sample mean force each take the mean force of the lambda bins
-c     alone when selected, and that the free energy, the bias and the
-c     sampled bins read it
+c     that both mean forces are built whatever the selection, that the
+c     kernel one matches the separate kernel build, that both built one
+c     gaussian at a time match a rebuild from the history, that the
+c     interpolated and the direct bias give the same weights at grid
+c     nodes, and that "ostmeanforce" sets both free energy estimates
+c     and copies the selected mean force, which the reported free
+c     energy, the bias and the sampled bins then read, so a change of
+c     the selection needs no rebuild
 c
 c
       subroutine test_eost_meanforce
@@ -3633,10 +3647,11 @@ c
       real*8 g2,g3,w2,w3
       real*8 fref
       real*8 eref,dref
+      real*8 ekref
       real*8 vbias,dbias
       real*8 efreetot
       real*8 meandir(9),wtdir(9)
-      real*8 kmean(9)
+      real*8 kmean(9),kwt(9)
       logical lmdasampled
 c
 c
@@ -3689,76 +3704,97 @@ c
       fref = (0.0d0 + 1.0d0*w2 + 0.0d0*w3) / (1.0d0 + w2 + w3)
       ilmda = lmdabin(0.5d0)
 c
-c     rebuild from the history with the direct sum of the bias; the
-c     sample mean force fills only the bin of the gaussians, where the
-c     kernel would also fill the neighbors within the lambda cutoff
+c     rebuild from the history with the direct sum of the bias, with
+c     the kernel mean force selected; the sample mean force is built
+c     anyway and fills only the bin of the gaussians, while the kernel
+c     one also fills the neighbors within the lambda cutoff
 c
-      ostsampmean = .true.
+      ostsampmean = .false.
       ostinterpol = .false.
       fastkernel = .true.
       call buildkernels
-      call assert_real (lmdafmean(ilmda),fref,1.0d-12,
+      call assert_real (fsamplemean(ilmda),fref,1.0d-12,
      &                  'meanforce rebuild sample mean force')
-      call assert_real (lmdafwt(ilmda)*exp(g3/rt),1.0d0+w2+w3,
+      call assert_real (fsamplewt(ilmda)*exp(g3/rt),1.0d0+w2+w3,
      &                  1.0d-12,'meanforce rebuild total weight')
       do i = 1, nlmda
-         meandir(i) = lmdafmean(i)
-         wtdir(i) = lmdafwt(i)
+         meandir(i) = fsamplemean(i)
+         wtdir(i) = fsamplewt(i)
+         kmean(i) = fkernelmean(i)
+         kwt(i) = fkernelwt(i)
          if (i .ne. ilmda) then
-            call assert_real (lmdafwt(i),0.0d0,0.0d0,
+            call assert_real (fsamplewt(i),0.0d0,0.0d0,
      &                        'meanforce sample fills its own bin')
          end if
       end do
+      call assert_logical (fkernelwt(ilmda+1).gt.0.0d0,.true.,
+     &                     'meanforce kernel fills the neighbors')
+c
+c     the separate g and f kernel builds give the same kernel and
+c     sample mean forces
+c
+      call buildgkernel
+      call buildfkernel
+      call assert_array1 (fkernelmean,kmean,nlmda,1.0d-12,
+     &                    'meanforce kernel matches separate build')
+      call assert_array1 (fsamplemean,meandir,nlmda,1.0d-12,
+     &                    'meanforce sample matches separate build')
+c
+c     the selection changes neither mean force
+c
+      ostsampmean = .true.
+      call buildkernels
+      call assert_array1 (fkernelmean,kmean,nlmda,1.0d-12,
+     &                    'meanforce kernel under sample selection')
+      call assert_array1 (fsamplemean,meandir,nlmda,1.0d-12,
+     &                    'meanforce sample under sample selection')
 c
 c     add the gaussians one at a time, as each deposit does
 c
+      lmdadeltag = 1.0d0
       call clearkernels
+      call assert_real (lmdadeltag,0.0d0,0.0d0,
+     &                  'meanforce clearkernels zeroes the estimate')
       do k = 1, nhist
          nlmdahist = k
-         call addsampmean (k)
-         call updatekernels
+         call addosthist (k)
       end do
-      call assert_array1 (lmdafmean,meandir,nlmda,1.0d-12,
-     &                    'meanforce incremental mean force')
-      call assert_array1 (lmdafwt,wtdir,nlmda,1.0d-12,
-     &                    'meanforce incremental weight')
+      call assert_array1 (fsamplemean,meandir,nlmda,1.0d-12,
+     &                    'meanforce incremental sample mean force')
+      call assert_array1 (fsamplewt,wtdir,nlmda,1.0d-12,
+     &                    'meanforce incremental sample weight')
+      call assert_array1 (fkernelmean,kmean,nlmda,1.0d-12,
+     &                    'meanforce incremental kernel mean force')
+      call assert_array1 (fkernelwt,kwt,nlmda,1.0d-12,
+     &                    'meanforce incremental kernel weight')
 c
 c     the interpolated bias equals the grid at the nodes, so it gives
 c     the same weights as the direct sum
 c
       ostinterpol = .true.
       call buildkernels
-      call assert_array1 (lmdafmean,meandir,nlmda,1.0d-12,
+      call assert_array1 (fsamplemean,meandir,nlmda,1.0d-12,
      &                    'meanforce interpolated mean force')
-      call assert_array1 (lmdafwt,wtdir,nlmda,1.0d-12,
+      call assert_array1 (fsamplewt,wtdir,nlmda,1.0d-12,
      &                    'meanforce interpolated weight')
 c
-c     the kernel mean force takes the place of the sample one when it
-c     is selected, matching the separate kernel build with no trace of
-c     the sample, and the sample one then returns unchanged
-c
-      ostsampmean = .false.
-      call buildkernels
-      do i = 1, nlmda
-         kmean(i) = lmdafmean(i)
-      end do
-      call assert_logical (lmdafwt(ilmda+1).gt.0.0d0,.true.,
-     &                     'meanforce kernel fills the neighbors')
-      call buildgkernel
-      call buildfkernel
-      call assert_array1 (lmdafmean,kmean,nlmda,1.0d-12,
-     &                    'meanforce kernel matches separate build')
-      ostsampmean = .true.
-      call buildkernels
-      call assert_array1 (lmdafmean,meandir,nlmda,1.0d-12,
-     &                    'meanforce sample after kernel unchanged')
-c
-c     the reported free energy, the bias and the sampled bins all read
-c     the one mean force of the lambda bins
+c     the rebuild sets both free energy estimates, each following its
+c     own mean force, and the reported free energy, the bias and the
+c     sampled bins read the selected one, which a new selection
+c     replaces without a rebuild
 c
       use_ost = .true.
       use_lmdafill = .false.
       call efreeprof (1.0d0,meandir,eref,dref)
+      call efreeprof (1.0d0,kmean,ekref,dref)
+      call assert_array1 (lmdafmean,meandir,nlmda,0.0d0,
+     &                    'meanforce selects the sample mean force')
+      call assert_real (deltagsample,eref,1.0d-12,
+     &                  'meanforce sample free energy estimate')
+      call assert_real (deltagkernel,ekref,1.0d-12,
+     &                  'meanforce kernel free energy estimate')
+      call assert_real (lmdadeltag,eref,0.0d0,
+     &                  'meanforce selected sample estimate')
       call assert_real (efreetot(),eref,1.0d-12,
      &                  'meanforce sample free energy')
       call efreebias (0.5d0,vbias,dbias)
@@ -3769,6 +3805,20 @@ c
      &                     'meanforce sample bin has data')
       call assert_logical (lmdasampled(ilmda+1),.false.,
      &                     'meanforce sample neighbor empty')
+      ostsampmean = .false.
+      call ostmeanforce
+      call assert_array1 (lmdafmean,kmean,nlmda,0.0d0,
+     &                    'meanforce selects the kernel mean force')
+      call assert_real (lmdadeltag,ekref,0.0d0,
+     &                  'meanforce selected kernel estimate')
+      call assert_real (efreetot(),ekref,1.0d-12,
+     &                  'meanforce kernel free energy')
+      call efreebias (0.5d0,vbias,dbias)
+      call efreeprof (0.5d0,kmean,eref,dref)
+      call assert_real (vbias,eref,1.0d-12,'meanforce kernel bias')
+      call assert_real (dbias,dref,1.0d-12,'meanforce kernel slope')
+      call assert_logical (lmdasampled(ilmda+1),.true.,
+     &                     'meanforce kernel neighbor has data')
 c
 c     restore a clean OST state
 c
@@ -4108,18 +4158,13 @@ c
       if (allocated(lmdafhist))  deallocate (lmdafhist)
       if (allocated(ostwlhist))  deallocate (ostwlhist)
       if (allocated(ostwfhist))  deallocate (ostwfhist)
-      if (allocated(lmdafmean))  deallocate (lmdafmean)
-      if (allocated(lmdafsum))  deallocate (lmdafsum)
       if (allocated(gfkernel))  deallocate (gfkernel)
       if (allocated(gkernel))  deallocate (gkernel)
       if (allocated(glfkernel))  deallocate (glfkernel)
       if (allocated(glkernel))  deallocate (glkernel)
-      if (allocated(lmdafwt))  deallocate (lmdafwt)
-      if (allocated(gkernelmax))  deallocate (gkernelmax)
       if (allocated(metalhist))  deallocate (metalhist)
       if (allocated(metahhist))  deallocate (metahhist)
       if (allocated(metawhist))  deallocate (metawhist)
-      if (allocated(ostsampgmax))  deallocate (ostsampgmax)
 c
 c     set scalar state
 c
@@ -4199,14 +4244,11 @@ c
       allocate (osthhist(sizelmdahist))
       allocate (ostwlhist(sizelmdahist))
       allocate (ostwfhist(sizelmdahist))
-      allocate (lmdafmean(nlmda))
-      allocate (lmdafsum(nlmda))
       allocate (gfkernel(nlmda,nflmda))
       allocate (gkernel(nlmda,nflmda))
       allocate (glfkernel(nlmda,nflmda))
       allocate (glkernel(nlmda,nflmda))
-      allocate (lmdafwt(nlmda))
-      allocate (gkernelmax(nlmda))
+      call allocostmean
 c
 c     initialize arrays
 c
@@ -4225,18 +4267,11 @@ c
          lmdaflist(i) = 0.0d0
       end do
       do i = 1, nlmda
-         lmdafmean(i) = 0.0d0
-         lmdafsum(i) = 0.0d0
-         lmdafwt(i) = 0.0d0
-         gkernelmax(i) = 0.0d0
          do j = 1, nflmda
             osthead(i,j) = 0
-            gfkernel(i,j) = 0.0d0
-            gkernel(i,j) = 0.0d0
-            glfkernel(i,j) = 0.0d0
-            glkernel(i,j) = 0.0d0
          end do
       end do
+      call clearkernels
       return
       end
 c

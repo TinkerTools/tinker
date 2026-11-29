@@ -1382,8 +1382,14 @@ c
       if (allocated(glfkernel))  deallocate (glfkernel)
       if (allocated(glkernel))  deallocate (glkernel)
       if (allocated(lmdafwt))  deallocate (lmdafwt)
+      if (allocated(fkernelmean))  deallocate (fkernelmean)
+      if (allocated(fkernelsum))  deallocate (fkernelsum)
+      if (allocated(fkernelwt))  deallocate (fkernelwt)
+      if (allocated(fsamplemean))  deallocate (fsamplemean)
+      if (allocated(fsamplesum))  deallocate (fsamplesum)
+      if (allocated(fsamplewt))  deallocate (fsamplewt)
       if (allocated(gkernelmax))  deallocate (gkernelmax)
-      if (allocated(ostsampgmax))  deallocate (ostsampgmax)
+      if (allocated(gsamplemax))  deallocate (gsamplemax)
 c
 c     allocate ost histogram and kernels
 c
@@ -1401,14 +1407,11 @@ c
          allocate (lmdafhist(sizelmdahist))
          allocate (ostwlhist(sizelmdahist))
          allocate (ostwfhist(sizelmdahist))
-         allocate (lmdafmean(nlmda))
-         allocate (lmdafsum(nlmda))
          allocate (gfkernel(nlmda,nflmda))
          allocate (gkernel(nlmda,nflmda))
          allocate (glfkernel(nlmda,nflmda))
          allocate (glkernel(nlmda,nflmda))
-         allocate (lmdafwt(nlmda))
-         allocate (gkernelmax(nlmda))
+         call allocostmean
 c
 c     initialize ost histogram and kernels
 c

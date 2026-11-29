@@ -9,7 +9,9 @@ c
 c
 c     "test_analyzelmda" runs "analyzelmda" on a short orthogonal
 c     space tempering and adaptive biasing force history, comparing
-c     every file written against its stored reference; on a hand made
+c     every file written against its stored reference, and on the same
+c     orthogonal space tempering history on a finer flambda grid that
+c     gives a nonzero kernel mean force; on a hand made
 c     metadynamics history with one gaussian, whose free energy and
 c     profile have a closed form; on the history written by a short
 c     metadynamics run; on hand made TI files whose totals are exact,
@@ -27,6 +29,7 @@ c
 c
       if (skiptest('test_analyzelmda','lambda',5))  return
       call test_lmda_ost
+      call test_lmda_ostkernel
       call test_lmda_abf
       call test_lmda_meta
       call test_lmda_metadyn
@@ -538,6 +541,44 @@ c
       call lmdawipe ('wabf')
       call lmdawipe ('wost')
       call execute_command_line ('rm -f out.txt')
+      call popdir
+      return
+      end
+c
+c
+c     #################################################################
+c     ##                                                             ##
+c     ##  subroutine test_lmda_ostkernel  --  OST kernel mean force  ##
+c     ##                                                             ##
+c     #################################################################
+c
+c
+c     "test_lmda_ostkernel" analyzes the history of "test_lmda_ost"
+c     on a flambda grid fine enough that its gaussians spread over
+c     several flambda bins, so the kernel mean force differs from zero
+c     and from the sample one, with the kernel mean force selected,
+c     and compares the time series and free energy files to their
+c     references
+c
+c
+      subroutine test_lmda_ostkernel
+      implicit none
+      integer ist
+c
+c
+      call pushdir ('file/analyzelmda')
+      call lmdawipe ('wostk')
+      call execute_command_line ('cp wost.ost wostk.ost')
+      call run_prog ('analyzelmda','1 wostk','out.txt',ist)
+      if (ist .ne. -1) then
+         call assert_int (ist,0,'test_analyzelmda ost kernel status')
+         call lmdacmp ('wostk.series',
+     &                 'test_analyzelmda ost kernel series')
+         call lmdacmp ('wostk.freeenergy',
+     &                 'test_analyzelmda ost kernel free energy')
+      end if
+      call lmdawipe ('wostk')
+      call execute_command_line ('rm -f wostk.ost')
       call popdir
       return
       end

@@ -286,7 +286,7 @@ c     ##########################################################
 c
 c
 c     "ostkey" checks the keyfile for requested analysis grid settings,
-c     the mean force that gives the reported free energy and whether
+c     the mean force reported as used to flatten the bias and whether
 c     the dynamics interpolated the bias, since this program never runs
 c     the setup that reads these keywords for dynamics, and moves the
 c     ost history onto the requested grid when it differs from the grid
@@ -416,23 +416,16 @@ c
 c     reallocate grid-dependent arrays for the new analysis grid
 c
       if (allocated(osthead))  deallocate (osthead)
-      if (allocated(lmdafmean))  deallocate (lmdafmean)
-      if (allocated(lmdafsum))  deallocate (lmdafsum)
       if (allocated(gfkernel))  deallocate (gfkernel)
       if (allocated(gkernel))  deallocate (gkernel)
       if (allocated(glfkernel))  deallocate (glfkernel)
       if (allocated(glkernel))  deallocate (glkernel)
-      if (allocated(lmdafwt))  deallocate (lmdafwt)
-      if (allocated(gkernelmax))  deallocate (gkernelmax)
       allocate (osthead(nlmda,nflmda))
-      allocate (lmdafmean(nlmda))
-      allocate (lmdafsum(nlmda))
       allocate (gfkernel(nlmda,nflmda))
       allocate (gkernel(nlmda,nflmda))
       allocate (glfkernel(nlmda,nflmda))
       allocate (glkernel(nlmda,nflmda))
-      allocate (lmdafwt(nlmda))
-      allocate (gkernelmax(nlmda))
+      call allocostmean
       call clearkernels
 c
 c     rebuild the lookup table from saved gaussian centers, where
@@ -451,8 +444,8 @@ c     ############################################################
 c
 c
 c     "ostseries" writes saved OST history entries and recomputes
-c     the cumulative free energy estimate after each deposited bias,
-c     from the mean force selected by OST-MEANFORCE
+c     the cumulative free energy estimates of the kernel and the
+c     sample mean force after each deposited bias
 c
 c
       subroutine ostseries (iunit)
@@ -464,8 +457,6 @@ c
       integer ihist
       integer nsave
       integer step
-      real*8 efreetot
-      real*8 freeeng
 c
 c
 c     write a column header for the history table
@@ -476,37 +467,23 @@ c
      &        //,3x,'Temperature Used',6x,1p,d20.10,' K')
       write (iunit,20)
    20 format (/,3x,'Hist',8x,'Step',4x,'Lambda',14x,'dU/dLambda',
-     &           10x,'Free Energy',9x,'Height',
+     &           10x,'Kernel Delta G',6x,'Sample Delta G',6x,'Height',
      &           14x,'Width-Lambda',8x,'Width-dU/dL',/)
 c
-c     rebuild the kernels cumulatively over the saved history
+c     rebuild the kernels and both mean forces cumulatively over
+c     the saved history, which also sets the free energy estimates
 c
-      freeeng = 0.0d0
       nlmdahist = 0
       call clearkernels
-c
-c     each gaussian joins the sample mean force, weighted by the bias
-c     it was sampled under, before it joins the kernels
-c
       do ihist = 1, nsave
          nlmdahist = ihist
-         call addsampmean (ihist)
-         if (fastkernel) then
-            call updatekernels
-         else
-            call updategkernel
-            call buildfkernel
-         end if
-         freeeng = efreetot()
+         call addosthist (ihist)
          step = lmdaihist(ihist)
          write (iunit,30)  ihist,step,lmdalhist(ihist),lmdafhist(ihist),
-     &      freeeng,osthhist(ihist),ostwlhist(ihist),ostwfhist(ihist)
-   30    format (i7,i12,1p,6d20.10)
+     &      deltagkernel,deltagsample,osthhist(ihist),ostwlhist(ihist),
+     &      ostwfhist(ihist)
+   30    format (i7,i12,1p,7d20.10)
       end do
-c
-c     restore the full saved history free energy
-c
-      lmdadeltag = freeeng
       return
       end
 c
@@ -518,12 +495,12 @@ c     ##                                                             ##
 c     #################################################################
 c
 c
-c     "ostfreeenergy" writes the final free energy estimate from the
-c     mean force selected by OST-MEANFORCE, followed by that mean force
+c     "ostfreeenergy" writes the final free energy estimates from the
+c     kernel and the sample mean force, followed by both mean forces
 c     at each lambda bin
 c
-c     note the mean force is read as "ostseries" leaves it, built from
-c     the full history
+c     note the mean forces are read as "ostseries" leaves them, built
+c     from the full history
 c
 c
       subroutine ostfreeenergy (iunit)
@@ -534,39 +511,44 @@ c
       integer iunit
       integer ilmda
       real*8 lambda
-      real*8 efreetot
-      logical lmdasampled
-      character*3 sampled
+      character*3 ksampled
+      character*3 ssampled
       character*6 fused
 c
 c
-c     recompute and print the total free energy estimate
+c     print both free energy estimates and the mean force that
+c     OST-MEANFORCE selects to flatten the bias
 c
-      lmdadeltag = efreetot()
       fused = 'Kernel'
       if (ostsampmean)  fused = 'Sample'
-      write (iunit,10)  nlmdahist,fused,lmdadeltag,kelvin
+      write (iunit,10)  nlmdahist,fused,deltagkernel,deltagsample,
+     &                  kelvin
    10 format (/,' OST Free Energy Estimate :',
      &        //,1x,'Number of Gaussians',i16,
      &         /,1x,'Mean Force Used',a20,
-     &         /,1x,'Delta G',20x,1p,d20.10,
+     &         /,1x,'Kernel Delta G',13x,1p,d20.10,
+     &         /,1x,'Sample Delta G',13x,d20.10,
      &         /,1x,'Temperature Used',11x,d20.10,' K')
 c
-c     print the mean force at each lambda bin, whose trapezoid
-c     integral is the free energy estimate, and whether the bin has
-c     data: a saved gaussian centered in the bin for the sample mean
-c     force, or g kernel support along flambda for the kernel mean
-c     force, where a bin without data has zero mean force
+c     print both mean forces at each lambda bin, whose trapezoid
+c     integrals are the free energy estimates, and whether the bin
+c     has data: g kernel support along flambda for the kernel mean
+c     force, or a saved gaussian centered in the bin for the sample
+c     mean force, where a bin without data has zero mean force
 c
       write (iunit,20)
    20 format (/,' OST Mean Force dU/dL(L) :',
-     &        //,1x,'Lambda',10x,'dU/dLambda',5x,'Sampled',/)
+     &        //,1x,'Lambda',8x,'Kernel dU/dL',5x,'Sampled',
+     &           4x,'Sample dU/dL',5x,'Sampled',/)
       do ilmda = 1, nlmda
          lambda = dble(ilmda-1) * wlmda
-         sampled = ' No'
-         if (lmdasampled(ilmda))  sampled = 'Yes'
-         write (iunit,30)  lambda,lmdafmean(ilmda),sampled
-   30    format (1x,1p,d10.4,d16.4,9x,a3)
+         ksampled = ' No'
+         if (fkernelwt(ilmda) .gt. 0.0d0)  ksampled = 'Yes'
+         ssampled = ' No'
+         if (fsamplewt(ilmda) .gt. 0.0d0)  ssampled = 'Yes'
+         write (iunit,30)  lambda,fkernelmean(ilmda),ksampled,
+     &                     fsamplemean(ilmda),ssampled
+   30    format (1x,1p,d10.4,d16.4,9x,a3,d16.4,9x,a3)
       end do
       return
       end

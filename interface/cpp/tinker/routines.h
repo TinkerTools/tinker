@@ -1328,20 +1328,22 @@ void buildgkernel_();
 #define tinker_f_buildgkernel buildgkernel_
 void buildkernels_();
 #define tinker_f_buildkernels buildkernels_
-void updategkernel_();
-#define tinker_f_updategkernel updategkernel_
-void updatekernels_();
-#define tinker_f_updatekernels updatekernels_
 void addkernelhist_(int* ihist, int* dofkern);
 #define tinker_f_addkernelhist addkernelhist_
 void buildfkernel_();
 #define tinker_f_buildfkernel buildfkernel_
 double ostgdep_(int* ihist);
 #define tinker_f_ostgdep ostgdep_
-void addsampmean_(int* ihist);
-#define tinker_f_addsampmean addsampmean_
+void addfsample_(int* ihist);
+#define tinker_f_addfsample addfsample_
+void addosthist_(int* ihist);
+#define tinker_f_addosthist addosthist_
+void ostmeanforce_();
+#define tinker_f_ostmeanforce ostmeanforce_
 void clearkernels_();
 #define tinker_f_clearkernels clearkernels_
+void allocostmean_();
+#define tinker_f_allocostmean allocostmean_
 void initostfile_();
 #define tinker_f_initostfile initostfile_
 void saveost_();

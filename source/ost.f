@@ -38,15 +38,23 @@ c     wfhist         flambda width of new histogram gaussians
 c     wflmda         width of flambda bins
 c     wflmda2        half width of flambda bins
 c     wlhist         lambda width of new histogram gaussians
+c     deltagkernel   free energy estimate from the kernel mean force
+c     deltagsample   free energy estimate from the sample mean force
 c     dvmetagrid     d(vmetagrid)/dlambda at each lambda bin
 c     metahhist      height of metadynamics gaussians
 c     metalhist      lambda center of metadynamics gaussians
 c     metawhist      lambda width of metadynamics gaussians
 c     osthhist       height of gaussians saved in histogram
-c     ostsampgmax    largest g of the samples in each lambda bin
 c     ostwfhist      flambda width of gaussians saved in histogram
 c     ostwlhist      lambda width of gaussians saved in histogram
+c     fkernelmean    kernel mean force of each lambda bin
+c     fkernelsum     weighted dU/dlambda sum of the kernel mean force
+c     fkernelwt      total weight of the kernel mean force
+c     fsamplemean    sample mean force of each lambda bin
+c     fsamplesum     weighted dU/dlambda sum of the sample mean force
+c     fsamplewt      total weight of the sample mean force
 c     gkernelmax     maximum gkernel over flambda at each lambda bin
+c     gsamplemax     largest g of the samples in each lambda bin
 c     vmetagrid      metadynamics bias at each lambda bin center
 c     gfkernel       d(gkernel)/dflambda values on grid
 c     gkernel        ost bias potential on the lambda/flambda grid
@@ -54,7 +62,7 @@ c     glfkernel      mixed derivative of gkernel on grid
 c     glkernel       d(gkernel)/dlambda values on grid
 c     fastkernel     flag to use fused g and f kernel updates
 c     ostinterpol    flag to interpolate ost g kernel from grid
-c     ostsampmean    flag to use the sample mean force, not the kernel
+c     ostsampmean    flag to flatten the bias with the sample mean force
 c     use_ostgtemp   flag to temper heights by the global bias level
 c     use_ostltemp   flag to temper heights by the lambda bin excess
 c     metasavefile   name of the file holding the metadynamics history
@@ -92,15 +100,23 @@ c
       real*8 wflmda
       real*8 wflmda2
       real*8 wlhist
+      real*8 deltagkernel
+      real*8 deltagsample
       real*8, allocatable :: dvmetagrid(:)
       real*8, allocatable :: metahhist(:)
       real*8, allocatable :: metalhist(:)
       real*8, allocatable :: metawhist(:)
       real*8, allocatable :: osthhist(:)
-      real*8, allocatable :: ostsampgmax(:)
       real*8, allocatable :: ostwfhist(:)
       real*8, allocatable :: ostwlhist(:)
+      real*8, allocatable :: fkernelmean(:)
+      real*8, allocatable :: fkernelsum(:)
+      real*8, allocatable :: fkernelwt(:)
+      real*8, allocatable :: fsamplemean(:)
+      real*8, allocatable :: fsamplesum(:)
+      real*8, allocatable :: fsamplewt(:)
       real*8, allocatable :: gkernelmax(:)
+      real*8, allocatable :: gsamplemax(:)
       real*8, allocatable :: vmetagrid(:)
       real*8, allocatable :: gfkernel(:,:)
       real*8, allocatable :: gkernel(:,:)

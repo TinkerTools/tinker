@@ -929,6 +929,10 @@ c
      &                     'lmdamode abf allocates no gkernel')
       call assert_logical (allocated(gkernelmax),.false.,
      &                     'lmdamode abf allocates no gkernelmax')
+      call assert_logical (allocated(fkernelmean),.false.,
+     &                     'lmdamode abf allocates no fkernelmean')
+      call assert_logical (allocated(fsamplemean),.false.,
+     &                     'lmdamode abf allocates no fsamplemean')
       call final
 c
 c     ost leaves pinned polarization in absolute single topology

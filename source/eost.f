@@ -135,7 +135,6 @@ c
       integer k
       integer ilmda,iflmda
       integer lmdabin,flambdabin
-      real*8 efreetot
       real*8 ostvminimax
       real*8 temperedheight
 c
@@ -167,17 +166,9 @@ c
       ostnext(nlmdahist) = osthead(ilmda,iflmda)
       osthead(ilmda,iflmda) = nlmdahist
 c
-c     add the new gaussian to the sample mean force, weighted by the
-c     bias it was sampled under, before it joins the kernels
+c     add the new gaussian to both mean forces and the kernels
 c
-      call addsampmean (nlmdahist)
-      if (fastkernel) then
-         call updatekernels
-      else
-         call updategkernel
-         call buildfkernel
-      end if
-      lmdadeltag = efreetot()
+      call addosthist (nlmdahist)
       return
       end
 c
@@ -1236,8 +1227,9 @@ c
 c     "buildgkernel" builds the ost g kernel and its derivatives by
 c     looping over saved histogram sources and spreading their
 c     normalized gaussian contribution to nearby target bins, along
-c     with the sample mean force when OST-MEANFORCE selects it, while
-c     "buildfkernel" then gives the kernel mean force
+c     with the sample mean force; "buildfkernel" must follow, since it
+c     gives the kernel mean force and sets the mean force that drives
+c     lambda
 c
 c
       subroutine buildgkernel
@@ -1256,7 +1248,7 @@ c     loop over saved histogram sources, where each one joins the
 c     sample mean force before it joins the g kernel
 c
       do ihist = 1, nlmdahist
-         call addsampmean (ihist)
+         call addfsample (ihist)
          call addkernelhist (ihist,.false.)
       end do
       return
@@ -1270,9 +1262,10 @@ c     ##                                                    ##
 c     ########################################################
 c
 c
-c     "buildkernels" builds the ost g kernel, its derivatives and the
-c     mean force OST-MEANFORCE selects, kernel or sample, by looping over
-c     the saved histogram sources with the fused kernel updates
+c     "buildkernels" builds the ost g kernel, its derivatives and both
+c     the kernel and the sample mean force by looping over the saved
+c     histogram sources with the fused kernel updates, and then sets
+c     the free energy estimates and the mean force that drives lambda
 c
 c
       subroutine buildkernels
@@ -1282,7 +1275,7 @@ c
       integer ihist
 c
 c
-c     zero out kernels and free energy accumulators
+c     zero out kernels and mean force accumulators
 c
       call clearkernels
 c
@@ -1290,55 +1283,10 @@ c     loop over saved histogram sources, where each one joins the
 c     sample mean force before it joins the kernels
 c
       do ihist = 1, nlmdahist
-         call addsampmean (ihist)
+         call addfsample (ihist)
          call addkernelhist (ihist,.true.)
       end do
-      return
-      end
-c
-c
-c     ###########################################################
-c     ##                                                       ##
-c     ##  subroutine updategkernel -- update the ost g kernel  ##
-c     ##                                                       ##
-c     ###########################################################
-c
-c
-c     "updategkernel" updates the ost g kernel by spreading
-c     the most recently saved histogram source to nearby target bins
-c
-c
-      subroutine updategkernel
-      use dlmda
-      implicit none
-c
-c
-c     add the most recently saved histogram source
-c
-      if (nlmdahist .gt. 0)  call addkernelhist (nlmdahist,.false.)
-      return
-      end
-c
-c
-c     ##########################################################
-c     ##                                                      ##
-c     ##  subroutine updatekernels -- update the ost kernels  ##
-c     ##                                                      ##
-c     ##########################################################
-c
-c
-c     "updatekernels" updates the ost kernels by spreading the most
-c     recently saved histogram source and updating f accumulators
-c
-c
-      subroutine updatekernels
-      use dlmda
-      implicit none
-c
-c
-c     add the most recently saved histogram source
-c
-      if (nlmdahist .gt. 0)  call addkernelhist (nlmdahist,.true.)
+      call ostmeanforce
       return
       end
 c
@@ -1353,8 +1301,7 @@ c
 c     "addkernelhist" spreads one saved histogram source to the ost
 c     g kernel, its derivatives and running maxima using normalized
 c     gaussian biasing functions; when "dofkern" is set it also
-c     updates the f kernel accumulators, unless OST-MEANFORCE selects
-c     the sample mean force
+c     updates the f kernel accumulators of the kernel mean force
 c
 c
       subroutine addkernelhist (ihist,dofkern)
@@ -1392,14 +1339,7 @@ c
       real*8 dgdl,dgdfl,d2gdlfl
       real*8 fexp(nflmda)
       logical dofkern
-      logical dofmean
       logical raised
-c
-c
-c     the f kernel accumulators hold the kernel mean force, so they
-c     are kept only when that mean force is selected
-c
-      dofmean = (dofkern .and. .not.ostsampmean)
 c
 c     unpack saved source location and get gaussian parameters
 c
@@ -1486,11 +1426,11 @@ c     in the row as a common factor, so they are rescaled whenever
 c     this point raises it, and the new point then has unit weight;
 c     a cell with no bias carries no weight
 c
-               if (dofmean) then
+               if (dofkern) then
                   if (raised) then
                      scale = exp((gmax-newg)*rtinv)
-                     lmdafsum(ilmda) = lmdafsum(ilmda) * scale
-                     lmdafwt(ilmda) = lmdafwt(ilmda) * scale
+                     fkernelsum(ilmda) = fkernelsum(ilmda) * scale
+                     fkernelwt(ilmda) = fkernelwt(ilmda) * scale
                   end if
                   if (oldg .eq. 0.0d0) then
                      oldweight = 0.0d0
@@ -1505,8 +1445,9 @@ c
                      newweight = exp((newg-gtop)*rtinv)
                   end if
                   delweight = newweight - oldweight
-                  lmdafsum(ilmda) = lmdafsum(ilmda) + flmda*delweight
-                  lmdafwt(ilmda) = lmdafwt(ilmda) + delweight
+                  fkernelsum(ilmda) = fkernelsum(ilmda)
+     &                                   + flmda*delweight
+                  fkernelwt(ilmda) = fkernelwt(ilmda) + delweight
                end if
 c
 c     update the g kernel, its running maximum and the derivatives
@@ -1524,13 +1465,15 @@ c
      &                                      + d2gdlfl
             end do
 c
-c     set the mean force of the row once all its points are added
+c     set the kernel mean force of the row once all its points
+c     are added
 c
-            if (dofmean) then
-               if (lmdafwt(ilmda) .eq. 0.0d0) then
-                  lmdafmean(ilmda) = 0.0d0
+            if (dofkern) then
+               if (fkernelwt(ilmda) .eq. 0.0d0) then
+                  fkernelmean(ilmda) = 0.0d0
                else
-                  lmdafmean(ilmda) = lmdafsum(ilmda) / lmdafwt(ilmda)
+                  fkernelmean(ilmda) = fkernelsum(ilmda)
+     &                                    / fkernelwt(ilmda)
                end if
             end if
    10       continue
@@ -1551,8 +1494,8 @@ c     "buildfkernel" builds the ost f kernel by computing the
 c     biased ensemble average of dE/dlambda at each lambda bin, and
 c     keeps its weighted sum and total weight in the same scaled
 c     form as "addkernelhist", so a row has data exactly when its
-c     total weight is positive; it does nothing when OST-MEANFORCE
-c     selects the sample mean force
+c     total weight is positive, and then sets the free energy
+c     estimates and the mean force that drives lambda
 c
 c
       subroutine buildfkernel
@@ -1568,10 +1511,6 @@ c
       real*8 gmax
       real*8 weight
 c
-c
-c     the f kernel holds the kernel mean force alone
-c
-      if (ostsampmean)  return
 c
 c     loop over lambda bins
 c
@@ -1598,16 +1537,20 @@ c
          end do
 c
 c     keep the accumulators as the fused kernel build does, and set
-c     the mean force for this lambda bin
+c     the kernel mean force for this lambda bin
 c
-         lmdafsum(ilmda) = avgflambda
-         lmdafwt(ilmda) = partfunc
+         fkernelsum(ilmda) = avgflambda
+         fkernelwt(ilmda) = partfunc
          if (partfunc .eq. 0.0d0) then
-            lmdafmean(ilmda) = 0.0d0
+            fkernelmean(ilmda) = 0.0d0
          else
-            lmdafmean(ilmda) = avgflambda / partfunc
+            fkernelmean(ilmda) = avgflambda / partfunc
          end if
       end do
+c
+c     update the estimates and the mean force that drives lambda
+c
+      call ostmeanforce
       return
       end
 c
@@ -1649,29 +1592,25 @@ c
       end
 c
 c
-c     ##############################################################
-c     ##                                                          ##
-c     ##  subroutine addsampmean -- add one sample to mean force  ##
-c     ##                                                          ##
-c     ##############################################################
+c     ################################################################
+c     ##                                                            ##
+c     ##  subroutine addfsample -- add one sample to f sample mean  ##
+c     ##                                                            ##
+c     ################################################################
 c
 c
-c     "addsampmean" adds saved gaussian "ihist" to the sample mean
-c     force, held in the mean force of the lambda bins, when
-c     OST-MEANFORCE selects it, and otherwise does nothing; its
-c     dU/dlambda center counts in the lambda bin of
+c     "addfsample" adds saved gaussian "ihist" to the sample mean
+c     force; its dU/dlambda center counts in the lambda bin of
 c     its lambda center with weight exp(g/RT), and g is the bias the
 c     dynamics felt there before this gaussian was added; the weights
 c     undo that bias on the atoms, so they use the bath temperature
 c
 c     note the sums of a bin are kept relative to the largest g they
-c     hold and rescaled when a sample raises it, so no weight exceeds
-c     one and the exponential cannot overflow; the sums are those of
-c     the mean force of the lambda bins, which belong to one choice of
-c     OST-MEANFORCE at a time, as explained in "clearkernels"
+c     hold, "gsamplemax", and rescaled when a sample raises it, so no
+c     weight exceeds one and the exponential cannot overflow
 c
 c
-      subroutine addsampmean (ihist)
+      subroutine addfsample (ihist)
       use bath
       use dlmda
       use ost
@@ -1687,7 +1626,6 @@ c
 c
 c     get the lambda bin and the bias at the gaussian center
 c
-      if (.not. ostsampmean)  return
       rt = gasconst * kelvin
       ilmda = lmdabin(lmdalhist(ihist))
       g = ostgdep(ihist)
@@ -1696,22 +1634,105 @@ c     the first sample of a bin sets its reference, and a larger g
 c     becomes the reference after the old sums are rescaled
 c
       w = 1.0d0
-      if (lmdafwt(ilmda) .eq. 0.0d0) then
-         ostsampgmax(ilmda) = g
-      else if (g .gt. ostsampgmax(ilmda)) then
-         scale = exp((ostsampgmax(ilmda)-g)/rt)
-         lmdafsum(ilmda) = lmdafsum(ilmda) * scale
-         lmdafwt(ilmda) = lmdafwt(ilmda) * scale
-         ostsampgmax(ilmda) = g
+      if (fsamplewt(ilmda) .eq. 0.0d0) then
+         gsamplemax(ilmda) = g
+      else if (g .gt. gsamplemax(ilmda)) then
+         scale = exp((gsamplemax(ilmda)-g)/rt)
+         fsamplesum(ilmda) = fsamplesum(ilmda) * scale
+         fsamplewt(ilmda) = fsamplewt(ilmda) * scale
+         gsamplemax(ilmda) = g
       else
-         w = exp((g-ostsampgmax(ilmda))/rt)
+         w = exp((g-gsamplemax(ilmda))/rt)
       end if
 c
-c     add the weighted sample and update the mean force of the bin
+c     add the weighted sample and update the sample mean force
 c
-      lmdafsum(ilmda) = lmdafsum(ilmda) + w*lmdafhist(ihist)
-      lmdafwt(ilmda) = lmdafwt(ilmda) + w
-      lmdafmean(ilmda) = lmdafsum(ilmda) / lmdafwt(ilmda)
+      fsamplesum(ilmda) = fsamplesum(ilmda) + w*lmdafhist(ihist)
+      fsamplewt(ilmda) = fsamplewt(ilmda) + w
+      fsamplemean(ilmda) = fsamplesum(ilmda) / fsamplewt(ilmda)
+      return
+      end
+c
+c
+c     #################################################################
+c     ##                                                             ##
+c     ##  subroutine addosthist -- add one gaussian to the ost bias  ##
+c     ##                                                             ##
+c     #################################################################
+c
+c
+c     "addosthist" adds saved gaussian "ihist" to the sample mean
+c     force, then to the g kernel and the kernel mean force, and then
+c     updates the free energy estimates and the mean force that
+c     drives lambda; the sample mean force comes first, since the bias
+c     it reads must not yet hold this gaussian
+c
+c
+      subroutine addosthist (ihist)
+      use ost
+      implicit none
+      integer ihist
+c
+c
+c     add the gaussian to the sample and kernel mean forces, where
+c     "buildfkernel" already updates the estimates and the mean force
+c     that drives lambda
+c
+      call addfsample (ihist)
+      if (fastkernel) then
+         call addkernelhist (ihist,.true.)
+         call ostmeanforce
+      else
+         call addkernelhist (ihist,.false.)
+         call buildfkernel
+      end if
+      return
+      end
+c
+c
+c     ############################################################
+c     ##                                                        ##
+c     ##  subroutine ostmeanforce -- select the ost mean force  ##
+c     ##                                                        ##
+c     ############################################################
+c
+c
+c     "ostmeanforce" finds the free energy estimates of the kernel
+c     and the sample mean force, and copies the one OST-MEANFORCE
+c     selects into the mean force of the lambda bins, which the bias
+c     that drives lambda reads, along with its estimate
+c
+c
+      subroutine ostmeanforce
+      use dlmda
+      use ost
+      implicit none
+      integer i
+      real*8 dfdl
+c
+c
+c     integrate both mean forces over the whole lambda range
+c
+      call efreeprof (1.0d0,fkernelmean,deltagkernel,dfdl)
+      call efreeprof (1.0d0,fsamplemean,deltagsample,dfdl)
+c
+c     copy the selected mean force and its estimate
+c
+      if (ostsampmean) then
+         do i = 1, nlmda
+            lmdafmean(i) = fsamplemean(i)
+            lmdafsum(i) = fsamplesum(i)
+            lmdafwt(i) = fsamplewt(i)
+         end do
+         lmdadeltag = deltagsample
+      else
+         do i = 1, nlmda
+            lmdafmean(i) = fkernelmean(i)
+            lmdafsum(i) = fkernelsum(i)
+            lmdafwt(i) = fkernelwt(i)
+         end do
+         lmdadeltag = deltagkernel
+      end if
       return
       end
 c
@@ -1724,15 +1745,9 @@ c     ############################################################
 c
 c
 c     "clearkernels" empties the ost g kernel, its derivative grids
-c     and running maxima, and the mean force of every lambda bin with
-c     the reference bias of the sample mean force, first allocating
-c     that reference if it is missing or no longer matches the number
-c     of lambda bins
-c
-c     note the mean force of the lambda bins holds the kernel or the
-c     sample mean force, whichever OST-MEANFORCE selects, and never both,
-c     so a change of the selection must be followed by this routine
-c     and a rebuild of the kernels from the history
+c     and running maxima, the kernel and the sample mean force with
+c     their reference biases and free energy estimates, and the mean
+c     force of the lambda bins with its estimate
 c
 c
       subroutine clearkernels
@@ -1740,26 +1755,22 @@ c
       use ost
       implicit none
       integer i,j
-      logical resize
 c
 c
-c     allocate the reference bias of the sample mean force if needed
-c
-      resize = (.not. allocated(ostsampgmax))
-      if (.not. resize)  resize = (size(ostsampgmax) .ne. nlmda)
-      if (resize) then
-         if (allocated(ostsampgmax))  deallocate (ostsampgmax)
-         allocate (ostsampgmax(nlmda))
-      end if
-c
-c     empty the kernels, the mean force and the reference bias
+c     empty the kernels, both mean forces and the reference biases
 c
       do i = 1, nlmda
-         ostsampgmax(i) = 0.0d0
          lmdafmean(i) = 0.0d0
          lmdafsum(i) = 0.0d0
          lmdafwt(i) = 0.0d0
+         fkernelmean(i) = 0.0d0
+         fkernelsum(i) = 0.0d0
+         fkernelwt(i) = 0.0d0
+         fsamplemean(i) = 0.0d0
+         fsamplesum(i) = 0.0d0
+         fsamplewt(i) = 0.0d0
          gkernelmax(i) = 0.0d0
+         gsamplemax(i) = 0.0d0
          do j = 1, nflmda
             gfkernel(i,j) = 0.0d0
             gkernel(i,j) = 0.0d0
@@ -1767,6 +1778,55 @@ c
             glkernel(i,j) = 0.0d0
          end do
       end do
+      deltagkernel = 0.0d0
+      deltagsample = 0.0d0
+      lmdadeltag = 0.0d0
+      return
+      end
+c
+c
+c     ###############################################################
+c     ##                                                           ##
+c     ##  subroutine allocostmean -- allocate ost mean force bins  ##
+c     ##                                                           ##
+c     ###############################################################
+c
+c
+c     "allocostmean" allocates the ost arrays with one value per
+c     lambda bin: the kernel and the sample mean force with their
+c     reference biases, and the mean force of the lambda bins
+c
+c
+      subroutine allocostmean
+      use dlmda
+      use ost
+      implicit none
+c
+c
+c     deallocate any previous arrays, then allocate at nlmda
+c
+      if (allocated(lmdafmean))  deallocate (lmdafmean)
+      if (allocated(lmdafsum))  deallocate (lmdafsum)
+      if (allocated(lmdafwt))  deallocate (lmdafwt)
+      if (allocated(fkernelmean))  deallocate (fkernelmean)
+      if (allocated(fkernelsum))  deallocate (fkernelsum)
+      if (allocated(fkernelwt))  deallocate (fkernelwt)
+      if (allocated(fsamplemean))  deallocate (fsamplemean)
+      if (allocated(fsamplesum))  deallocate (fsamplesum)
+      if (allocated(fsamplewt))  deallocate (fsamplewt)
+      if (allocated(gkernelmax))  deallocate (gkernelmax)
+      if (allocated(gsamplemax))  deallocate (gsamplemax)
+      allocate (lmdafmean(nlmda))
+      allocate (lmdafsum(nlmda))
+      allocate (lmdafwt(nlmda))
+      allocate (fkernelmean(nlmda))
+      allocate (fkernelsum(nlmda))
+      allocate (fkernelwt(nlmda))
+      allocate (fsamplemean(nlmda))
+      allocate (fsamplesum(nlmda))
+      allocate (fsamplewt(nlmda))
+      allocate (gkernelmax(nlmda))
+      allocate (gsamplemax(nlmda))
       return
       end
 c
@@ -1969,7 +2029,6 @@ c
       integer ihis
       integer freeunit
       integer trimtext
-      real*8 efreetot
       logical exist
       character*240 ostfile
       character*240 title
@@ -2007,7 +2066,6 @@ c
          call buildgkernel
          call buildfkernel
       end if
-      lmdadeltag = efreetot()
       return
       end
 c
@@ -2052,14 +2110,10 @@ c
       if (allocated(lmdafhist))  deallocate (lmdafhist)
       if (allocated(ostwlhist))  deallocate (ostwlhist)
       if (allocated(ostwfhist))  deallocate (ostwfhist)
-      if (allocated(lmdafmean))  deallocate (lmdafmean)
-      if (allocated(lmdafsum))  deallocate (lmdafsum)
       if (allocated(gfkernel))  deallocate (gfkernel)
       if (allocated(gkernel))  deallocate (gkernel)
       if (allocated(glfkernel))  deallocate (glfkernel)
       if (allocated(glkernel))  deallocate (glkernel)
-      if (allocated(lmdafwt))  deallocate (lmdafwt)
-      if (allocated(gkernelmax))  deallocate (gkernelmax)
       allocate (osthhist(sizelmdahist))
       allocate (osthist(sizelmdahist))
       allocate (lmdaihist(sizelmdahist))
@@ -2071,14 +2125,11 @@ c
       allocate (lmdafhist(sizelmdahist))
       allocate (ostwlhist(sizelmdahist))
       allocate (ostwfhist(sizelmdahist))
-      allocate (lmdafmean(nlmda))
-      allocate (lmdafsum(nlmda))
       allocate (gfkernel(nlmda,nflmda))
       allocate (gkernel(nlmda,nflmda))
       allocate (glfkernel(nlmda,nflmda))
       allocate (glkernel(nlmda,nflmda))
-      allocate (lmdafwt(nlmda))
-      allocate (gkernelmax(nlmda))
+      call allocostmean
 c
 c     initialize ost arrays, where the lookup table is cleared when
 c     it is rebuilt below

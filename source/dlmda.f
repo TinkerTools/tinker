@@ -118,14 +118,15 @@ c     dvirdl        total virial lambda derivative
 c     bdplorig      original bdpl
 c     lmdafhist     dU/dlambda value of each history entry
 c     lmdaflist     dU/dlambda values saved within an interval
-c     lmdafmean     sampled mean force of each lambda bin, zero in a
-c                     bin without data; the bias that drives lambda
-c                     reads a filled copy built in "efreebias"
+c     lmdafmean     mean force of each lambda bin that drives lambda,
+c                     zero in a bin without data; the bias reads a
+c                     filled copy built in "efreebias"; for ost it is
+c                     a copy of the kernel or the sample mean force,
+c                     whichever OST-MEANFORCE selects
 c     lmdafsum      weighted dU/dlambda sum of each lambda bin
 c     lmdafwt       total weight of each lambda bin, a sample count
 c                     for abf; for ost both are scaled by a factor of
-c                     the bin, the gkernelmax or ostsampgmax of the
-c                     mean force OST-MEANFORCE selects, so only their
+c                     the bin, gkernelmax or gsamplemax, so only their
 c                     ratio and a positive weight have a meaning
 c     lmdalhist     lambda value of each history entry
 c     lmdallist     lambda values saved within an interval

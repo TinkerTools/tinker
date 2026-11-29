@@ -3,21 +3,22 @@
 
  Number of Gaussians              30
  Mean Force Used              Sample
- Delta G                        1.8953084570D-01
+ Kernel Delta G                 0.0000000000D+00
+ Sample Delta G                 1.8953084570D-01
  Temperature Used               2.9800000000D+02 K
 
  OST Mean Force dU/dL(L) :
 
- Lambda          dU/dLambda     Sampled
+ Lambda        Kernel dU/dL     Sampled    Sample dU/dL     Sampled
 
- 0.0000D+00      0.0000D+00          No
- 1.0000D-01      0.0000D+00          No
- 2.0000D-01      0.0000D+00          No
- 3.0000D-01      0.0000D+00          No
- 4.0000D-01      0.0000D+00          No
- 5.0000D-01      1.8953D+00         Yes
- 6.0000D-01      0.0000D+00          No
- 7.0000D-01      0.0000D+00          No
- 8.0000D-01      0.0000D+00          No
- 9.0000D-01      0.0000D+00          No
- 1.0000D+00      0.0000D+00          No
+ 0.0000D+00      0.0000D+00          No      0.0000D+00          No
+ 1.0000D-01      0.0000D+00          No      0.0000D+00          No
+ 2.0000D-01      0.0000D+00          No      0.0000D+00          No
+ 3.0000D-01      0.0000D+00          No      0.0000D+00          No
+ 4.0000D-01      0.0000D+00          No      0.0000D+00          No
+ 5.0000D-01      0.0000D+00         Yes      1.8953D+00         Yes
+ 6.0000D-01      0.0000D+00          No      0.0000D+00          No
+ 7.0000D-01      0.0000D+00          No      0.0000D+00          No
+ 8.0000D-01      0.0000D+00          No      0.0000D+00          No
+ 9.0000D-01      0.0000D+00          No      0.0000D+00          No
+ 1.0000D+00      0.0000D+00          No      0.0000D+00          No

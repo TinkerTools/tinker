@@ -1,0 +1,24 @@
+
+ OST Free Energy Estimate :
+
+ Number of Gaussians              30
+ Mean Force Used              Kernel
+ Kernel Delta G                 2.7475357909D-01
+ Sample Delta G                 1.8930433973D-01
+ Temperature Used               2.9800000000D+02 K
+
+ OST Mean Force dU/dL(L) :
+
+ Lambda        Kernel dU/dL     Sampled    Sample dU/dL     Sampled
+
+ 0.0000D+00      0.0000D+00          No      0.0000D+00          No
+ 1.0000D-01      0.0000D+00          No      0.0000D+00          No
+ 2.0000D-01      0.0000D+00          No      0.0000D+00          No
+ 3.0000D-01      0.0000D+00          No      0.0000D+00          No
+ 4.0000D-01      0.0000D+00          No      0.0000D+00          No
+ 5.0000D-01      2.7475D+00         Yes      1.8930D+00         Yes
+ 6.0000D-01      0.0000D+00          No      0.0000D+00          No
+ 7.0000D-01      0.0000D+00          No      0.0000D+00          No
+ 8.0000D-01      0.0000D+00          No      0.0000D+00          No
+ 9.0000D-01      0.0000D+00          No      0.0000D+00          No
+ 1.0000D+00      0.0000D+00          No      0.0000D+00          No

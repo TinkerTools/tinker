@@ -1251,6 +1251,13 @@ c
       deallocate (gkernel)
       deallocate (glfkernel)
       deallocate (glkernel)
+      deallocate (fkernelmean)
+      deallocate (fkernelsum)
+      deallocate (fkernelwt)
+      deallocate (fsamplemean)
+      deallocate (fsamplesum)
+      deallocate (fsamplewt)
       deallocate (gkernelmax)
+      deallocate (gsamplemax)
       return
       end
