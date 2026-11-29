@@ -1368,8 +1368,8 @@ c
 c
 c     the gaussian factors along flambda are the same for every
 c     lambda target, so get them once for all lambda bins; since
-c     the flambda distance grows with the bin index, the bins
-c     within the gaussian cutoff form one range
+c     the flambda offset from the source is linear in the bin index,
+c     the bins within the gaussian cutoff form one range
 c
       fcut = oststdev * sigf
       iflo = iflmda2 + 1

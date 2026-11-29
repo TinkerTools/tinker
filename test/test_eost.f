@@ -3622,12 +3622,13 @@ c     "test_eost_meanforce" checks the OST-MEANFORCE keyword, the sample
 c     mean force of a small history against weights found by hand,
 c     that both mean forces are built whatever the selection, that the
 c     kernel one matches the separate kernel build, that both built one
-c     gaussian at a time match a rebuild from the history, that the
-c     interpolated and the direct bias give the same weights at grid
-c     nodes, and that "ostmeanforce" sets both free energy estimates
-c     and copies the selected mean force, which the reported free
-c     energy, the bias and the sampled bins then read, so a change of
-c     the selection needs no rebuild
+c     gaussian at a time, by the fused or the unfused kernel update,
+c     match a rebuild from the history, that the interpolated and the
+c     direct bias give the same weights at grid nodes, and that
+c     "ostmeanforce" sets both free energy estimates and copies the
+c     selected mean force, which the reported free energy, the bias
+c     and the sampled bins then read, so a change of the selection
+c     needs no rebuild
 c
 c
       subroutine test_eost_meanforce
@@ -3648,6 +3649,7 @@ c
       real*8 fref
       real*8 eref,dref
       real*8 ekref
+      real*8 dgk,dgs
       real*8 vbias,dbias
       real*8 efreetot
       real*8 meandir(9),wtdir(9)
@@ -3767,6 +3769,33 @@ c
      &                    'meanforce incremental kernel mean force')
       call assert_array1 (fkernelwt,kwt,nlmda,1.0d-12,
      &                    'meanforce incremental kernel weight')
+c
+c     the unfused path, a g kernel update followed by a full f kernel
+c     build for each gaussian, gives the same mean forces and estimates
+c
+      dgk = deltagkernel
+      dgs = deltagsample
+      fastkernel = .false.
+      call clearkernels
+      do k = 1, nhist
+         nlmdahist = k
+         call addosthist (k)
+      end do
+      fastkernel = .true.
+      call assert_array1 (fsamplemean,meandir,nlmda,1.0d-12,
+     &                    'meanforce unfused sample mean force')
+      call assert_array1 (fsamplewt,wtdir,nlmda,1.0d-12,
+     &                    'meanforce unfused sample weight')
+      call assert_array1 (fkernelmean,kmean,nlmda,1.0d-12,
+     &                    'meanforce unfused kernel mean force')
+      call assert_array1 (fkernelwt,kwt,nlmda,1.0d-12,
+     &                    'meanforce unfused kernel weight')
+      call assert_real (deltagkernel,dgk,1.0d-12,
+     &                  'meanforce unfused kernel estimate')
+      call assert_real (deltagsample,dgs,1.0d-12,
+     &                  'meanforce unfused sample estimate')
+      call assert_real (lmdadeltag,deltagsample,0.0d0,
+     &                  'meanforce unfused selected estimate')
 c
 c     the interpolated bias equals the grid at the nodes, so it gives
 c     the same weights as the direct sum
