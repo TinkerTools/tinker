@@ -64,7 +64,7 @@ c
       integer i,n,nsphere
       integer nsize,nfudge
       integer nredund
-      integer, allocatable :: redlist(:)                                 
+      integer, allocatable :: redlist(:)
       real*8 surf,usurf
       real*8 vol,uvol
       real*8 probe,alpha,eps
@@ -6310,11 +6310,11 @@ c
       end
 c
 c
-c     ##############################################################
-c     ##                                                          ##
-c     ##  subroutine remove_inf  --  sets status of tetrahedron   ##
-c     ##                                                          ##
-c     ##############################################################
+c     #############################################################
+c     ##                                                         ##
+c     ##  subroutine remove_inf  --  sets status of tetrahedron  ##
+c     ##                                                         ##
+c     #############################################################
 c
 c
 c     "remove_inf" sets the status to zero for tetrahedra that

@@ -137,6 +137,7 @@ add_library (tinkerObjF OBJECT
 ../source/potent.f
 ../source/potfit.f
 ../source/ptable.f
+../source/pyramid.f
 ../source/qmstuf.f
 ../source/refer.f
 ../source/repel.f
@@ -224,6 +225,7 @@ add_library (tinkerObjF OBJECT
 ../source/diagq.f
 ../source/diffeq.f
 ../source/dlambda.f
+../source/dpyramid.f
 ../source/eabf.f
 ../source/eangang.f
 ../source/eangang1.f
@@ -444,6 +446,7 @@ add_library (tinkerObjF OBJECT
 ../source/korbit.f
 ../source/kpitors.f
 ../source/kpolar.f
+../source/kpyramid.f
 ../source/krepel.f
 ../source/ksolv.f
 ../source/kstrbnd.f

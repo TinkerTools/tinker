@@ -5,11 +5,11 @@ c     ##  COPYRIGHT (C) 2006 by Chuanjie Wu and Jay William Ponder  ##
 c     ##                    All Rights Reserved                     ##
 c     ################################################################
 c
-c     ##################################################################
-c     ##                                                              ##
-c     ##   subroutine nspline  --  nonperiodic natural cubic spline   ##
-c     ##                                                              ##
-c     ##################################################################
+c     ################################################################
+c     ##                                                            ##
+c     ##  subroutine nspline  --  nonperiodic natural cubic spline  ##
+c     ##                                                            ##
+c     ################################################################
 c
 c
 c     "nspline" computes coefficients for an nonperiodic cubic spline

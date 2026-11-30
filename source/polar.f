@@ -7,7 +7,7 @@ c     ###################################################
 c
 c     ###############################################################
 c     ##                                                           ##
-c     ##  module polar  --  polarization & induced dipole moments  ##        
+c     ##  module polar  --  polarization & induced dipole moments  ##
 c     ##                                                           ##
 c     ###############################################################
 c

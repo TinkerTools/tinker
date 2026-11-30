@@ -26,11 +26,11 @@ c
       end
 c
 c
-c     ##################################################################
-c     ##                                                              ##
-c     ##  subroutine test_vasopressin  --  AMOEBA energy and gradient ##
-c     ##                                                              ##
-c     ##################################################################
+c     #################################################################
+c     ##                                                             ##
+c     ##  subroutine test_vasopressin  --  AMOEBA energy & gradient  ##
+c     ##                                                             ##
+c     #################################################################
 c
 c
 c     "test_vasopressin" checks the AMOEBA potential energy, Cartesian

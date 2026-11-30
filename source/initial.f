@@ -41,6 +41,7 @@ c
       use output
       use params
       use pdb
+      use pyramid
       use rigid
       use scales
       use sequen
@@ -168,6 +169,12 @@ c
 c     flag for use of atom groups
 c
       use_group = .false.
+c
+c     flag for use of pyramid multipole sites
+c
+      use_pyramid = .false.
+      npyr = 0
+      pyrsave = .false.
 c
 c     flags for use of periodic boundaries
 c

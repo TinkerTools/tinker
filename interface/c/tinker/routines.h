@@ -487,6 +487,38 @@ void nextlmdawin_();
 void lmdawinstep_(int* istep);
 #define tinker_f_lmdawinstep lmdawinstep_
 
+// dpyramid.f
+void pyrgeom_(int* i, double* a, double* u, int* mode, double* dadr, double* dudr);
+#define tinker_f_pyrgeom pyrgeom_
+void pyrsite_(int* i, double* a, double* u, double* inpole, double* sc, double* outpole, double* dmpole);
+#define tinker_f_pyrsite pyrsite_
+void pyrtorq_(int* i, double* trq, double* frcx, double* frcy, double* frcz, double* de);
+#define tinker_f_pyrtorq pyrtorq_
+void dpyradd_(double* dedu, double* de, double* vir);
+#define tinker_f_dpyradd dpyradd_
+void dpyraddl_(double* dedu, double* de, double* vir);
+#define tinker_f_dpyraddl dpyraddl_
+void dpyrsum_(double* dedu, double* de, double* vir, int* dosave);
+#define tinker_f_dpyrsum dpyrsum_
+double pyrdot_(double* phi, double* dm);
+#define tinker_f_pyrdot pyrdot_
+double pyrpe_(double* xr, double* yr, double* zr, double* pm, double* pk, double* ck, double* vk, double* rr3c, double* rr5c, double* rr3, double* rr5, double* rr7, double* rr9);
+#define tinker_f_pyrpe pyrpe_
+void pyrpair_(int* i, int* k, double* xr, double* yr, double* zr, double* fs, double* pmi, double* pmk, double* dm, double* ci, double* ck, double* vi, double* vk, double* rr3i, double* rr5i, double* rr3k, double* rr5k, double* rr3, double* rr5, double* rr7, double* rr9, double* dedu);
+#define tinker_f_pyrpair pyrpair_
+void dpyrfld_(double* ufld, double* dufld, double* de, double* vir);
+#define tinker_f_dpyrfld dpyrfld_
+void dpyrphi_(double* phi, double* dm, double* de, double* vir);
+#define tinker_f_dpyrphi dpyrphi_
+void pyrpe2_(int* i, int* k, double* xr, double* yr, double* zr, double* pmi, double* pmk, double* dm, double* ci, double* ck, double* vi, double* vk, double* rr3i, double* rr5i, double* rr3k, double* rr5k, double* rr3, double* rr5, double* rr7, double* rr9, double* pei, double* pek);
+#define tinker_f_pyrpe2 pyrpe2_
+void dpyradd4_(double* dedu, double* dldedu, double* esc, double* desc, double* de, double* vir, double* gdl, double* vdl);
+#define tinker_f_dpyradd4 dpyradd4_
+void pyrdtsnap_(int* k);
+#define tinker_f_pyrdtsnap pyrdtsnap_
+void pyrdtmix_(double* weight);
+#define tinker_f_pyrdtmix pyrdtmix_
+
 // eabf.f
 void eabfbias_();
 #define tinker_f_eabfbias eabfbias_
@@ -2288,6 +2320,16 @@ void kpolar_();
 #define tinker_f_kpolar kpolar_
 void polargrp_();
 #define tinker_f_polargrp polargrp_
+
+// kpyramid.f
+void kpyramid_();
+#define tinker_f_kpyramid kpyramid_
+void chkpyramid_();
+#define tinker_f_chkpyramid chkpyramid_
+void nopyramid_(char* program, tinker_fchar_len_t program_cap);
+inline void tinker_f_nopyramid(tinker_fchars program) {
+    return nopyramid_(program.string, program.capacity);
+}
 
 // krepel.f
 void krepel_();

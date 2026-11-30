@@ -1121,11 +1121,11 @@ c
       end
 c
 c
-c     ###################################################################
-c     ##                                                               ##
-c     ##  subroutine emreal3c  --  real space mpole analysis via loop  ##
-c     ##                                                               ##
-c     ###################################################################
+c     #############################################################
+c     ##                                                         ##
+c     ##  subroutine emreal3c  --  real mpole analysis via loop  ##
+c     ##                                                         ##
+c     #############################################################
 c
 c
 c     "emreal3c" evaluates the real space portion of the Ewald sum
@@ -1851,11 +1851,11 @@ c
       end
 c
 c
-c     ###################################################################
-c     ##                                                               ##
-c     ##  subroutine emreal3d  --  real space mpole analysis via list  ##
-c     ##                                                               ##
-c     ###################################################################
+c     #############################################################
+c     ##                                                         ##
+c     ##  subroutine emreal3d  --  real mpole analysis via list  ##
+c     ##                                                         ##
+c     #############################################################
 c
 c
 c     "emreal3d" evaluates the real space portion of the Ewald sum

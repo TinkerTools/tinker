@@ -5,11 +5,11 @@ c     ##  COPYRIGHT (C)  2001  by  Jay William Ponder  ##
 c     ##              All Rights Reserved              ##
 c     ###################################################
 c
-c     #################################################################
-c     ##                                                             ##
-c     ##  module polgrp  --  polarization group connectivity lists   ##
-c     ##                                                             ##
-c     #################################################################
+c     ################################################################
+c     ##                                                            ##
+c     ##  module polgrp  --  polarization group connectivity lists  ##
+c     ##                                                            ##
+c     ################################################################
 c
 c
 c     maxp11   maximum number of atoms in a polarization group

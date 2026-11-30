@@ -5,7 +5,7 @@ c     ##  COPYRIGHT (C)  2022  by  Jay William Ponder  ##
 c     ##              All Rights Reserved              ##
 c     ###################################################
 c
-c     ##############################################################        
+c     ##############################################################
 c     ##                                                          ##
 c     ##  subroutine getdcd  --  get DCD coordinate archive file  ##
 c     ##                                                          ##

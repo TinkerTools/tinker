@@ -28,9 +28,9 @@ c     selects tests whose name or tag contains the given string, e.g.
 c     "tinkertest amoeba" runs only the AMOEBA-tagged cases
 c
 c     the level runs every case up to that cost level, from 1 (base)
-c     to "maxlevel" (everything), as listed in the assert module; the default
-c     is 1 with no filter and 5 with a filter, so that a filtered run
-c     keeps all the cases of its tag
+c     to "maxlevel" (everything), as listed in the assert module; the
+c     default is 1 with no filter and 5 with a filter, so that a
+c     filtered run keeps all the cases of its tag
 c
 c
       program tinkertest
@@ -140,6 +140,7 @@ c
       call test_strtor
       call test_thermint
       call test_threefold
+      call test_pyramid
       call test_torsion
       call test_tortor
       call test_truncated8

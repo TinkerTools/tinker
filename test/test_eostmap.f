@@ -39,11 +39,11 @@ c
       end
 c
 c
-c     ###############################################################
-c     ##                                                           ##
+c     ##############################################################
+c     ##                                                          ##
 c     ##  subroutine test_eostmap_refresh  --  map owner routing  ##
-c     ##                                                           ##
-c     ###############################################################
+c     ##                                                          ##
+c     ##############################################################
 c
 c
 c     "test_eostmap_refresh" checks that refreshsublmda maps the one
@@ -1857,11 +1857,11 @@ c
       end
 c
 c
-c     #####################################################################
-c     ##                                                                 ##
-c     ##  subroutine test_eostmap_thjac  --  smoothed theta map density  ##
-c     ##                                                                 ##
-c     #####################################################################
+c     ##################################################################
+c     ##                                                              ##
+c     ##  subroutine test_eostmap_thjac  --  smoothed theta Jacobian  ##
+c     ##                                                              ##
+c     ##################################################################
 c
 c
 c     "test_eostmap_thjac" checks the theta map lambda density factor

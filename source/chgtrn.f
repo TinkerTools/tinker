@@ -7,7 +7,7 @@ c     ############################################################
 c
 c     ###############################################################
 c     ##                                                           ##
-c     ##  module chgtrn  --  charge transfer in current structure  ##        
+c     ##  module chgtrn  --  charge transfer in current structure  ##
 c     ##                                                           ##
 c     ###############################################################
 c

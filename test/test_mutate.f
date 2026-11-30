@@ -80,11 +80,11 @@ c
       end
 c
 c
-c     #################################################################
-c     ##                                                             ##
+c     ################################################################
+c     ##                                                            ##
 c     ##  subroutine test_mutate_refresh  --  lambda state refresh  ##
-c     ##                                                             ##
-c     #################################################################
+c     ##                                                            ##
+c     ################################################################
 c
 c
 c     "test_mutate_refresh" advances a TI window while leaving the old
@@ -116,7 +116,7 @@ c
       allocate (derivs(3,n))
       allocate (derivsref(3,n))
 c
-c     replace OST ownership with a deterministic three-window TI schedule
+c     replace OST ownership with a fixed three-window TI schedule
 c
       use_ost = .false.
       use_ostdyn = .false.
@@ -154,7 +154,7 @@ c
       d2edlref = d2edl2
 c
 c     install the first-window arrays, advance only the authoritative TI
-c     lambda, and require energy to rebuild all dependent parameter state
+c     lambda, and require energy to rebuild dependent parameter state
 c
       lmdawin = 1
       lambda = lmdawinlist(1)
@@ -1621,9 +1621,9 @@ c
 c     the leg boundaries at 0.7 and 0.3 are each run twice, once from
 c     either side, since the quintic taper is flat at both ends of every
 c     window and leaves the boundary state derivative free; 086 and 111
-c     are the same state reached from the LIG2 and VDWM legs, and 084 and
-c     112 the same state reached from the VDWM and LIG1 legs, so each
-c     pair shares one set of reference values
+c     are the same state reached from the LIG2 and VDWM legs, and 084
+c     and 112 the same state reached from the VDWM and LIG1 legs, so
+c     each pair shares one set of reference values
 c
 c     the first nine carry the "lambda-deriv2" keyword, so polarization
 c     takes the dual topology path between the annihilated endpoints;
@@ -1691,10 +1691,10 @@ c
 c
 c     "test_mutate_lmdafix" runs the eight water fixtures 089-096 that
 c     drive the sublambdas from the "lambda" keyword at a fixed lambda
-c     value; no fixture carries a lambda derivative keyword, so the level
-c     4 checks stay off and only the energy, gradient, virial and named
-c     components are verified; cases 089 and 090, 091 and 092, and 095
-c     and 096 are pairs that must agree, respectively matching the
+c     value; no fixture carries a lambda derivative keyword, so the
+c     level 4 checks stay off and only the energy, gradient, virial and
+c     named components are verified; cases 089 and 090, 091 and 092, and
+c     095 and 096 are pairs that must agree, respectively matching the
 c     linear map against explicit sublambdas, the fully coupled endpoint
 c     against a fixture with no lambda at all, and two named maps
 c     against the same state set by explicit sublambdas; case 093 maps
@@ -3889,11 +3889,11 @@ c
       end
 c
 c
-c     ##############################################################
-c     ##                                                          ##
+c     ###############################################################
+c     ##                                                           ##
 c     ##  subroutine test_mutate_chiral  --  chiral frame refresh  ##
-c     ##                                                          ##
-c     ##############################################################
+c     ##                                                           ##
+c     ###############################################################
 c
 c
 c     "test_mutate_chiral" mutates the first residues of trp-cage, whose
@@ -4038,12 +4038,13 @@ c
 c
 c     "test_mutate_flat" moves the staged ligand 1 charging leg below
 c     its 0.7 to 1.0 electrostatic window, where the quintic map is flat
-c     and "gradient" takes the plain multipole and polarization routines;
-c     the lambda derivatives must be exact zeros, the plain and lambda
-c     derivative routines must agree there, and moving back inside the
-c     window must restore the multipole lambda derivative; the single
-c     topology fixture 142 and the dual topology fixture 083 cover both
-c     polarization paths, and 176 and 177 repeat them without Ewald
+c     and "gradient" takes the plain multipole and polarization
+c     routines; the lambda derivatives must be exact zeros, the plain
+c     and lambda derivative routines must agree there, and moving back
+c     inside the window must restore the multipole lambda derivative;
+c     the single topology fixture 142 and the dual topology fixture 083
+c     cover both polarization paths, and 176 and 177 repeat them without
+c     Ewald
 c
 c
       subroutine test_mutate_flat
@@ -4171,11 +4172,11 @@ c
       end
 c
 c
-c     ################################################################
-c     ##                                                            ##
+c     #################################################################
+c     ##                                                             ##
 c     ##  subroutine test_mutate_flatpair  --  mpole and polar pair  ##
-c     ##                                                            ##
-c     ################################################################
+c     ##                                                             ##
+c     #################################################################
 c
 c
 c     "test_mutate_flatpair" calls the multipole routine chosen by
@@ -4555,11 +4556,11 @@ c
       end
 c
 c
-c     ###############################################################
-c     ##                                                           ##
+c     ################################################################
+c     ##                                                            ##
 c     ##  subroutine test_mutate_fixchg  --  fixed charge fixtures  ##
-c     ##                                                           ##
-c     ###############################################################
+c     ##                                                            ##
+c     ################################################################
 c
 c
 c     "test_mutate_fixchg" runs fixtures 252 to 257, the soft core

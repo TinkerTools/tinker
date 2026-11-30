@@ -708,7 +708,7 @@ c
             dspscale(i15(j,i)) = 1.0d0
          end do
       end do
-c                                                                        
+c
 c     OpenMP directives for the major loop structure
 c
 !$OMP END DO
@@ -1479,7 +1479,7 @@ c
             dspscale(i15(j,i)) = 1.0d0
          end do
       end do
-c                                                                        
+c
 c     OpenMP directives for the major loop structure
 c
 !$OMP END DO

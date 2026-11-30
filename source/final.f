@@ -116,6 +116,7 @@ c
       use polpcg
       use poltcg
       use potfit
+      use pyramid
       use qmstuf
       use refer
       use repel
@@ -875,6 +876,24 @@ c
       if (allocated(rpole))  deallocate (rpole)
       if (allocated(mono0))  deallocate (mono0)
       if (allocated(polaxe))  deallocate (polaxe)
+c
+c     deallocation of global arrays from module pyramid
+c
+      if (allocated(ipyr))  deallocate (ipyr)
+      if (allocated(pyrcen))  deallocate (pyrcen)
+      if (allocated(pyrtri))  deallocate (pyrtri)
+      if (allocated(pyrsym))  deallocate (pyrsym)
+      if (allocated(pyrvref))  deallocate (pyrvref)
+      if (allocated(pyrc))  deallocate (pyrc)
+      if (allocated(pyrsc))  deallocate (pyrsc)
+      if (allocated(pyrudel))  deallocate (pyrudel)
+      if (allocated(pyrdm))  deallocate (pyrdm)
+      if (allocated(pyrdmr))  deallocate (pyrdmr)
+      if (allocated(pyrdedu))  deallocate (pyrdedu)
+      if (allocated(pyrdsv))  deallocate (pyrdsv)
+      if (allocated(pyraxo))  deallocate (pyraxo)
+      use_pyramid = .false.
+      npyr = 0
 c
 c     deallocation of global arrays from module mrecip
 c

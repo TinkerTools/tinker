@@ -3611,11 +3611,11 @@ c
       end
 c
 c
-c     ###################################################################
-c     ##                                                               ##
-c     ##  subroutine test_eost_meanforce  --  sample mean force tests  ##
-c     ##                                                               ##
-c     ###################################################################
+c     ################################################################
+c     ##                                                            ##
+c     ##  subroutine test_eost_meanforce  --  OST mean force tests  ##
+c     ##                                                            ##
+c     ################################################################
 c
 c
 c     "test_eost_meanforce" checks the OST-MEANFORCE keyword, the sample
@@ -3955,11 +3955,11 @@ c
       end
 c
 c
-c     ###############################################################
-c     ##                                                           ##
-c     ##  subroutine test_eost_ostphase  --  phase split tests     ##
-c     ##                                                           ##
-c     ###############################################################
+c     ############################################################
+c     ##                                                        ##
+c     ##  subroutine test_eost_ostphase  --  phase split tests  ##
+c     ##                                                        ##
+c     ############################################################
 c
 c
 c     "test_eost_ostphase" checks that setlmdaphase divides the deposit

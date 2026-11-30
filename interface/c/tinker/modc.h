@@ -133,6 +133,7 @@
 #include "detail/potent.hh"
 #include "detail/potfit.hh"
 #include "detail/ptable.hh"
+#include "detail/pyramid.hh"
 #include "detail/qmstuf.hh"
 #include "detail/refer.hh"
 #include "detail/repel.hh"

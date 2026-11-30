@@ -108,10 +108,11 @@ c     ############################################################
 c
 c
 c     "test_testgrad_case" runs "testgrad" on the given coordinates with
-c     the key file and reference that share the given base name, computing
-c     both the analytical and the numerical gradient, and checks the full
-c     program output against the reference; the tolerance is loose enough
-c     to absorb the finite difference noise in the numerical gradient
+c     the key file and reference that share the given base name,
+c     computing both the analytical and the numerical gradient, and
+c     checks the full program output against the reference; the
+c     tolerance is loose enough to absorb the finite difference noise in
+c     the numerical gradient
 c
 c
       subroutine test_testgrad_case (base,xyz)

@@ -81,6 +81,10 @@ c     get the local frame type and the frame-defining atoms
 c
       axetyp = polaxe(i)
       if (axetyp .eq. 'None')  return
+      if (axetyp .eq. 'Pyramid') then
+         call pyrtorq (i,trq,frcx,frcy,frcz,de)
+         return
+      end if
       ia = zaxis(i)
       ib = i
       ic = xaxis(i)

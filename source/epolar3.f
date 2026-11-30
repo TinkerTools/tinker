@@ -1074,11 +1074,11 @@ c
       end
 c
 c
-c     ###################################################################
-c     ##                                                               ##
-c     ##  subroutine epreal3c  --  real space polar analysis via loop  ##
-c     ##                                                               ##
-c     ###################################################################
+c     #############################################################
+c     ##                                                         ##
+c     ##  subroutine epreal3c  --  real polar analysis via loop  ##
+c     ##                                                         ##
+c     #############################################################
 c
 c
 c     "epreal3c" calculates the induced dipole polarization energy and
@@ -1775,11 +1775,11 @@ c
       end
 c
 c
-c     ###################################################################
-c     ##                                                               ##
-c     ##  subroutine epreal3d  --  real space polar analysis via list  ##
-c     ##                                                               ##
-c     ###################################################################
+c     #############################################################
+c     ##                                                         ##
+c     ##  subroutine epreal3d  --  real polar analysis via list  ##
+c     ##                                                         ##
+c     #############################################################
 c
 c
 c     "epreal3d" calculates the induced dipole polarization energy

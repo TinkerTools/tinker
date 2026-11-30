@@ -1,0 +1,754 @@
+c
+c
+c     ##################################################################
+c     ##  COPYRIGHT (C) 2026 by  Moses K. J. Chung and Jay W. Ponder  ##
+c     ##                     All Rights Reserved                      ##
+c     ##################################################################
+c
+c     #################################################################
+c     ##                                                             ##
+c     ##  subroutine test_pyramid  --  pyramid multipole site tests  ##
+c     ##                                                             ##
+c     #################################################################
+c
+c
+c     "test_pyramid" checks multipoles at pyramidal inversion centers
+c     set by the "pyramid" and "pyramid-even" keywords, whose local
+c     multipole M(u) = E + u*O + (1-u**2)*C lives in the plane frame
+c     of the center's neighbors
+c
+c     keys cover vacuum, PME, neighbor lists, replicas, the vacuum
+c     cell dipole boundary, HIPPO-style terms, group scaling and
+c     mutation with lambda derivatives
+c
+c     the cluster fixture holds two methylamines (Z-Bisect N with N-H
+c     hydrogen sites, one near the reference geometry and one nearly
+c     planar), an ammonia past planar (3-Fold N, axial symmetry) and a
+c     chiral methylamine with distinct N-H hydrogen types (Z-then-X N
+c     frame with a y-axis atom and nonzero y-odd components)
+c
+c
+      subroutine test_pyramid
+      implicit none
+c
+c
+      call test_pyramid_grad ('vac','clus',.true.)
+      call test_pyramid_grad ('pme','clus',.false.)
+      call test_pyramid_grad ('list','clus',.false.)
+      call test_pyramid_grad ('hippo','clus',.false.)
+      call test_pyramid_grad ('lmda','clus',.true.)
+      call test_pyramid_grad ('hippo_lmda','clus',.false.)
+      call test_pyramid_grad ('vac','chiral',.true.)
+      call test_pyramid_grad ('lmda_list','clus',.false.)
+      call test_pyramid_grad ('lmda_rep','clus',.false.)
+      call test_pyramid_grad ('grp','clus',.true.)
+      call test_pyramid_grad ('hippo_grp','clus',.false.)
+      call test_pyramid_grad ('cflux_lmda','clus',.false.)
+      call test_pyramid_grad ('hippo_lmda_st','clus',.false.)
+      call test_pyramid_dedu ('vac')
+      call test_pyramid_dedu ('pme')
+      call test_pyramid_dedu ('hippo')
+      call test_pyramid_dedu ('lmda')
+      call test_pyramid_dedu ('hippo_lmda')
+      call test_pyramid_dedu ('lmda_list')
+      call test_pyramid_dedu ('cflux_lmda')
+      call test_pyramid_dedu ('grp')
+      call test_pyramid_perm
+      call test_pyramid_mirror ('vac')
+      call test_pyramid_mirror ('hippo')
+      call test_pyramid_prm
+      call test_pyramid_rot
+      call test_pyramid_scan
+      call test_pyramid_lmda ('lmda','Dual')
+      call test_pyramid_lmda ('hippo_lmda','Dual')
+      call test_pyramid_lmda ('lmda_list','Dual')
+      call test_pyramid_lmda ('lmda_rep','Dual')
+      call test_pyramid_lmda ('cflux_lmda','Dual')
+      call test_pyramid_lmda ('hippo_lmda_st','Single')
+      call test_pyramid_vir ('hippo_lmda')
+      call test_pyramid_vir ('cflux_lmda')
+      call test_pyramid_refuse ('bad_sym','Breaks the Symmetry')
+      call test_pyramid_refuse ('bad_mpole','Breaks the Symmetry')
+      call test_pyramid_refuse ('bad_frame','a Bisector Frame')
+      call test_pyramid_refuse ('bad_even','Requires PYRAMID')
+      call test_pyramid_refuse ('bad_comp','EVEN Needs a Type')
+      call test_pyramid_refuse ('bad_solv','with Solvation')
+      call test_pyramid_off
+      return
+      end
+c
+c
+c     ##################################################################
+c     ##                                                              ##
+c     ##  subroutine test_pyramid_grad  --  analytic vs numeric grad  ##
+c     ##                                                              ##
+c     ##################################################################
+c
+c
+c     "test_pyramid_grad" compares the analytic gradient with central
+c     finite differences of the energy, and for a free system also the
+c     virial built from positions and gradient
+c
+c
+      subroutine test_pyramid_grad (key,base,dovir)
+      use atoms
+      use virial
+      implicit none
+      integer i,j,k
+      real*8 energy,e
+      real*8 eplus,eminus
+      real*8 eps,save
+      real*8 vnum(3,3)
+      real*8 pos(3)
+      real*8, allocatable :: derivs(:,:)
+      real*8, allocatable :: numg(:,:)
+      logical skiptest,dovir
+      character*(*) key,base
+      character*72 cname
+c
+c
+      cname = 'test_pyramid_grad_'//trim(key)//'_'//trim(base)
+      if (skiptest(cname,'pyramid amoeba',3))  return
+      call pushdir ('file/pyramid')
+      call loadfix (base,trim(key)//'.key')
+      allocate (derivs(3,n))
+      allocate (numg(3,n))
+      call gradient (e,derivs)
+c
+c     numerical gradient by central differences of the energy
+c
+      eps = 1.0d-5
+      do i = 1, n
+         do j = 1, 3
+            if (j .eq. 1)  save = x(i)
+            if (j .eq. 2)  save = y(i)
+            if (j .eq. 3)  save = z(i)
+            if (j .eq. 1)  x(i) = save + eps
+            if (j .eq. 2)  y(i) = save + eps
+            if (j .eq. 3)  z(i) = save + eps
+            eplus = energy ()
+            if (j .eq. 1)  x(i) = save - eps
+            if (j .eq. 2)  y(i) = save - eps
+            if (j .eq. 3)  z(i) = save - eps
+            eminus = energy ()
+            if (j .eq. 1)  x(i) = save
+            if (j .eq. 2)  y(i) = save
+            if (j .eq. 3)  z(i) = save
+            numg(j,i) = (eplus-eminus) / (2.0d0*eps)
+         end do
+      end do
+      call assert_grad (derivs,numg,n,1.0d-5,trim(cname)//
+     &                  ' gradient')
+c
+c     virial of a free system from positions and gradient
+c
+      if (dovir) then
+         do j = 1, 3
+            do k = 1, 3
+               vnum(k,j) = 0.0d0
+            end do
+         end do
+         do i = 1, n
+            pos(1) = x(i)
+            pos(2) = y(i)
+            pos(3) = z(i)
+            do j = 1, 3
+               do k = 1, 3
+                  vnum(k,j) = vnum(k,j) + 0.5d0*(pos(k)*derivs(j,i)
+     &                                          +pos(j)*derivs(k,i))
+               end do
+            end do
+         end do
+         call assert_grad (vir,vnum,3,1.0d-6,trim(cname)//' virial')
+      end if
+      deallocate (derivs)
+      deallocate (numg)
+      call popdir
+      call final
+      return
+      end
+c
+c
+c     ##################################################################
+c     ##                                                              ##
+c     ##  subroutine test_pyramid_dedu  --  energy derivative with u  ##
+c     ##                                                              ##
+c     ##################################################################
+c
+c
+c     "test_pyramid_dedu" compares the derivative of the energy with
+c     the pyramidality of each site, summed by the gradient over all
+c     energy terms, with central finite differences of the energy in
+c     the testing offset added to u
+c
+c
+      subroutine test_pyramid_dedu (key)
+      use atoms
+      use pyramid
+      implicit none
+      integer i,ii
+      real*8 energy,e
+      real*8 eplus,eminus,eps
+      real*8, allocatable :: derivs(:,:)
+      logical skiptest
+      character*(*) key
+      character*72 cname
+c
+c
+      cname = 'test_pyramid_dedu_'//trim(key)
+      if (skiptest(cname,'pyramid amoeba',3))  return
+      call pushdir ('file/pyramid')
+      call loadfix ('clus',trim(key)//'.key')
+      call assert_int (npyr,13,trim(cname)//' sites')
+      allocate (derivs(3,n))
+      do i = 1, n
+         pyrdedu(i) = 0.0d0
+      end do
+      pyrsave = .true.
+      call gradient (e,derivs)
+      pyrsave = .false.
+      eps = 1.0d-5
+      do ii = 1, npyr
+         i = ipyr(ii)
+         pyrudel(i) = eps
+         eplus = energy ()
+         pyrudel(i) = -eps
+         eminus = energy ()
+         pyrudel(i) = 0.0d0
+         call assert_real (pyrdedu(i),(eplus-eminus)/(2.0d0*eps),
+     &                     1.0d-6,trim(cname)//' dE/du')
+      end do
+      deallocate (derivs)
+      call popdir
+      call final
+      return
+      end
+c
+c
+c     ################################################################
+c     ##                                                            ##
+c     ##  subroutine test_pyramid_perm  --  renumbered equivalents  ##
+c     ##                                                            ##
+c     ################################################################
+c
+c
+c     "test_pyramid_perm" checks that swapping the atom numbers of the
+c     two equivalent N-H hydrogens of a methylamine, which swaps them
+c     in the pyramid triples, leaves the energy and gradient unchanged
+c
+c
+      subroutine test_pyramid_perm
+      use atoms
+      implicit none
+      integer i,j,k
+      integer map(7)
+      real*8 e1,e2
+      real*8, allocatable :: g1(:,:)
+      real*8, allocatable :: g2(:,:)
+      real*8, allocatable :: gm(:,:)
+      logical skiptest
+      character*72 cname
+      data map  / 1, 2, 3, 4, 5, 7, 6 /
+c
+c
+      cname = 'test_pyramid_perm'
+      if (skiptest(cname,'pyramid amoeba',1))  return
+      call pushdir ('file/pyramid')
+      call loadfix ('clus','vac.key')
+      allocate (g1(3,n))
+      allocate (g2(3,n))
+      allocate (gm(3,n))
+      call gradient (e1,g1)
+      call final
+      call loadfix ('clus_perm','vac.key')
+      call gradient (e2,g2)
+      do i = 1, n
+         k = i
+         if (i .le. 7)  k = map(i)
+         do j = 1, 3
+            gm(j,i) = g2(j,k)
+         end do
+      end do
+      call assert_real (e2,e1,1.0d-10,trim(cname)//' energy')
+      call assert_grad (gm,g1,n,1.0d-10,trim(cname)//' gradient')
+      deallocate (g1)
+      deallocate (g2)
+      deallocate (gm)
+      call popdir
+      call final
+      return
+      end
+c
+c
+c     ###############################################################
+c     ##                                                           ##
+c     ##  subroutine test_pyramid_mirror  --  mirror image system  ##
+c     ##                                                           ##
+c     ###############################################################
+c
+c
+c     "test_pyramid_mirror" loads the cluster and its mirror image
+c     (x -> -x), whose pyramid sites hold nonzero y-odd components;
+c     the plane frame maps to (Rx,Ry,-Rz) and u to -u, so the energy
+c     must be unchanged and the gradient mirrored, and chkpole flips
+c     the chiral Z-then-X center in exactly one of the two loads, so
+c     equal local multipoles there show that kpyramid undid the flip
+c
+c
+      subroutine test_pyramid_mirror (key)
+      use atoms
+      use mpole
+      implicit none
+      integer i,j,ic
+      real*8 e1,e2
+      real*8 p1(13)
+      real*8, allocatable :: g1(:,:)
+      real*8, allocatable :: g2(:,:)
+      logical skiptest
+      character*(*) key
+      character*72 cname
+c
+c
+      cname = 'test_pyramid_mirror_'//trim(key)
+      if (skiptest(cname,'pyramid amoeba',1))  return
+      call pushdir ('file/pyramid')
+      call loadfix ('clus',trim(key)//'.key')
+      allocate (g1(3,n))
+      allocate (g2(3,n))
+      ic = 0
+      do i = 1, n
+         if (type(i) .eq. 422)  ic = i
+      end do
+      do j = 1, 13
+         p1(j) = pole(j,ic)
+      end do
+      call gradient (e1,g1)
+      call final
+      call loadfix ('clus_mirror',trim(key)//'.key')
+      call assert_array1 (pole(1,ic),p1,13,1.0d-14,trim(cname)//
+     &                    ' chiral center')
+      call gradient (e2,g2)
+      do i = 1, n
+         g2(1,i) = -g2(1,i)
+      end do
+      call assert_real (e2,e1,1.0d-10,trim(cname)//' energy')
+      call assert_grad (g2,g1,n,1.0d-8,trim(cname)//' gradient')
+      deallocate (g1)
+      deallocate (g2)
+      call popdir
+      call final
+      return
+      end
+c
+c
+c     ###############################################################
+c     ##                                                           ##
+c     ##  subroutine test_pyramid_prm  --  keywords in parameters  ##
+c     ##                                                           ##
+c     ###############################################################
+c
+c
+c     "test_pyramid_prm" checks that pyramid keywords placed in the
+c     parameter file instead of the keyfile give the same sites and
+c     energy, and that a keyfile line overrides a parameter file one
+c
+c
+      subroutine test_pyramid_prm
+      use pyramid
+      implicit none
+      integer np
+      real*8 energy,e1,e2
+      logical skiptest
+      character*72 cname
+c
+c
+      cname = 'test_pyramid_prm'
+      if (skiptest(cname,'pyramid amoeba',1))  return
+      call pushdir ('file/pyramid')
+      call loadfix ('clus','vac.key')
+      e1 = energy ()
+      call final
+      call loadfix ('clus','prmkw.key')
+      np = npyr
+      e2 = energy ()
+      call assert_int (np,13,trim(cname)//' sites')
+      call assert_real (e2,e1,1.0d-10,trim(cname)//' energy')
+      call final
+      call loadfix ('clus','prmkw_over.key')
+      call assert_real (pyrvref(2),0.8d0,1.0d-12,trim(cname)//
+     &                  ' keyfile override')
+      call popdir
+      call final
+      return
+      end
+c
+c
+c     #################################################################
+c     ##                                                             ##
+c     ##  subroutine test_pyramid_rot  --  rigid rotation of system  ##
+c     ##                                                             ##
+c     #################################################################
+c
+c
+c     "test_pyramid_rot" checks that a rigid rotation of the free
+c     cluster leaves the energy unchanged
+c
+c
+      subroutine test_pyramid_rot
+      use atoms
+      implicit none
+      integer i
+      real*8 energy,e1,e2
+      real*8 c,s,xi,yi,zi
+      logical skiptest
+      character*72 cname
+c
+c
+      cname = 'test_pyramid_rot'
+      if (skiptest(cname,'pyramid amoeba',1))  return
+      call pushdir ('file/pyramid')
+      call loadfix ('clus','vac.key')
+      e1 = energy ()
+      c = cos(0.7d0)
+      s = sin(0.7d0)
+      do i = 1, n
+         xi = x(i)
+         yi = y(i)
+         zi = z(i)
+         x(i) = c*xi - s*yi
+         y(i) = s*c*xi + c*c*yi - s*zi
+         z(i) = s*s*xi + s*c*yi + c*zi
+      end do
+      e2 = energy ()
+      call assert_real (e2,e1,1.0d-9,trim(cname)//' energy')
+      call popdir
+      call final
+      return
+      end
+c
+c
+c     ##################################################################
+c     ##                                                              ##
+c     ##  subroutine test_pyramid_scan  --  inversion through planar  ##
+c     ##                                                              ##
+c     ##################################################################
+c
+c
+c     "test_pyramid_scan" moves the N of a methylamine along the normal
+c     of its neighbor plane from the pyramidal geometry through planar
+c     to the mirror side, and checks that the energy is smooth with no
+c     frame flip: the second difference of the energy stays small
+c
+c
+      subroutine test_pyramid_scan
+      use atoms
+      implicit none
+      integer k,nstep
+      real*8 energy,h,step
+      real*8 ax,ay,az,bx,by,bz
+      real*8 cx,cy,cz,rn
+      real*8 x0,y0,z0
+      real*8 d2,d2max
+      real*8 e(0:200)
+      logical skiptest
+      character*72 cname
+c
+c
+      cname = 'test_pyramid_scan'
+      if (skiptest(cname,'pyramid amoeba',3))  return
+      call pushdir ('file/pyramid')
+      call loadfix ('meth','vac.key')
+c
+c     unit normal of the plane of the N neighbors (atoms 1, 6, 7)
+c
+      ax = x(6) - x(1)
+      ay = y(6) - y(1)
+      az = z(6) - z(1)
+      bx = x(7) - x(1)
+      by = y(7) - y(1)
+      bz = z(7) - z(1)
+      cx = ay*bz - az*by
+      cy = az*bx - ax*bz
+      cz = ax*by - ay*bx
+      rn = sqrt(cx*cx + cy*cy + cz*cz)
+      cx = cx / rn
+      cy = cy / rn
+      cz = cz / rn
+      h = (x(2)-x(1))*cx + (y(2)-y(1))*cy + (z(2)-z(1))*cz
+c
+c     scan the N height from h to -h in small steps
+c
+      x0 = x(2)
+      y0 = y(2)
+      z0 = z(2)
+      nstep = 120
+      step = 2.0d0 * h / dble(nstep)
+      do k = 0, nstep
+         x(2) = x0 - dble(k)*step*cx
+         y(2) = y0 - dble(k)*step*cy
+         z(2) = z0 - dble(k)*step*cz
+         e(k) = energy ()
+      end do
+      d2max = 0.0d0
+      do k = 1, nstep-1
+         d2 = abs(e(k+1) - 2.0d0*e(k) + e(k-1))
+         d2max = max(d2max,d2)
+      end do
+      call assert_real (d2max,0.0d0,1.0d-3,trim(cname)//
+     &                  ' second difference')
+      call popdir
+      call final
+      return
+      end
+c
+c
+c     #################################################################
+c     ##                                                             ##
+c     ##  subroutine test_pyramid_lmda  --  lambda derivative check  ##
+c     ##                                                             ##
+c     #################################################################
+c
+c
+c     "test_pyramid_lmda" runs "testlmda" with a mutated chiral
+c     methylamine, checks that polarization takes the topology "topo"
+c     and compares the analytical lambda derivatives against the
+c     program's numerical values; dual topology also has second and
+c     force lambda derivatives, which single topology prints as zero
+c
+c
+      subroutine test_pyramid_lmda (key,topo)
+      implicit none
+      integer ist,iout2,freeunit
+      integer i,ia,ios
+      real*8 an(4),nu(4),ga(3),gn(3)
+      real*8 an2(4),nu2(4)
+      real*8 worst
+      logical skiptest,gota,gotn
+      logical gota2,gotn2,dual
+      character*(*) key,topo
+      character*8 got
+      character*72 cname
+      character*240 line
+      character*512 args
+c
+c
+      cname = 'test_pyramid_lmda_'//trim(key)
+      if (skiptest(cname,'pyramid amoeba lambda',3))  return
+      call pushdir ('file/pyramid')
+      call execute_command_line ('rm -f out.txt')
+      args = '-k '//trim(key)//'.key clus.xyz Y Y 1e-4'
+      call run_prog ('testlmda',trim(args),'out.txt',ist)
+      if (ist .eq. -1) then
+         call popdir
+         return
+      end if
+c
+c     read the analytical and numerical derivatives
+c
+      iout2 = freeunit ()
+      open (unit=iout2,file='out.txt',status='old')
+      gota = .false.
+      gotn = .false.
+      gota2 = .false.
+      gotn2 = .false.
+      got = ' '
+      worst = 0.0d0
+      do while (.true.)
+         read (iout2,10,end=20)  line
+   10    format (a240)
+         if (index(line,'Polarization Topology') .ne. 0) then
+            read (line(23:240),*)  got
+         else if (index(line,'Analytical 2nd Lambda Derivatives')
+     &               .ne. 0) then
+            read (iout2,*)  (an2(i),i=1,4)
+            gota2 = .true.
+         else if (index(line,'Numerical 2nd Lambda Derivatives')
+     &               .ne. 0) then
+            read (iout2,*)  (nu2(i),i=1,4)
+            gotn2 = .true.
+         else if (index(line,'Analytical Lambda Derivatives')
+     &               .ne. 0) then
+            read (iout2,*)  (an(i),i=1,4)
+            gota = .true.
+         else if (index(line,'Numerical Lambda Derivatives')
+     &               .ne. 0) then
+            read (iout2,*)  (nu(i),i=1,4)
+            gotn = .true.
+         else if (line(1:6) .eq. ' Anlyt') then
+            read (line(7:240),*,iostat=ios)  ia,(ga(i),i=1,3)
+            if (ios .eq. 0) then
+               read (iout2,10)  line
+               read (line(7:240),*)  ia,(gn(i),i=1,3)
+               do i = 1, 3
+                  worst = max(worst,abs(ga(i)-gn(i)))
+               end do
+            end if
+         end if
+      end do
+   20 continue
+      close (unit=iout2)
+      call execute_command_line ('rm -f out.txt')
+      call assert_logical (gota.and.gotn.and.gota2.and.gotn2,.true.,
+     &                     trim(cname)//' output')
+      call assert_logical (got.eq.topo,.true.,trim(cname)//
+     &                     ' topology '//trim(topo))
+      do i = 1, 4
+         call assert_real (an(i),nu(i),1.0d-4,trim(cname)//' dE/dL')
+      end do
+c
+c     second and force lambda derivatives exist only in dual topology,
+c     where the second derivative tolerance absorbs Ewald round-off
+c
+      dual = (topo .eq. 'Dual')
+      if (dual) then
+         do i = 1, 4
+            call assert_real (an2(i),nu2(i),5.0d-4,trim(cname)//
+     &                        ' d2E/dL2')
+         end do
+         call assert_real (worst,0.0d0,1.0d-4,trim(cname)//' dF/dL')
+      end if
+      call popdir
+      return
+      end
+c
+c
+c     ##############################################################
+c     ##                                                          ##
+c     ##  subroutine test_pyramid_vir  --  periodic virial check  ##
+c     ##                                                          ##
+c     ##############################################################
+c
+c
+c     "test_pyramid_vir" runs "testvir" on a periodic fixture, where
+c     the virial is not the sum of position times gradient, and checks
+c     the analytical virial against the program's numerical one from
+c     lattice strain; the tolerance covers the three printed decimals
+c
+c
+      subroutine test_pyramid_vir (key)
+      implicit none
+      integer ist
+      real*8 vira(3,3),virn(3,3)
+      logical skiptest,founda,foundn
+      character*(*) key
+      character*72 cname
+      character*512 args
+c
+c
+      cname = 'test_pyramid_vir_'//trim(key)
+      if (skiptest(cname,'pyramid amoeba',3))  return
+      call pushdir ('file/pyramid')
+      call execute_command_line ('rm -f out.txt')
+      args = '-k '//trim(key)//'.key clus.xyz'
+      call run_prog ('testvir',trim(args),'out.txt',ist)
+      if (ist .eq. -1) then
+         call popdir
+         return
+      end if
+      call read_tensor ('out.txt','Analytical Virial Tensor',
+     &                     vira,founda)
+      call read_tensor ('out.txt','Numerical Virial Tensor',
+     &                     virn,foundn)
+      call execute_command_line ('rm -f out.txt')
+      call assert_logical (founda.and.foundn,.true.,trim(cname)//
+     &                     ' output')
+      call assert_grad (vira,virn,3,1.0d-2,trim(cname)//' virial')
+      call popdir
+      return
+      end
+c
+c
+c     #################################################################
+c     ##                                                             ##
+c     ##  subroutine test_pyramid_refuse  --  invalid pyramid input  ##
+c     ##                                                             ##
+c     #################################################################
+c
+c
+c     "test_pyramid_refuse" runs "analyze" with an invalid key and
+c     checks that it stops with the expected message
+c
+c
+      subroutine test_pyramid_refuse (key,text)
+      implicit none
+      integer ist,iout2,freeunit
+      logical skiptest,found
+      character*(*) key,text
+      character*72 cname
+      character*240 line
+c
+c
+      cname = 'test_pyramid_refuse_'//trim(key)
+      if (skiptest(cname,'pyramid amoeba',5))  return
+      call pushdir ('file/pyramid')
+      call execute_command_line ('rm -f out.txt')
+      call run_prog ('analyze','clus.xyz -k '//trim(key)//'.key E',
+     &               'out.txt',ist)
+      if (ist .eq. -1) then
+         call popdir
+         return
+      end if
+      found = .false.
+      iout2 = freeunit ()
+      open (unit=iout2,file='out.txt',status='old')
+      do while (.true.)
+         read (iout2,10,end=20)  line
+   10    format (a240)
+         if (index(line,text) .ne. 0)  found = .true.
+      end do
+   20 continue
+      close (unit=iout2)
+      call execute_command_line ('rm -f out.txt')
+      call assert_logical (found,.true.,trim(cname)//' message')
+      call popdir
+      return
+      end
+c
+c
+c     ###############################################################
+c     ##                                                           ##
+c     ##  subroutine test_pyramid_off  --  multipole terms absent  ##
+c     ##                                                           ##
+c     ###############################################################
+c
+c
+c     "test_pyramid_off" runs "analyze" with pyramid keywords in the
+c     parameter file but only the charge term active, where no atom
+c     has a multipole site, and checks that the keywords are ignored
+c
+c
+      subroutine test_pyramid_off
+      implicit none
+      integer ist,iout2,freeunit
+      logical skiptest,gote,gotp
+      character*72 cname
+      character*240 line
+c
+c
+      cname = 'test_pyramid_off'
+      if (skiptest(cname,'pyramid amoeba',5))  return
+      call pushdir ('file/pyramid')
+      call execute_command_line ('rm -f out.txt')
+      call run_prog ('analyze','clus.xyz -k off.key E','out.txt',ist)
+      if (ist .eq. -1) then
+         call popdir
+         return
+      end if
+      gote = .false.
+      gotp = .false.
+      iout2 = freeunit ()
+      open (unit=iout2,file='out.txt',status='old')
+      do while (.true.)
+         read (iout2,10,end=20)  line
+   10    format (a240)
+         if (index(line,'Total Potential Energy') .ne. 0)  gote = .true.
+         if (index(line,'KPYRAMID') .ne. 0)  gotp = .true.
+      end do
+   20 continue
+      close (unit=iout2)
+      call execute_command_line ('rm -f out.txt')
+      call assert_logical (gote.and..not.gotp,.true.,trim(cname)//
+     &                     ' energy')
+      call popdir
+      return
+      end

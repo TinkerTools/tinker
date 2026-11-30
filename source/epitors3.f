@@ -5,11 +5,11 @@ c     ##  COPYRIGHT (C)  2003  by  Jay William Ponder  ##
 c     ##              All Rights Reserved              ##
 c     ###################################################
 c
-c     ###################################################################
-c     ##                                                               ##
-c     ##  subroutine epitors3  --  pi-system torsion potential energy  ##
-c     ##                                                               ##
-c     ###################################################################
+c     ###########################################################
+c     ##                                                       ##
+c     ##  subroutine epitors3  --  pi-system torsion analysis  ##
+c     ##                                                       ##
+c     ###########################################################
 c
 c
 c     "epitors3" calculates the pi-system torsion potential energy;

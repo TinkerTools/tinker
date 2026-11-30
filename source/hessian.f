@@ -26,6 +26,7 @@ c
       use limits
       use mpole
       use potent
+      use pyramid
       use usage
       use vdw
       use vdwpot
@@ -71,6 +72,15 @@ c
 c     alter partial charges and multipoles for charge flux
 c
       if (use_chgflx)  call alterchg
+c
+c     pyramid multipole sites have no Hessian terms
+c
+      if (use_pyramid) then
+         write (iout,5)
+    5    format (/,' HESSIAN  --  Pyramid Multipole Sites Are Not',
+     &              ' Available for the Hessian')
+         call fatal
+      end if
 c
 c     modify bond and torsion constants for pisystem
 c

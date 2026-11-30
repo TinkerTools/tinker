@@ -33,6 +33,7 @@ c     read and store the original force field parameter file
 c
       call initial
       call getprm
+      call nopyramid ('PRMEDIT')
       nmode = 7
 c
 c     get the desired type of parameter file modification

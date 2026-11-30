@@ -464,7 +464,7 @@ c
 c     get damping coefficients for the Pauli repulsion energy
 c
                         call damprep (r,r2,rr1,rr3,rr5,rr7,rr9,rr11,
-     &                                   9,dmpi,dmpk,dmpik)                  
+     &                                   9,dmpi,dmpk,dmpik)
 c
 c     compute the Pauli repulsion energy for this interaction
 c

@@ -50,7 +50,7 @@ c     scexpljp    one minus lambda exponent of soft core LJ shift
 c     tlambda     state weighting value for torsional potential
 c     vlambda     state weighting value for van der Waals potentials
 c     mutfield    flag restricting dfield to the mpoles of mutated atoms
-c     mutpsc      flag to collect the mutated partner overlap in alterpol
+c     mutpsc      flag to collect mutated partner overlap in alterpol
 c     setelambda  flag that elambda was set by its own keyword
 c     setplambda  flag that plambda was set by its own keyword
 c     setvlambda  flag that vlambda was set by its own keyword

@@ -594,7 +594,7 @@ c
 c
 c     ##################################################################
 c     ##                                                              ##
-c     ##  subroutine solve3  --  3x3 Gaussian elimination with pivot  ## 
+c     ##  subroutine solve3  --  3x3 Gaussian elimination with pivot  ##
 c     ##                                                              ##
 c     ##################################################################
 c

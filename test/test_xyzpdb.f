@@ -5,11 +5,11 @@ c     ##  COPYRIGHT (C) 2026 by  Moses K. J. Chung and Jay W. Ponder  ##
 c     ##                     All Rights Reserved                      ##
 c     ##################################################################
 c
-c     ##################################################################
-c     ##                                                              ##
-c     ##  subroutine test_xyzpdb  --  Tinker XYZ to PDB               ##
-c     ##                                                              ##
-c     ##################################################################
+c     #####################################################
+c     ##                                                 ##
+c     ##  subroutine test_xyzpdb  --  Tinker XYZ to PDB  ##
+c     ##                                                 ##
+c     #####################################################
 c
 c
 c     "test_xyzpdb" converts scorpion.xyz to PDB format with xyzpdb and

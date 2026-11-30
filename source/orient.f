@@ -246,11 +246,11 @@ c
       end
 c
 c
-c     #################################################################
-c     ##                                                             ##
-c     ##  subroutine roteuler  --  rotation matrix to Euler angles   ##
-c     ##                                                             ##
-c     #################################################################
+c     ################################################################
+c     ##                                                            ##
+c     ##  subroutine roteuler  --  rotation matrix to Euler angles  ##
+c     ##                                                            ##
+c     ################################################################
 c
 c
 c     "roteuler" computes a set of Euler angle values consistent

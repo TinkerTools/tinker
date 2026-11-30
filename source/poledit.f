@@ -65,6 +65,7 @@ c
          use_polar = .true.
          call readgdma (idma)
          call field
+         call nopyramid ('POLEDIT')
          call molsetup
          call setframe
          call rotframe
@@ -80,6 +81,7 @@ c
          use_polar = .true.
          call readmbis (ichg,imbis)
          call field
+         call nopyramid ('POLEDIT')
          call molsetup
          call setframe
          call rotframe
@@ -94,6 +96,7 @@ c
          call getxyz
          call attach
          call field
+         call nopyramid ('POLEDIT')
          call katom
          call kmpole
          call initpole
@@ -109,6 +112,7 @@ c
          call getxyz
          call attach
          call field
+         call nopyramid ('POLEDIT')
          call katom
          call kmpole
          call kpolar
@@ -119,6 +123,7 @@ c
          call getxyz
          call attach
          call field
+         call nopyramid ('POLEDIT')
          call katom
          call kmpole
          call kpolar

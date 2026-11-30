@@ -132,6 +132,11 @@ c     place the extra sites of four-site waters on their frames
 c
       call watread
 c
+c     convert multipole frames at pyramidal inversion centers
+c
+      call kpyramid
+      call chkpyramid
+c
 c     set hybrid parameter values for free energy perturbation
 c
       call mutate

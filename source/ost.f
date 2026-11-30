@@ -66,7 +66,7 @@ c     ostsampmean    flag to flatten the bias with the sample mean force
 c     use_ostgtemp   flag to temper heights by the global bias level
 c     use_ostltemp   flag to temper heights by the lambda bin excess
 c     metasavefile   name of the file holding the metadynamics history
-c     metalabel      history label record of the metadynamics history file
+c     metalabel      history label record of metadynamics history file
 c     metatitle      title record of the metadynamics history file
 c     ostlabel       history label record of the ost history file
 c     osttitle       title record of the ost history file

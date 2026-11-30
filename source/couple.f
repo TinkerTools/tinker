@@ -5,11 +5,11 @@ c     ##  COPYRIGHT (C)  1992  by  Jay William Ponder  ##
 c     ##              All Rights Reserved              ##
 c     ###################################################
 c
-c     ############################################################
-c     ##                                                        ##
-c     ##  module couple  --  atom neighbor connectivity lists   ##
-c     ##                                                        ##
-c     ############################################################
+c     ###########################################################
+c     ##                                                       ##
+c     ##  module couple  --  atom neighbor connectivity lists  ##
+c     ##                                                       ##
+c     ###########################################################
 c
 c
 c     n12      number of atoms directly bonded to each atom

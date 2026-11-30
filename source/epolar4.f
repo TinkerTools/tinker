@@ -316,6 +316,7 @@ c
 c
 c     interpolate energy, force, and virial between the two states
 c
+         call pyrdtmix (weight1)
          ep = weight1 * ep + (1.0d0 - weight1) * ep0
          do i = 1, n
             do j = 1, 3

@@ -17,8 +17,8 @@ c
 c     doffset     dielectric offset to continuum solvation atomic radii
 c     onipr       probe radius to use with onion Born radius method
 c     p1          single-atom scale factor for analytical Still radii
-c     p2          1-2 interaction scale factor for analytical Still radii
-c     p3          1-3 interaction scale factor for analytical Still radii
+c     p2          1-2 scale factor for analytical Still radii
+c     p3          1-3 scale factor for analytical Still radii
 c     p4          nonbonded scale factor for analytical Still radii
 c     p5          soft cutoff parameter for analytical Still radii
 c     descoff     offset for pairwise descreening at small separation

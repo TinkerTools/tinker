@@ -351,7 +351,7 @@ c
       end do
       if (nave .ge. 8) then
          write (iout,200)  dave
-  200    format (/,' Self-Diffusion Constant :',f12.4,' x 10^-5 cm^2/s')     
+  200    format (/,' Self-Diffusion Constant :',f12.4,' x 10^-5 cm^2/s')
       end if
 c
 c     perform deallocation of some local arrays

@@ -3472,11 +3472,11 @@ c
       end
 c
 c
-c     #################################################################
-c     ##                                                             ##
-c     ##   subroutine prtval  --  print final valence parameter fit  ##
-c     ##                                                             ##
-c     #################################################################
+c     ################################################################
+c     ##                                                            ##
+c     ##  subroutine prtval  --  print final valence parameter fit  ##
+c     ##                                                            ##
+c     ################################################################
 c
 c
 c     "prtval" writes the final valence parameter results to the

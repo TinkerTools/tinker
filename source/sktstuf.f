@@ -286,7 +286,7 @@ c
       if (flag .eq. 0) then
          use_socket = .false.
          write (iout,20)
-   20    format (/,' SKTINIT  --  Unable to Create Tinker System',/)        
+   20    format (/,' SKTINIT  --  Unable to Create Tinker System',/)
          return
       end if
 c

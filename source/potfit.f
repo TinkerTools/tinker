@@ -28,7 +28,7 @@ c     xzqpl0      target xz-component of total quadrupole moment
 c     yyqpl0      target yy-component of total quadrupole moment
 c     yzqpl0      target yz-component of total quadrupole moment
 c     zzqpl0      target zz-component of total quadrupole moment
-c     fit0        initial value of each parameter used in potential fit      
+c     fit0        initial value of each parameter used in potential fit
 c     fchg        partial charges by atom type during potential fit
 c     fpol        atomic multipoles by atom type during potential fit
 c     fcpen       charge penetration by atom type during potential fit

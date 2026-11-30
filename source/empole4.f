@@ -94,6 +94,7 @@ c
       use mpole
       use mutant
       use potent
+      use pyramid
       use shunt
       use usage
       use virial
@@ -154,6 +155,7 @@ c
       real*8 dlfrcx,dlfrcy,dlfrcz
       real*8 scalelmda
       real*8 esi,desi,esk,desk,dscal,d2scal
+      real*8 fs,pei,pek
       real*8 emsc(0:2),demsc(0:2)
       real*8 ttmi(3),ttmk(3)
       real*8 dlttmi(3),dlttmk(3)
@@ -166,7 +168,10 @@ c
       real*8, allocatable :: dltem(:,:)
       real*8, allocatable :: pot(:)
       real*8, allocatable :: dlpot(:)
+      real*8, allocatable :: dedu(:)
+      real*8, allocatable :: dldedu(:)
       logical proceed,usei,usek
+      logical dopyr
       logical muti,mutk
       logical dopr,livei,doskip
       logical live(0:2)
@@ -225,6 +230,15 @@ c
       allocate (dltem(3,nd))
       allocate (pot(n))
       allocate (dlpot(n))
+      if (use_pyramid) then
+         allocate (dedu(n))
+         allocate (dldedu(n))
+      else
+         allocate (dedu(1))
+         allocate (dldedu(1))
+      end if
+      dedu = 0.0d0
+      dldedu = 0.0d0
 c
 c     initialize scaling, torque and potential arrays
 c
@@ -528,6 +542,31 @@ c
                      dlpot(k) = dlpot(k) + desi*potk
                   end if
                end if 
+c
+c     derivative of the energy with pyramidality of the sites
+c
+               dopyr = use_pyramid
+               if (dopyr)  dopyr = (pyrcen(i).ne.0 .or. pyrcen(k).ne.0)
+               if (dopyr) then
+                  if (use_chgpen) then
+                     call pyrpe2 (i,k,xr,yr,zr,rpole(1,i),rpole(1,k),
+     &                    pyrdm,corei,corek,vali,valk,rr3i,rr5i,
+     &                    rr3k,rr5k,rr3ik,rr5ik,rr7ik,rr9ik,
+     &                    pei,pek)
+                  else
+                     call pyrpe2 (i,k,xr,yr,zr,rpole(1,i),rpole(1,k),
+     &                    pyrdm,ci,ck,0.0d0,0.0d0,rr3,rr5,rr3,
+     &                    rr5,rr3,rr5,rr7,rr9,pei,pek)
+                  end if
+                  fs = 1.0d0
+                  if (use_group)  fs = fgrp
+                  dedu(i) = dedu(i) + fs*esk*pei
+                  dedu(k) = dedu(k) + fs*esi*pek
+                  if (use_d2lmda) then
+                     dldedu(i) = dldedu(i) + fs*desk*pei
+                     dldedu(k) = dldedu(k) + fs*desi*pek
+                  end if
+               end if
 c
 c     compute the force components for this interaction
 c
@@ -985,6 +1024,32 @@ c
                   end if
                end if 
 c
+c     derivative of the energy with pyramidality of the sites
+c
+               dopyr = use_pyramid
+               if (dopyr)  dopyr = (pyrcen(i).ne.0 .or. pyrcen(k).ne.0)
+               if (dopyr) then
+                  if (use_chgpen) then
+                     call pyrpe2 (i,k,xr,yr,zr,rpole(1,i),rpole(1,k),
+     &                    pyrdm,corei,corek,vali,valk,rr3i,rr5i,
+     &                    rr3k,rr5k,rr3ik,rr5ik,rr7ik,rr9ik,
+     &                    pei,pek)
+                  else
+                     call pyrpe2 (i,k,xr,yr,zr,rpole(1,i),rpole(1,k),
+     &                    pyrdm,ci,ck,0.0d0,0.0d0,rr3,rr5,rr3,
+     &                    rr5,rr3,rr5,rr7,rr9,pei,pek)
+                  end if
+                  fs = 1.0d0
+                  if (use_group)  fs = fgrp
+                  if (i .eq. k)  fs = 0.5d0 * fs
+                  dedu(i) = dedu(i) + fs*esk*pei
+                  dedu(k) = dedu(k) + fs*esi*pek
+                  if (use_d2lmda) then
+                     dldedu(i) = dldedu(i) + fs*desk*pei
+                     dldedu(k) = dldedu(k) + fs*desi*pek
+                  end if
+               end if
+c
 c     compute the force components for this interaction
 c
                frcx = de*xr + term1*dix + term2*dkx
@@ -1188,6 +1253,11 @@ c     modify the gradient and virial for charge flux
 c
       if (use_chgflx)  call emflux4 (pot,dlpot)
 c
+c     modify the gradient and virial for pyramidality
+c
+      if (use_pyramid)  call dpyradd4 (dedu,dldedu,emsc,demsc,dem,
+     &                                 emvir,dfmdl,demvirdl)
+c
 c     perform deallocation of some local arrays
 c
       deallocate (mscale)
@@ -1195,6 +1265,8 @@ c
       deallocate (dltem)
       deallocate (pot)
       deallocate (dlpot)
+      deallocate (dedu)
+      deallocate (dldedu)
       return
       end
 c
@@ -1226,6 +1298,7 @@ c
       use mutant
       use neigh
       use potent
+      use pyramid
       use shunt
       use usage
       use virial
@@ -1286,6 +1359,7 @@ c
       real*8 dlfrcx,dlfrcy,dlfrcz
       real*8 scalelmda
       real*8 esi,desi,esk,desk,dscal,d2scal
+      real*8 fs,pei,pek
       real*8 emsc(0:2),demsc(0:2)
       real*8 ttmi(3),ttmk(3)
       real*8 dlttmi(3),dlttmk(3)
@@ -1299,7 +1373,10 @@ c
       real*8, allocatable :: dlfrc(:,:)
       real*8, allocatable :: pot(:)
       real*8, allocatable :: dlpot(:)
+      real*8, allocatable :: dedu(:)
+      real*8, allocatable :: dldedu(:)
       logical proceed,usei,usek
+      logical dopyr
       logical muti,mutk
       logical dopr,livei,doskip
       logical live(0:2)
@@ -1360,6 +1437,15 @@ c
       allocate (dltem(3,nd))
       allocate (dlfrc(3,nd))
       allocate (dlpot(n))
+      if (use_pyramid) then
+         allocate (dedu(n))
+         allocate (dldedu(n))
+      else
+         allocate (dedu(1))
+         allocate (dldedu(1))
+      end if
+      dedu = 0.0d0
+      dldedu = 0.0d0
 c
 c     initialize scaling, torque and potential arrays
 c
@@ -1400,10 +1486,12 @@ c
 !$OMP& m2scale,m3scale,m4scale,m5scale,nelst,elst,use_chgpen,use_chgflx,
 !$OMP& use_group,use_intra,use_bounds,off2,f,mutg,emsc,demsc,live,
 !$OMP& doskip,use_d2lmda)
+!$OMP& shared(use_pyramid,pyrcen,pyrdm,dedu,dldedu)
 !$OMP& firstprivate(mscale) shared (em,dem,dlfrc,tem,dltem,pot,dlpot,
 !$OMP& emvir,demvirdl,demdl,d2emdl2)
 !$OMP DO reduction(+:em,dem,dlfrc,tem,dltem,pot,dlpot,emvir,demvirdl,
-!$OMP& demdl,d2emdl2)
+!$OMP& demdl,d2emdl2,
+!$OMP& dedu,dldedu)
 c
 c     compute the multipole interaction energy and gradient
 c
@@ -1678,6 +1766,31 @@ c
                   end if
                end if 
 c
+c     derivative of the energy with pyramidality of the sites
+c
+               dopyr = use_pyramid
+               if (dopyr)  dopyr = (pyrcen(i).ne.0 .or. pyrcen(k).ne.0)
+               if (dopyr) then
+                  if (use_chgpen) then
+                     call pyrpe2 (i,k,xr,yr,zr,rpole(1,i),rpole(1,k),
+     &                    pyrdm,corei,corek,vali,valk,rr3i,rr5i,
+     &                    rr3k,rr5k,rr3ik,rr5ik,rr7ik,rr9ik,
+     &                    pei,pek)
+                  else
+                     call pyrpe2 (i,k,xr,yr,zr,rpole(1,i),rpole(1,k),
+     &                    pyrdm,ci,ck,0.0d0,0.0d0,rr3,rr5,rr3,
+     &                    rr5,rr3,rr5,rr7,rr9,pei,pek)
+                  end if
+                  fs = 1.0d0
+                  if (use_group)  fs = fgrp
+                  dedu(i) = dedu(i) + fs*esk*pei
+                  dedu(k) = dedu(k) + fs*esi*pek
+                  if (use_d2lmda) then
+                     dldedu(i) = dldedu(i) + fs*desk*pei
+                     dldedu(k) = dldedu(k) + fs*desi*pek
+                  end if
+               end if
+c
 c     compute the force components for this interaction
 c
                frcx = de*xr + term1*dix + term2*dkx
@@ -1887,6 +2000,11 @@ c     modify the gradient and virial for charge flux
 c
       if (use_chgflx)  call emflux4 (pot,dlpot)
 c
+c     modify the gradient and virial for pyramidality
+c
+      if (use_pyramid)  call dpyradd4 (dedu,dldedu,emsc,demsc,dem,
+     &                                 emvir,dfmdl,demvirdl)
+c
 c     perform deallocation of some local arrays
 c
       deallocate (mscale)
@@ -1895,6 +2013,8 @@ c
       deallocate (dlfrc)
       deallocate (pot)
       deallocate (dlpot)
+      deallocate (dedu)
+      deallocate (dldedu)
       return
       end
 c
@@ -1924,6 +2044,7 @@ c
       use mutant
       use pme
       use potent
+      use pyramid
       use virial
       implicit none
       integer i,j,ii
@@ -1951,8 +2072,11 @@ c
       real*8 frcy(3),frcz(3)
       real*8 dlfrcx(3),dlfrcy(3),dlfrcz(3)
       real*8 dltem(3)
+      real*8 dpd,qpq,dself
       real*8, allocatable :: pot(:)
       real*8, allocatable :: dlpot(:)
+      real*8, allocatable :: dedu(:)
+      real*8, allocatable :: dldedu(:)
       real*8 esi,desi
       real*8 emsc(0:2),demsc(0:2)
 c
@@ -2024,6 +2148,15 @@ c     perform dynamic allocation of some local arrays
 c
       allocate (pot(n))
       allocate (dlpot(n))
+      if (use_pyramid) then
+         allocate (dedu(n))
+         allocate (dldedu(n))
+      else
+         allocate (dedu(1))
+         allocate (dldedu(1))
+      end if
+      dedu = 0.0d0
+      dldedu = 0.0d0
 c
 c     initialize Ewald self-energy potential array
 c
@@ -2061,6 +2194,18 @@ c
          em = em + e
          pot(i) = 2.0d0 * esi * fterm * ci
          dlpot(i) = 2.0d0 * desi * fterm * ci
+         if (use_pyramid) then
+            if (pyrcen(i) .ne. 0) then
+               dpd = dix*pyrdm(2,i) + diy*pyrdm(3,i) + diz*pyrdm(4,i)
+               qpq = qixx*pyrdm(5,i) + qiyy*pyrdm(9,i)
+     &                  + qizz*pyrdm(13,i) + 2.0d0*(qixy*pyrdm(6,i)
+     &                  + qixz*pyrdm(7,i) + qiyz*pyrdm(10,i))
+               dself = fterm * term * (2.0d0*dpd/3.0d0
+     &                                +0.8d0*term*qpq)
+               dedu(i) = esi * dself
+               dldedu(i) = desi * dself
+            end if
+         end if
       end do
 c
 c     compute the uniform background charge correction term
@@ -2175,6 +2320,15 @@ c
          dlxdfield = -2.0d0 * term * dlxd
          dlydfield = -2.0d0 * term * dlyd
          dlzdfield = -2.0d0 * term * dlzd
+         if (use_pyramid) then
+            do ii = 1, npyr
+               i = ipyr(ii)
+               dedu(i) = dedu(i) + 2.0d0*term*(xd*pyrdm(2,i)
+     &                      +yd*pyrdm(3,i)+zd*pyrdm(4,i))
+               dldedu(i) = dldedu(i) + 2.0d0*term*(dlxd*pyrdm(2,i)
+     &                        +dlyd*pyrdm(3,i)+dlzd*pyrdm(4,i))
+            end do
+         end if
          do ii = 1, npole
             i = ipole(ii)
             dix = rpole(2,i)
@@ -2251,10 +2405,17 @@ c
          call emflux4 (pot,dlpot)
       end if
 c
+c     modify the gradient and virial for pyramidality
+c
+      if (use_pyramid)  call dpyradd4 (dedu,dldedu,emsc,demsc,dem,
+     &                                 emvir,dfmdl,demvirdl)
+c
 c     perform deallocation of some local arrays
 c
       deallocate (pot)
       deallocate (dlpot)
+      deallocate (dedu)
+      deallocate (dldedu)
       return
       end
 c
@@ -2286,6 +2447,7 @@ c
       use mpole
       use mutant
       use potent
+      use pyramid
       use shunt
       use virial
       implicit none
@@ -2344,6 +2506,7 @@ c
       real*8 dlfrcx,dlfrcy,dlfrcz
       real*8 scalelmda
       real*8 esi,desi,esk,desk,dscal,d2scal
+      real*8 fs,pei,pek
       real*8 emsc(0:2),demsc(0:2)
       real*8 ttmi(3),ttmk(3)
       real*8 dlttmi(3),dlttmk(3)
@@ -2356,7 +2519,10 @@ c
       real*8, allocatable :: dltem(:,:)
       real*8, allocatable :: pot(:)
       real*8, allocatable :: dlpot(:)
+      real*8, allocatable :: dedu(:)
+      real*8, allocatable :: dldedu(:)
       logical muti,mutk
+      logical dopyr
       logical dopr,livei,doskip
       logical live(0:2)
       logical mutik,mutd2
@@ -2375,6 +2541,15 @@ c
       allocate (dltem(3,nd))
       allocate (pot(n))
       allocate (dlpot(n))
+      if (use_pyramid) then
+         allocate (dedu(n))
+         allocate (dldedu(n))
+      else
+         allocate (dedu(1))
+         allocate (dldedu(1))
+      end if
+      dedu = 0.0d0
+      dldedu = 0.0d0
 c
 c     initialize scaling, torque and potential arrays
 c
@@ -2675,6 +2850,29 @@ c
                      dlpot(k) = dlpot(k) + desi*potk
                   end if
                end if 
+c
+c     derivative of the energy with pyramidality of the sites
+c
+               dopyr = use_pyramid
+               if (dopyr)  dopyr = (pyrcen(i).ne.0 .or. pyrcen(k).ne.0)
+               if (dopyr) then
+                  if (use_chgpen) then
+                     call pyrpe2 (i,k,xr,yr,zr,rpole(1,i),rpole(1,k),
+     &                    pyrdm,corei,corek,vali,valk,rr3i,rr5i,
+     &                    rr3k,rr5k,rr3ik,rr5ik,rr7ik,rr9ik,
+     &                    pei,pek)
+                  else
+                     call pyrpe2 (i,k,xr,yr,zr,rpole(1,i),rpole(1,k),
+     &                    pyrdm,ci,ck,0.0d0,0.0d0,rr3,rr5,rr3,
+     &                    rr5,rr3,rr5,rr7,rr9,pei,pek)
+                  end if
+                  dedu(i) = dedu(i) + esk*pei
+                  dedu(k) = dedu(k) + esi*pek
+                  if (use_d2lmda) then
+                     dldedu(i) = dldedu(i) + desk*pei
+                     dldedu(k) = dldedu(k) + desi*pek
+                  end if
+               end if
 c
 c     compute the force components for this interaction
 c
@@ -3116,6 +3314,31 @@ c
                   end if
                end if 
 c
+c     derivative of the energy with pyramidality of the sites
+c
+               dopyr = use_pyramid
+               if (dopyr)  dopyr = (pyrcen(i).ne.0 .or. pyrcen(k).ne.0)
+               if (dopyr) then
+                  if (use_chgpen) then
+                     call pyrpe2 (i,k,xr,yr,zr,rpole(1,i),rpole(1,k),
+     &                    pyrdm,corei,corek,vali,valk,rr3i,rr5i,
+     &                    rr3k,rr5k,rr3ik,rr5ik,rr7ik,rr9ik,
+     &                    pei,pek)
+                  else
+                     call pyrpe2 (i,k,xr,yr,zr,rpole(1,i),rpole(1,k),
+     &                    pyrdm,ci,ck,0.0d0,0.0d0,rr3,rr5,rr3,
+     &                    rr5,rr3,rr5,rr7,rr9,pei,pek)
+                  end if
+                  fs = 1.0d0
+                  if (i .eq. k)  fs = 0.5d0
+                  dedu(i) = dedu(i) + fs*esk*pei
+                  dedu(k) = dedu(k) + fs*esi*pek
+                  if (use_d2lmda) then
+                     dldedu(i) = dldedu(i) + fs*desk*pei
+                     dldedu(k) = dldedu(k) + fs*desi*pek
+                  end if
+               end if
+c
 c     compute the force components for this interaction
 c
                frcx = de*xr + term1*dix + term2*dkx
@@ -3308,6 +3531,11 @@ c     modify the gradient and virial for charge flux
 c
       if (use_chgflx)  call emflux4 (pot,dlpot)
 c
+c     modify the gradient and virial for pyramidality
+c
+      if (use_pyramid)  call dpyradd4 (dedu,dldedu,emsc,demsc,dem,
+     &                                 emvir,dfmdl,demvirdl)
+c
 c     perform deallocation of some local arrays
 c
       deallocate (mscale)
@@ -3315,6 +3543,8 @@ c
       deallocate (dltem)
       deallocate (pot)
       deallocate (dlpot)
+      deallocate (dedu)
+      deallocate (dldedu)
       return
       end
 c
@@ -3344,6 +3574,7 @@ c
       use mutant
       use pme
       use potent
+      use pyramid
       use virial
       implicit none
       integer i,j,ii
@@ -3371,8 +3602,11 @@ c
       real*8 frcy(3),frcz(3)
       real*8 dlfrcx(3),dlfrcy(3),dlfrcz(3)
       real*8 dltem(3)
+      real*8 dpd,qpq,dself
       real*8, allocatable :: pot(:)
       real*8, allocatable :: dlpot(:)
+      real*8, allocatable :: dedu(:)
+      real*8, allocatable :: dldedu(:)
       real*8 esi,desi
       real*8 emsc(0:2),demsc(0:2)
 c
@@ -3444,6 +3678,15 @@ c     perform dynamic allocation of some local arrays
 c
       allocate (pot(n))
       allocate (dlpot(n))
+      if (use_pyramid) then
+         allocate (dedu(n))
+         allocate (dldedu(n))
+      else
+         allocate (dedu(1))
+         allocate (dldedu(1))
+      end if
+      dedu = 0.0d0
+      dldedu = 0.0d0
 c
 c     initialize Ewald self-energy potential array
 c
@@ -3481,6 +3724,18 @@ c
          em = em + e
          pot(i) = 2.0d0 * esi * fterm * ci
          dlpot(i) = 2.0d0 * desi * fterm * ci
+         if (use_pyramid) then
+            if (pyrcen(i) .ne. 0) then
+               dpd = dix*pyrdm(2,i) + diy*pyrdm(3,i) + diz*pyrdm(4,i)
+               qpq = qixx*pyrdm(5,i) + qiyy*pyrdm(9,i)
+     &                  + qizz*pyrdm(13,i) + 2.0d0*(qixy*pyrdm(6,i)
+     &                  + qixz*pyrdm(7,i) + qiyz*pyrdm(10,i))
+               dself = fterm * term * (2.0d0*dpd/3.0d0
+     &                                +0.8d0*term*qpq)
+               dedu(i) = esi * dself
+               dldedu(i) = desi * dself
+            end if
+         end if
       end do
 c
 c     compute the uniform background charge correction term
@@ -3595,6 +3850,15 @@ c
          dlxdfield = -2.0d0 * term * dlxd
          dlydfield = -2.0d0 * term * dlyd
          dlzdfield = -2.0d0 * term * dlzd
+         if (use_pyramid) then
+            do ii = 1, npyr
+               i = ipyr(ii)
+               dedu(i) = dedu(i) + 2.0d0*term*(xd*pyrdm(2,i)
+     &                      +yd*pyrdm(3,i)+zd*pyrdm(4,i))
+               dldedu(i) = dldedu(i) + 2.0d0*term*(dlxd*pyrdm(2,i)
+     &                        +dlyd*pyrdm(3,i)+dlzd*pyrdm(4,i))
+            end do
+         end if
          do ii = 1, npole
             i = ipole(ii)
             dix = rpole(2,i)
@@ -3671,10 +3935,17 @@ c
          call emflux4 (pot,dlpot)
       end if
 c
+c     modify the gradient and virial for pyramidality
+c
+      if (use_pyramid)  call dpyradd4 (dedu,dldedu,emsc,demsc,dem,
+     &                                 emvir,dfmdl,demvirdl)
+c
 c     perform deallocation of some local arrays
 c
       deallocate (pot)
       deallocate (dlpot)
+      deallocate (dedu)
+      deallocate (dldedu)
       return
       end
 c
@@ -3706,6 +3977,7 @@ c
       use mutant
       use neigh
       use potent
+      use pyramid
       use shunt
       use virial
       implicit none
@@ -3764,6 +4036,7 @@ c
       real*8 dlfrcx,dlfrcy,dlfrcz
       real*8 scalelmda
       real*8 esi,desi,esk,desk,dscal,d2scal
+      real*8 pei,pek
       real*8 emsc(0:2),demsc(0:2)
       real*8 ttmi(3),ttmk(3)
       real*8 dlttmi(3),dlttmk(3)
@@ -3777,7 +4050,10 @@ c
       real*8, allocatable :: dlfrc(:,:)
       real*8, allocatable :: pot(:)
       real*8, allocatable :: dlpot(:)
+      real*8, allocatable :: dedu(:)
+      real*8, allocatable :: dldedu(:)
       logical muti,mutk
+      logical dopyr
       logical dopr,livei,doskip
       logical live(0:2)
       logical mutik,mutd2
@@ -3798,6 +4074,15 @@ c
       allocate (dlfrc(3,nd))
       allocate (pot(n))
       allocate (dlpot(n))
+      if (use_pyramid) then
+         allocate (dedu(n))
+         allocate (dldedu(n))
+      else
+         allocate (dedu(1))
+         allocate (dldedu(1))
+      end if
+      dedu = 0.0d0
+      dldedu = 0.0d0
 c
 c     initialize scaling, torque and potential arrays
 c
@@ -3838,10 +4123,12 @@ c
 !$OMP& m4scale,m5scale,nelst,elst,use_chgpen,use_chgflx,use_bounds,f,
 !$OMP& off2,xaxis,yaxis,zaxis,emsc,demsc,mutg,live,doskip,
 !$OMP& use_d2lmda)
+!$OMP& shared(use_pyramid,pyrcen,pyrdm,dedu,dldedu)
 !$OMP& firstprivate(mscale) shared (em,dem,tem,pot,dlpot,emvir,
 !$OMP& demvirdl,demdl,d2emdl2,dlfrc,dltem)
 !$OMP DO reduction(+:em,dem,tem,pot,dlpot,emvir,demvirdl,demdl,
-!$OMP& d2emdl2,dlfrc,dltem)
+!$OMP& d2emdl2,dlfrc,dltem,
+!$OMP& dedu,dldedu)
 c
 c     compute the real space portion of the Ewald summation
 c
@@ -4113,6 +4400,29 @@ c
                   end if
                end if 
 c
+c     derivative of the energy with pyramidality of the sites
+c
+               dopyr = use_pyramid
+               if (dopyr)  dopyr = (pyrcen(i).ne.0 .or. pyrcen(k).ne.0)
+               if (dopyr) then
+                  if (use_chgpen) then
+                     call pyrpe2 (i,k,xr,yr,zr,rpole(1,i),rpole(1,k),
+     &                    pyrdm,corei,corek,vali,valk,rr3i,rr5i,
+     &                    rr3k,rr5k,rr3ik,rr5ik,rr7ik,rr9ik,
+     &                    pei,pek)
+                  else
+                     call pyrpe2 (i,k,xr,yr,zr,rpole(1,i),rpole(1,k),
+     &                    pyrdm,ci,ck,0.0d0,0.0d0,rr3,rr5,rr3,
+     &                    rr5,rr3,rr5,rr7,rr9,pei,pek)
+                  end if
+                  dedu(i) = dedu(i) + esk*pei
+                  dedu(k) = dedu(k) + esi*pek
+                  if (use_d2lmda) then
+                     dldedu(i) = dldedu(i) + desk*pei
+                     dldedu(k) = dldedu(k) + desi*pek
+                  end if
+               end if
+c
 c     compute the force components for this interaction
 c
                frcx = de*xr + term1*dix + term2*dkx
@@ -4308,6 +4618,11 @@ c     modify the gradient and virial for charge flux
 c
       if (use_chgflx)  call emflux4 (pot,dlpot)
 c
+c     modify the gradient and virial for pyramidality
+c
+      if (use_pyramid)  call dpyradd4 (dedu,dldedu,emsc,demsc,dem,
+     &                                 emvir,dfmdl,demvirdl)
+c
 c     perform deallocation of some local arrays
 c
       deallocate (mscale)
@@ -4316,6 +4631,8 @@ c
       deallocate (dlfrc)
       deallocate (pot)
       deallocate (dlpot)
+      deallocate (dedu)
+      deallocate (dldedu)
       return
       end
 c
@@ -4362,6 +4679,7 @@ c
       use mutant
       use pme
       use potent
+      use pyramid
       use virial
       implicit none
       integer i,j,k,ii
@@ -4400,6 +4718,10 @@ c
       real*8 fiy(3),fiz(3)
       real*8 dlfix(3),dlfiy(3),dlfiz(3)
       real*8 dltem(3)
+      real*8, allocatable :: dedu(:)
+      real*8, allocatable :: dldedu(:)
+      real*8 pyrdot
+      external pyrdot
       real*8, allocatable :: pot(:)
       real*8, allocatable :: dlpot(:)
 c
@@ -4878,6 +5200,24 @@ c     perform deallocation of some local arrays
 c
          deallocate (pot)
          deallocate (dlpot)
+      end if
+c
+c     modify the gradient and virial for pyramidality
+c
+      if (use_pyramid) then
+         allocate (dedu(n))
+         allocate (dldedu(n))
+         dedu = 0.0d0
+         dldedu = 0.0d0
+         do ii = 1, npyr
+            i = ipyr(ii)
+            dedu(i) = pyrdot(cphi(1,i),pyrdm(1,i))
+            if (use_d2lmda)  dldedu(i) = pyrdot(lcphi(1,i),pyrdm(1,i))
+         end do
+         call dpyradd4 (dedu,dldedu,emsc,demsc,dem,emvir,dfmdl,
+     &                  demvirdl)
+         deallocate (dedu)
+         deallocate (dldedu)
       end if
 c
 c     increment the total internal virial tensor components

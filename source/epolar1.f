@@ -107,6 +107,7 @@ c
       use polpot
       use poltcg
       use potent
+      use pyramid
       use shunt
       use virial
       implicit none
@@ -2484,6 +2485,10 @@ c     modify the gradient and virial for charge flux
 c
       if (use_chgflx)  call dcfluxadd (pot,dep,epvir)
 c
+c     modify the gradient and virial for pyramidality
+c
+      if (use_pyramid)  call dpyrfld (ufld,dufld,dep,epvir)
+c
 c     perform deallocation of some local arrays
 c
       deallocate (pscale)
@@ -2528,6 +2533,7 @@ c
       use polpot
       use poltcg
       use potent
+      use pyramid
       use shunt
       use virial
       implicit none
@@ -3839,6 +3845,10 @@ c     modify the gradient and virial for charge flux
 c
       if (use_chgflx)  call dcfluxadd (pot,dep,epvir)
 c
+c     modify the gradient and virial for pyramidality
+c
+      if (use_pyramid)  call dpyrfld (ufld,dufld,dep,epvir)
+c
 c     perform deallocation of some local arrays
 c
       deallocate (pscale)
@@ -3852,11 +3862,11 @@ c
       end
 c
 c
-c     ###################################################################
-c     ##                                                               ##
-c     ##  subroutine epolar1c  --  Ewald polarization derivs via loop  ##
-c     ##                                                               ##
-c     ###################################################################
+c     ############################################################
+c     ##                                                        ##
+c     ##  subroutine epolar1c  --  Ewald polar derivs via loop  ##
+c     ##                                                        ##
+c     ############################################################
 c
 c
 c     "epolar1c" calculates the dipole polarization energy and
@@ -3878,6 +3888,7 @@ c
       use polpot
       use poltcg
       use potent
+      use pyramid
       use virial
       implicit none
       integer i,j,ii
@@ -3899,6 +3910,7 @@ c
       real*8 vxy,vxz,vyz
       real*8 fix(3),fiy(3),fiz(3)
       real*8 tep(3)
+      real*8, allocatable :: dedu(:)
       real*8, allocatable :: pot(:)
 c
 c
@@ -4003,6 +4015,19 @@ c
          epvir(3,3) = epvir(3,3) + vzz
       end do
 c
+c     derivative of the self-energy with pyramidality of the sites
+c
+      if (use_pyramid) then
+         allocate (dedu(n))
+         dedu = 0.0d0
+         do ii = 1, npyr
+            i = ipyr(ii)
+            dedu(i) = -0.5d0 * term * ((uind(1,i)+uinp(1,i))*pyrdm(2,i)
+     &                  + (uind(2,i)+uinp(2,i))*pyrdm(3,i)
+     &                  + (uind(3,i)+uinp(3,i))*pyrdm(4,i))
+         end do
+      end if
+c
 c     compute the cell dipole boundary correction to the gradient,
 c     whose energy is already included via the direct field
 c
@@ -4044,6 +4069,13 @@ c
          xufield = -term * (xu+xup)
          yufield = -term * (yu+yup)
          zufield = -term * (zu+zup)
+         if (use_pyramid) then
+            do ii = 1, npyr
+               i = ipyr(ii)
+               dedu(i) = dedu(i) + term*((xu+xup)*pyrdm(2,i)
+     &                      +(yu+yup)*pyrdm(3,i)+(zu+zup)*pyrdm(4,i))
+            end do
+         end if
          do ii = 1, npole
             i = ipole(ii)
             tep(1) = rpole(3,i)*zufield - rpole(4,i)*yufield
@@ -4096,6 +4128,13 @@ c
             deallocate (pot)
          end if
       end if
+c
+c     modify the gradient and virial for pyramidality
+c
+      if (use_pyramid) then
+         call dpyradd (dedu,dep,epvir)
+         deallocate (dedu)
+      end if
       return
       end
 c
@@ -4132,6 +4171,7 @@ c
       use polpot
       use poltcg
       use potent
+      use pyramid
       use shunt
       use virial
       implicit none
@@ -6687,6 +6727,10 @@ c     modify the gradient and virial for charge flux
 c
       if (use_chgflx)  call dcfluxadd (pot,dep,epvir)
 c
+c     modify the gradient and virial for pyramidality
+c
+      if (use_pyramid)  call dpyrfld (ufld,dufld,dep,epvir)
+c
 c     perform deallocation of some local arrays
 c
       deallocate (pscale)
@@ -6700,11 +6744,11 @@ c
       end
 c
 c
-c     ###################################################################
-c     ##                                                               ##
-c     ##  subroutine epolar1d  --  Ewald polarization derivs via list  ##
-c     ##                                                               ##
-c     ###################################################################
+c     ############################################################
+c     ##                                                        ##
+c     ##  subroutine epolar1d  --  Ewald polar derivs via list  ##
+c     ##                                                        ##
+c     ############################################################
 c
 c
 c     "epolar1d" calculates the dipole polarization energy and
@@ -6726,6 +6770,7 @@ c
       use polpot
       use poltcg
       use potent
+      use pyramid
       use virial
       implicit none
       integer i,j,ii
@@ -6747,6 +6792,7 @@ c
       real*8 vxy,vxz,vyz
       real*8 fix(3),fiy(3),fiz(3)
       real*8 tep(3)
+      real*8, allocatable :: dedu(:)
       real*8, allocatable :: pot(:)
 c
 c
@@ -6851,6 +6897,19 @@ c
          epvir(3,3) = epvir(3,3) + vzz
       end do
 c
+c     derivative of the self-energy with pyramidality of the sites
+c
+      if (use_pyramid) then
+         allocate (dedu(n))
+         dedu = 0.0d0
+         do ii = 1, npyr
+            i = ipyr(ii)
+            dedu(i) = -0.5d0 * term * ((uind(1,i)+uinp(1,i))*pyrdm(2,i)
+     &                  + (uind(2,i)+uinp(2,i))*pyrdm(3,i)
+     &                  + (uind(3,i)+uinp(3,i))*pyrdm(4,i))
+         end do
+      end if
+c
 c     compute the cell dipole boundary correction to the gradient,
 c     whose energy is already included via the direct field
 c
@@ -6892,6 +6951,13 @@ c
          xufield = -term * (xu+xup)
          yufield = -term * (yu+yup)
          zufield = -term * (zu+zup)
+         if (use_pyramid) then
+            do ii = 1, npyr
+               i = ipyr(ii)
+               dedu(i) = dedu(i) + term*((xu+xup)*pyrdm(2,i)
+     &                      +(yu+yup)*pyrdm(3,i)+(zu+zup)*pyrdm(4,i))
+            end do
+         end if
          do ii = 1, npole
             i = ipole(ii)
             tep(1) = rpole(3,i)*zufield - rpole(4,i)*yufield
@@ -6944,6 +7010,13 @@ c
             deallocate (pot)
          end if
       end if
+c
+c     modify the gradient and virial for pyramidality
+c
+      if (use_pyramid) then
+         call dpyradd (dedu,dep,epvir)
+         deallocate (dedu)
+      end if
       return
       end
 c
@@ -6979,6 +7052,7 @@ c
       use polpot
       use poltcg
       use potent
+      use pyramid
       use shunt
       use virial
       implicit none
@@ -8367,6 +8441,10 @@ c     modify the gradient and virial for charge flux
 c
       if (use_chgflx)  call dcfluxadd (pot,dep,epvir)
 c
+c     modify the gradient and virial for pyramidality
+c
+      if (use_pyramid)  call dpyrfld (ufld,dufld,dep,epvir)
+c
 c     perform deallocation of some local arrays
 c
       deallocate (pscale)
@@ -8437,15 +8515,16 @@ c
       end
 c
 c
-c     ###################################################################
-c     ##                                                               ##
-c     ##  subroutine eprecip1  --  PME recip polarize energy & derivs  ##
-c     ##                                                               ##
-c     ###################################################################
+c     ################################################################
+c     ##                                                            ##
+c     ##  subroutine eprecip1  --  PME recip polar energy & derivs  ##
+c     ##                                                            ##
+c     ################################################################
 c
 c
 c     "eprecip1" evaluates the reciprocal space portion of the particle
-c     mesh Ewald summation energy and gradient due to dipole polarization
+c     mesh Ewald summation energy and gradient due to dipole
+c     polarization
 c
 c     literature reference:
 c
@@ -8477,6 +8556,7 @@ c
       use polpot
       use poltcg
       use potent
+      use pyramid
       use virial
       implicit none
       integer i,j,k,m,ii
@@ -9477,6 +9557,10 @@ c
          deallocate (pot)
       end if
 c
+c     modify the gradient and virial for pyramidality
+c
+      if (use_pyramid)  call dpyrphi (cphidp,pyrdm,dep,epvir)
+c
 c     increment the total internal virial tensor components
 c
       epvir(1,1) = epvir(1,1) + vxx
@@ -9544,6 +9628,7 @@ c     interpolate energy, force, and virial between the two states,
 c     while a single state carries all of the weight and is in place
 c
       if (need0 .and. need1) then
+         call pyrdtmix (weight1)
          ep = weight1 * ep + (1.0d0 - weight1) * ep0
          do i = 1, n
             do j = 1, 3
@@ -9634,9 +9719,11 @@ c     compute energy, force, and virial of the lambda = 0 state,
 c     keeping a copy when the lambda = 1 state is also needed
 c
       if (need0) then
+         if (need1)  call pyrdtsnap (1)
          call altepdt (0.0d0)
          call epolar1calc
          if (need1) then
+            call pyrdtsnap (2)
             ep0 = ep
             do i = 1, n
                do j = 1, 3

@@ -747,11 +747,11 @@ c
       end
 c
 c
-c     ###############################################################
-c     ##                                                           ##
-c     ##  subroutine test_eabf_moving  --  moving lambda samples   ##
-c     ##                                                           ##
-c     ###############################################################
+c     ##############################################################
+c     ##                                                          ##
+c     ##  subroutine test_eabf_moving  --  moving lambda samples  ##
+c     ##                                                          ##
+c     ##############################################################
 c
 c
 c     "test_eabf_moving" drives elmdadyn with lambda sampled moving

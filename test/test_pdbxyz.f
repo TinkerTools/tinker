@@ -5,11 +5,11 @@ c     ##  COPYRIGHT (C) 2026 by  Moses K. J. Chung and Jay W. Ponder  ##
 c     ##                     All Rights Reserved                      ##
 c     ##################################################################
 c
-c     ##################################################################
-c     ##                                                              ##
-c     ##  subroutine test_pdbxyz  --  PDB/CIF to Tinker XYZ           ##
-c     ##                                                              ##
-c     ##################################################################
+c     #########################################################
+c     ##                                                     ##
+c     ##  subroutine test_pdbxyz  --  PDB/CIF to Tinker XYZ  ##
+c     ##                                                     ##
+c     #########################################################
 c
 c
 c     "test_pdbxyz" converts scorpion.cif to a Tinker XYZ file and a

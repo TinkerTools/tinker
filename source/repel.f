@@ -7,7 +7,7 @@ c     ############################################################
 c
 c     ###############################################################
 c     ##                                                           ##
-c     ##  module repel  --  Pauli repulsion for current structure  ##        
+c     ##  module repel  --  Pauli repulsion for current structure  ##
 c     ##                                                           ##
 c     ###############################################################
 c

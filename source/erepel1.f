@@ -73,6 +73,7 @@ c
       use group
       use mpole
       use mutant
+      use pyramid
       use repel
       use reppot
       use shunt
@@ -83,6 +84,10 @@ c
       integer mutgi,ig
       integer ii,kk,jcell
       real*8 e,fgrp
+      real*8 pdui,pduk
+      real*8 sfac,tfac
+      real*8 pyrpe
+      external pyrpe
       real*8 eterm,de
       real*8 xi,yi,zi
       real*8 xr,yr,zr
@@ -144,6 +149,8 @@ c
       logical proceed,usei
       logical mutik
       logical dodl,dod2,mutdl,mutd2
+      real*8, allocatable :: dedu(:)
+      real*8, allocatable :: dldedu(:)
       character*6 mode
 c
 c
@@ -175,6 +182,15 @@ c
       allocate (rscale(n))
       allocate (ter(3,n))
       allocate (dlter(3,n))
+      if (use_pyramid) then
+         allocate (dedu(n))
+         allocate (dldedu(n))
+      else
+         allocate (dedu(1))
+         allocate (dldedu(1))
+      end if
+      dedu = 0.0d0
+      dldedu = 0.0d0
 c
 c     initialize connected atom scaling and torque arrays
 c
@@ -457,6 +473,28 @@ c
                      end do
                   end if
 c
+c     derivative of the energy with pyramidality of the sites
+c
+                  if (use_pyramid) then
+                     pdui = 0.0d0
+                     pduk = 0.0d0
+                     if (pyrcen(i) .ne. 0) then
+                        pdui = sizik * rr1 * pyrpe(xr,yr,zr,pyrdmr(1,i),
+     &                  rrepole(1,k),0.0d0,valk,0.0d0,0.0d0,
+     &                  dmpik(3),dmpik(5),dmpik(7),dmpik(9))
+                     end if
+                     if (pyrcen(k) .ne. 0) then
+                        pduk = sizik * rr1
+     &                  * pyrpe(-xr,-yr,-zr,pyrdmr(1,k),rrepole(1,i),
+     &                          0.0d0,vali,0.0d0,0.0d0,dmpik(3),
+     &                          dmpik(5),dmpik(7),dmpik(9))
+                     end if
+                     if (use_group) then
+                        pdui = fgrp * pdui
+                        pduk = fgrp * pduk
+                     end if
+                  end if
+c
 c     set lambda scaling for decoupling or annihilation
 c
                   mutik = (ig .gt. 0)
@@ -527,6 +565,21 @@ c
                         ttri(j) = ttri(j) * taper
                         ttrk(j) = ttrk(j) * taper
                      end do
+                  end if
+c
+c     scale and increment the pyramidality derivatives
+c
+                  if (use_pyramid) then
+                     sfac = 1.0d0
+                     if (mutik)  sfac = soft
+                     tfac = 1.0d0
+                     if (r2 .gt. cut2)  tfac = taper
+                     dedu(i) = dedu(i) + pdui*sfac*tfac
+                     dedu(k) = dedu(k) + pduk*sfac*tfac
+                     if (mutd2) then
+                        dldedu(i) = dldedu(i) + pdui*dsdl*tfac
+                        dldedu(k) = dldedu(k) + pduk*dsdl*tfac
+                     end if
                   end if
 c
 c     increment the overall Pauli repulsion energy component
@@ -786,7 +839,7 @@ c
 c     get damping coefficients for the Pauli repulsion energy
 c
                         call damprep (r,r2,rr1,rr3,rr5,rr7,rr9,rr11,
-     &                                   11,dmpi,dmpk,dmpik)                  
+     &                                   11,dmpi,dmpk,dmpik)
 c
 c     compute the Pauli repulsion energy for this interaction
 c
@@ -879,6 +932,29 @@ c
                            end do
                         end if
 c
+c     derivative of the energy with pyramidality of the sites
+c
+                        if (use_pyramid) then
+                           pdui = 0.0d0
+                           pduk = 0.0d0
+                           if (pyrcen(i) .ne. 0) then
+                              pdui = sizik * rr1
+     &                  * pyrpe(xr,yr,zr,pyrdmr(1,i),rrepole(1,k),
+     &                          0.0d0,valk,0.0d0,0.0d0,dmpik(3),
+     &                          dmpik(5),dmpik(7),dmpik(9))
+                           end if
+                           if (pyrcen(k) .ne. 0) then
+                              pduk = sizik * rr1
+     &                  * pyrpe(-xr,-yr,-zr,pyrdmr(1,k),rrepole(1,i),
+     &                          0.0d0,vali,0.0d0,0.0d0,dmpik(3),
+     &                          dmpik(5),dmpik(7),dmpik(9))
+                           end if
+                           if (use_group) then
+                              pdui = fgrp * pdui
+                              pduk = fgrp * pduk
+                           end if
+                        end if
+c
 c     set lambda scaling for decoupling or annihilation
 c
                         mutik = (ig .gt. 0)
@@ -950,6 +1026,22 @@ c
                               ttri(j) = ttri(j) * taper
                               ttrk(j) = ttrk(j) * taper
                            end do
+                        end if
+c
+c     scale and increment the pyramidality derivatives
+c
+                        if (use_pyramid) then
+                           sfac = 1.0d0
+                           if (mutik)  sfac = soft
+                           tfac = 1.0d0
+                           if (r2 .gt. cut2)  tfac = taper
+                           if (i .eq. k)  tfac = 0.5d0 * tfac
+                           dedu(i) = dedu(i) + pdui*sfac*tfac
+                           dedu(k) = dedu(k) + pduk*sfac*tfac
+                           if (mutd2) then
+                              dldedu(i) = dldedu(i) + pdui*dsdl*tfac
+                              dldedu(k) = dldedu(k) + pduk*dsdl*tfac
+                           end if
                         end if
 c
 c     increment the overall Pauli repulsion energy component
@@ -1079,11 +1171,20 @@ c
          call torqvir (i,fix,fiy,fiz,ervir)
       end do
 c
+c     modify the gradient and virial for pyramidality
+c
+      if (use_pyramid) then
+         call dpyradd (dedu,der,ervir)
+         if (dod2)  call dpyraddl (dldedu,dfvdl,devvirdl)
+      end if
+c
 c     perform deallocation of some local arrays
 c
       deallocate (rscale)
       deallocate (ter)
       deallocate (dlter)
+      deallocate (dedu)
+      deallocate (dldedu)
       return
       end
 c
@@ -1112,6 +1213,7 @@ c
       use mpole
       use mutant
       use neigh
+      use pyramid
       use repel
       use reppot
       use shunt
@@ -1122,6 +1224,10 @@ c
       integer mutgi,ig
       integer ii,kkk
       real*8 e,fgrp
+      real*8 pdui,pduk
+      real*8 sfac,tfac
+      real*8 pyrpe
+      external pyrpe
       real*8 eterm,de
       real*8 xi,yi,zi
       real*8 xr,yr,zr
@@ -1184,6 +1290,8 @@ c
       logical proceed,usei
       logical mutik
       logical dodl,dod2,mutdl,mutd2
+      real*8, allocatable :: dedu(:)
+      real*8, allocatable :: dldedu(:)
       character*6 mode
 c
 c
@@ -1228,6 +1336,15 @@ c
       end if
       dlter = 0.0d0
       dfl = 0.0d0
+      if (use_pyramid) then
+         allocate (dedu(n))
+         allocate (dldedu(n))
+      else
+         allocate (dedu(1))
+         allocate (dldedu(1))
+      end if
+      dedu = 0.0d0
+      dldedu = 0.0d0
 c
 c     initialize connected atom scaling and torque arrays
 c
@@ -1265,8 +1382,9 @@ c
 !$OMP& yaxis,zaxis,c0,c1,c2,c3,c4,c5,dodl,dod2)
 !$OMP& firstprivate(rscale) shared (er,der,ter,ervir,dlter,devdl,
 !$OMP& d2evdl2,dfl,devvirdl)
+!$OMP& shared(use_pyramid,pyrcen,pyrdmr,dedu,dldedu)
 !$OMP DO reduction(+:er,der,ter,ervir,dlter,devdl,d2evdl2,dfl,
-!$OMP& devvirdl)
+!$OMP& devvirdl,dedu,dldedu)
 c
 c     calculate the Pauli repulsion energy and derivatives
 c
@@ -1521,6 +1639,28 @@ c
                      end do
                   end if
 c
+c     derivative of the energy with pyramidality of the sites
+c
+                  if (use_pyramid) then
+                     pdui = 0.0d0
+                     pduk = 0.0d0
+                     if (pyrcen(i) .ne. 0) then
+                        pdui = sizik * rr1 * pyrpe(xr,yr,zr,pyrdmr(1,i),
+     &                  rrepole(1,k),0.0d0,valk,0.0d0,0.0d0,
+     &                  dmpik(3),dmpik(5),dmpik(7),dmpik(9))
+                     end if
+                     if (pyrcen(k) .ne. 0) then
+                        pduk = sizik * rr1
+     &                  * pyrpe(-xr,-yr,-zr,pyrdmr(1,k),rrepole(1,i),
+     &                          0.0d0,vali,0.0d0,0.0d0,dmpik(3),
+     &                          dmpik(5),dmpik(7),dmpik(9))
+                     end if
+                     if (use_group) then
+                        pdui = fgrp * pdui
+                        pduk = fgrp * pduk
+                     end if
+                  end if
+c
 c     set lambda scaling for decoupling or annihilation
 c
                   mutik = (ig .gt. 0)
@@ -1591,6 +1731,21 @@ c
                         ttri(j) = ttri(j) * taper
                         ttrk(j) = ttrk(j) * taper
                      end do
+                  end if
+c
+c     scale and increment the pyramidality derivatives
+c
+                  if (use_pyramid) then
+                     sfac = 1.0d0
+                     if (mutik)  sfac = soft
+                     tfac = 1.0d0
+                     if (r2 .gt. cut2)  tfac = taper
+                     dedu(i) = dedu(i) + pdui*sfac*tfac
+                     dedu(k) = dedu(k) + pduk*sfac*tfac
+                     if (mutd2) then
+                        dldedu(i) = dldedu(i) + pdui*dsdl*tfac
+                        dldedu(k) = dldedu(k) + pduk*dsdl*tfac
+                     end if
                   end if
 c
 c     increment the overall Pauli repulsion energy component
@@ -1717,11 +1872,20 @@ c
          end do
       end if
 c
+c     modify the gradient and virial for pyramidality
+c
+      if (use_pyramid) then
+         call dpyradd (dedu,der,ervir)
+         if (dod2)  call dpyraddl (dldedu,dfvdl,devvirdl)
+      end if
+c
 c     perform deallocation of some local arrays
 c
       deallocate (rscale)
       deallocate (ter)
       deallocate (dlter)
       deallocate (dfl)
+      deallocate (dedu)
+      deallocate (dldedu)
       return
       end

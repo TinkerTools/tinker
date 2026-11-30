@@ -5,11 +5,11 @@ c     ##  COPYRIGHT (C)  2015  by  Jay William Ponder  ##
 c     ##              All Rights Reserved              ##
 c     ###################################################
 c
-c     ###################################################################
-c     ##                                                               ##
-c     ##  subroutine epolar2  --  induced dipole polarization Hessian  ##
-c     ##                                                               ##
-c     ###################################################################
+c     #############################################################
+c     ##                                                         ##
+c     ##  subroutine epolar2  --  atomwise polarization Hessian  ##
+c     ##                                                         ##
+c     #############################################################
 c
 c
 c     "epolar2" calculates second derivatives of the dipole polarization

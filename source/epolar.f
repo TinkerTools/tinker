@@ -824,11 +824,11 @@ c
       end
 c
 c
-c     ###################################################################
-c     ##                                                               ##
-c     ##  subroutine epolar0c  --  Ewald polarization derivs via loop  ##
-c     ##                                                               ##
-c     ###################################################################
+c     ############################################################
+c     ##                                                        ##
+c     ##  subroutine epolar0c  --  Ewald polar energy via loop  ##
+c     ##                                                        ##
+c     ############################################################
 c
 c
 c     "epolar0c" calculates the dipole polarization energy with respect
@@ -1419,11 +1419,11 @@ c
       end
 c
 c
-c     ###################################################################
-c     ##                                                               ##
-c     ##  subroutine epolar0d  --  Ewald polarization derivs via list  ##
-c     ##                                                               ##
-c     ###################################################################
+c     ############################################################
+c     ##                                                        ##
+c     ##  subroutine epolar0d  --  Ewald polar energy via list  ##
+c     ##                                                        ##
+c     ############################################################
 c
 c
 c     "epolar0d" calculates the dipole polarization energy with respect
@@ -1914,11 +1914,11 @@ c
       end
 c
 c
-c     ###################################################################
-c     ##                                                               ##
-c     ##  subroutine eprecip  --  PME recip space polarization energy  ##
-c     ##                                                               ##
-c     ###################################################################
+c     ############################################################
+c     ##                                                        ##
+c     ##  subroutine eprecip  --  PME recip space polar energy  ##
+c     ##                                                        ##
+c     ############################################################
 c
 c
 c     "eprecip" evaluates the reciprocal space portion of particle

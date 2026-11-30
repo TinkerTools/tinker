@@ -98,11 +98,11 @@ c
       end
 c
 c
-c     #################################################################
-c     ##                                                             ##
-c     ##  subroutine erfik  --  reaction field energy of site pair   ##
-c     ##                                                             ##
-c     #################################################################
+c     ################################################################
+c     ##                                                            ##
+c     ##  subroutine erfik  --  reaction field energy of site pair  ##
+c     ##                                                            ##
+c     ################################################################
 c
 c
 c     "erfik" compute the reaction field energy due to a single pair

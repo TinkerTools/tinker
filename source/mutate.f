@@ -2665,6 +2665,7 @@ c
       use polar
       use polpot
       use potent
+      use pyramid
       implicit none
       integer i,j,k
       real*8 psc
@@ -2681,6 +2682,7 @@ c
             do j = 1, 13
                pole(j,k) = poleorig(j,k) * psc
             end do
+            if (use_pyramid)  pyrsc(k) = psc
             mono0(k) = pole(1,k)
             if (use_chgpen) then
                pcore(k) = pcoreorig(k) * psc

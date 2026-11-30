@@ -7,7 +7,7 @@ c     ############################################################
 c
 c     ###############################################################
 c     ##                                                           ##
-c     ##  module disp  --  damped dispersion in current structure  ##        
+c     ##  module disp  --  damped dispersion in current structure  ##
 c     ##                                                           ##
 c     ###############################################################
 c

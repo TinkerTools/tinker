@@ -5,11 +5,11 @@ c     ##  COPYRIGHT (C) 2009 by Chuanjie Wu and Jay William Ponder  ##
 c     ##                    All Rights Reserved                     ##
 c     ################################################################
 c
-c     ##################################################################
-c     ##                                                              ##
-c     ##   module qmstuf  --  quantum data from Gaussian calculation  ##
-c     ##                                                              ##
-c     ##################################################################
+c     #################################################################
+c     ##                                                             ##
+c     ##  module qmstuf  --  quantum data from Gaussian calculation  ##
+c     ##                                                             ##
+c     #################################################################
 c
 c   
 c     ngatom   number of atoms in the QM data file

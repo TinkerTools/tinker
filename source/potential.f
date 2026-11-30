@@ -1089,6 +1089,7 @@ c
       call kpolar
       call kchgtrn
       call kchgflx
+      call kpyramid
 c
 c     bond and angle parameters are needed if using charge flux
 c
@@ -1546,6 +1547,7 @@ c
       use mpole
       use potent
       use potfit
+      use pyramid
       use units
       implicit none
       integer i,j,ii
@@ -1554,6 +1556,7 @@ c
       real*8 dterm,qterm
       real*8 xx(*)
       logical done,axial
+      character*8 axe
 c
 c
 c     translate optimization values back to partial charges
@@ -1604,9 +1607,17 @@ c
          it = type(i)
          if (fatm(i))  done = .false.
 c
-c     Z-Only and 3-Fold sites are axial, with Qxx = Qyy = -Qzz/2
+c     Z-Only and 3-Fold sites are axial, with Qxx = Qyy = -Qzz/2,
+c     as are pyramid sites of axial symmetry; pyramid sites keep the
+c     frame type of their parameters
 c
-         axial = (polaxe(i).eq.'Z-Only' .or. polaxe(i).eq.'3-Fold')
+         axe = polaxe(i)
+         axial = .false.
+         if (axe .eq. 'Pyramid') then
+            axe = pyraxo(i)
+            axial = (pyrsym(i) .eq. 2)
+         end if
+         axial = (axial .or. axe.eq.'Z-Only' .or. axe.eq.'3-Fold')
          if (.not. done) then
             if (fitpol(it)) then
                done = .true.
@@ -1753,6 +1764,7 @@ c
       use mpole
       use potent
       use potfit
+      use pyramid
       use units
       implicit none
       integer i,j,k,m
@@ -1765,6 +1777,7 @@ c
       real*8 ival,kval
       real*8 xx(*)
       logical done,axial
+      character*8 axe
       character*18 prmtyp
 c
 c
@@ -2023,9 +2036,17 @@ c
          it = type(i)
          if (fatm(i))  done = .false.
 c
-c     Z-Only and 3-Fold sites are axial, with Qxx = Qyy = -Qzz/2
+c     Z-Only and 3-Fold sites are axial, with Qxx = Qyy = -Qzz/2,
+c     as are pyramid sites of axial symmetry; pyramid sites keep the
+c     frame type of their parameters
 c
-         axial = (polaxe(i).eq.'Z-Only' .or. polaxe(i).eq.'3-Fold')
+         axe = polaxe(i)
+         axial = .false.
+         if (axe .eq. 'Pyramid') then
+            axe = pyraxo(i)
+            axial = (pyrsym(i) .eq. 2)
+         end if
+         axial = (axial .or. axe.eq.'Z-Only' .or. axe.eq.'3-Fold')
          if (.not. done) then
             if (fitpol(it))  done = .true.
             fitpol(it) = .true.
@@ -2424,6 +2445,7 @@ c
       use keys
       use mpole
       use potfit
+      use pyramid
       use units
       implicit none
       integer i,j,k,m
@@ -2436,6 +2458,7 @@ c
       real*8 dterm,qterm
       logical done,header
       character*4 pa,pb,pc,pd
+      character*8 axe
       character*16, allocatable :: pt(:)
       character*240 keyfile
       character*240 record
@@ -2568,13 +2591,15 @@ c
                do j = 5, 13
                   pole(j,i) = qterm * fpol(j,it)
                end do
-               if (polaxe(i) .eq. 'None') then
+               axe = polaxe(i)
+               if (axe .eq. 'Pyramid')  axe = pyraxo(i)
+               if (axe .eq. 'None') then
                   write (ikey,60)  it,pole(1,i)
    60             format ('multipole',1x,i5,21x,f11.5)
-               else if (polaxe(i) .eq. 'Z-Only') then
+               else if (axe .eq. 'Z-Only') then
                   write (ikey,70)  it,iz,pole(1,i)
    70             format ('multipole',1x,2i5,16x,f11.5)
-               else if (polaxe(i) .eq. 'Z-then-X') then
+               else if (axe .eq. 'Z-then-X') then
                   if (yaxis(i) .eq. 0) then
                      write (ikey,80)  it,iz,ix,pole(1,i)
    80                format ('multipole',1x,3i5,11x,f11.5)
@@ -2589,7 +2614,7 @@ c
                      write (ikey,90)  it,iz,ix,iy,pole(1,i)
    90                format ('multipole',1x,4i5,6x,f11.5)
                   end if
-               else if (polaxe(i) .eq. 'Bisector') then
+               else if (axe .eq. 'Bisector') then
                   if (yaxis(i) .eq. 0) then
                      write (ikey,100)  it,-iz,-ix,pole(1,i)
   100                format ('multipole',1x,3i5,11x,f11.5)
@@ -2597,10 +2622,10 @@ c
                      write (ikey,110)  it,-iz,-ix,iy,pole(1,i)
   110                format ('multipole',1x,4i5,6x,f11.5)
                   end if
-               else if (polaxe(i) .eq. 'Z-Bisect') then
+               else if (axe .eq. 'Z-Bisect') then
                   write (ikey,120)  it,iz,-ix,-iy,pole(1,i)
   120             format ('multipole',1x,4i5,6x,f11.5)
-               else if (polaxe(i) .eq. '3-Fold') then
+               else if (axe .eq. '3-Fold') then
                   write (ikey,130)  it,-iz,-ix,-iy,pole(1,i)
   130             format ('multipole',1x,4i5,6x,f11.5)
                end if

@@ -21,37 +21,57 @@ c
       use dlmda
       use mpole
       use mutant
+      use pyramid
       use repel
       implicit none
       integer i
+      real*8 u
       real*8 a(3,3)
+      real*8 dadr(3,3,3,4)
+      real*8 dudr(3,4)
       logical planar
       character*5 poltype
 c
 c
-c     rotate local multipoles to global frame at each site
+c     rotate local multipoles to global frame at each site; pyramid
+c     sites first build their multipoles at the current pyramidality
 c
       call upcase (poltype)
       if (poltype .eq. 'MPOLE') then
          do i = 1, n
             if (pollist(i) .ne. 0) then
-               call rotmat (i,a,planar)
-               call rotsite (i,a,planar,pole,rpole)
+               if (polaxe(i) .eq. 'Pyramid') then
+                  call pyrgeom (i,a,u,0,dadr,dudr)
+                  call pyrsite (i,a,u,pole,pyrsc(i),rpole,pyrdm)
+               else
+                  call rotmat (i,a,planar)
+                  call rotsite (i,a,planar,pole,rpole)
+               end if
             end if
          end do
       else if (poltype .eq. 'MPORG') then
          do i = 1, n
             if (pollist(i) .ne. 0) then
-               call rotmat (i,a,planar)
-               call rotsite (i,a,planar,poleorig,rpole)
+               if (polaxe(i) .eq. 'Pyramid') then
+                  call pyrgeom (i,a,u,0,dadr,dudr)
+                  call pyrsite (i,a,u,poleorig,1.0d0,rpole,pyrdm)
+               else
+                  call rotmat (i,a,planar)
+                  call rotsite (i,a,planar,poleorig,rpole)
+               end if
                rpole(1,i) = rpole(1,i) + pdltflx(i)
             end if
          end do
       else if (poltype .eq. 'REPEL') then
          do i = 1, n
             if (replist(i) .ne. 0) then
-               call rotmat (i,a,planar)
-               call rotsite (i,a,planar,repole,rrepole)
+               if (polaxe(i) .eq. 'Pyramid') then
+                  call pyrgeom (i,a,u,0,dadr,dudr)
+                  call pyrsite (i,a,u,repole,1.0d0,rrepole,pyrdmr)
+               else
+                  call rotmat (i,a,planar)
+                  call rotsite (i,a,planar,repole,rrepole)
+               end if
             end if
          end do
       end if
@@ -134,7 +154,10 @@ c
       real*8 dx4,dy4,dz4
       real*8 dx5,dy5,dz5
       real*8 dx6,dy6,dz6
+      real*8 u
       real*8 a(3,3)
+      real*8 dadr(3,3,3,4)
+      real*8 dudr(3,4)
       logical planar
       character*8 axetyp
 c
@@ -161,6 +184,13 @@ c
       a(1,3) = 0.0d0
       a(2,3) = 0.0d0
       a(3,3) = 1.0d0
+c
+c     get the plane frame at a pyramid site
+c
+      if (axetyp .eq. 'Pyramid') then
+         call pyrgeom (i,a,u,0,dadr,dudr)
+         return
+      end if
 c
 c     get Z-Only rotation matrix elements for z-axis only
 c
