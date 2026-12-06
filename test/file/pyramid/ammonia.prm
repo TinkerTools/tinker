@@ -1,0 +1,137 @@
+
+      ##############################
+      ##                          ##
+      ##  Force Field Definition  ##
+      ##                          ##
+      ##############################
+
+
+forcefield              PYRAMID-AMMONIA-TEST
+
+bond-cubic              -2.55
+bond-quartic            3.793125
+angle-cubic             -0.014
+angle-quartic           0.000056
+angle-pentic            -0.0000007
+angle-sextic            0.000000022
+opbendtype              ALLINGER
+opbend-cubic            -0.014
+opbend-quartic          0.000056
+opbend-pentic           -0.0000007
+opbend-sextic           0.000000022
+torsionunit             0.5
+vdwtype                 BUFFERED-14-7
+radiusrule              CUBIC-MEAN
+radiustype              R-MIN
+radiussize              DIAMETER
+epsilonrule             HHG
+dielectric              1.0
+polarization            MUTUAL
+vdw-12-scale            0.0
+vdw-13-scale            0.0
+vdw-14-scale            1.0
+vdw-15-scale            1.0
+mpole-12-scale          0.0
+mpole-13-scale          0.0
+mpole-14-scale          0.4
+mpole-15-scale          0.8
+polar-12-scale          0.0
+polar-13-scale          0.0
+polar-14-scale          1.0
+polar-15-scale          1.0
+polar-12-intra          0.0
+polar-13-intra          0.0
+polar-14-intra          0.5
+polar-15-intra          1.0
+direct-11-scale         0.0
+direct-12-scale         1.0
+direct-13-scale         1.0
+direct-14-scale         1.0
+mutual-11-scale         1.0
+mutual-12-scale         1.0
+mutual-13-scale         1.0
+mutual-14-scale         1.0
+
+
+# test fixture for "test_pyramid_ammonia": three artificial ammonias whose
+# N-H hydrogens have AAA, ABB and ABC types; every component the frame
+# symmetry allows is nonzero, as plane frame values at u = +1;
+# "ammonia.key" turns on only the electrostatic terms
+
+atom          431    431    N     "ammonia AAA N       "         7    14.007    3
+atom          432    432    H     "ammonia AAA H       "         1     1.008    1
+atom          441    441    N     "ammonia ABB N       "         7    14.007    3
+atom          442    442    H     "ammonia ABB H (A)   "         1     1.008    1
+atom          443    443    H     "ammonia ABB H (B)   "         1     1.008    1
+atom          451    451    N     "ammonia ABC N       "         7    14.007    3
+atom          452    452    H     "ammonia ABC H (A)   "         1     1.008    1
+atom          453    453    H     "ammonia ABC H (B)   "         1     1.008    1
+atom          454    454    H     "ammonia ABC H (C)   "         1     1.008    1
+
+polarize      431          1.0730     0.3900 432
+polarize      432          0.4960     0.3900 431
+polarize      441          1.0730     0.3900 442 443
+polarize      442          0.4960     0.3900 441
+polarize      443          0.4960     0.3900 441
+polarize      451          1.0730     0.3900 452 453 454
+polarize      452          0.4960     0.3900 451
+polarize      453          0.4960     0.3900 451
+polarize      454          0.4960     0.3900 451
+
+# AAA: 3-Fold center (axial: q, dz, Qzz only); H sites are Z-Bisect
+# on N with the two other H as x and y atoms (y-odd terms zero)
+
+multipole   431  -432  -432  -432         -0.66000
+                                        0.00000    0.00000    0.30000
+                                        0.45000
+                                        0.00000    0.45000
+                                        0.00000    0.00000   -0.90000
+multipole   432   431  -432  -432          0.22000
+                                        0.15000    0.00000    0.05000
+                                        0.02000
+                                        0.00000    0.05000
+                                       -0.03000    0.00000   -0.07000
+
+# ABB: Z-Bisect center with the unique H as z atom (y-odd terms zero);
+# the A site sees two B atoms (y-odd zero), a B site sees A and B
+# (no symmetry, all components)
+
+multipole   441   442  -443  -443         -0.60000
+                                        0.20000    0.00000    0.32000
+                                        0.60000
+                                        0.00000    0.35000
+                                       -0.12000    0.00000   -0.95000
+multipole   442   441  -443  -443          0.24000
+                                        0.17000    0.00000    0.04000
+                                        0.01000
+                                        0.00000    0.06000
+                                       -0.02000    0.00000   -0.07000
+multipole   443   441  -442  -443          0.18000
+                                        0.14000   -0.03000    0.06000
+                                       -0.02000
+                                        0.01500    0.05000
+                                        0.02500   -0.01200   -0.03000
+
+# ABC: Z-then-X center with a y-axis atom (no symmetry, all components);
+# each H site is Z-Bisect on N with the two other H as x and y atoms
+
+multipole   451   452   453   454         -0.63000
+                                        0.18000    0.07000    0.31000
+                                        0.55000
+                                        0.06000    0.40000
+                                       -0.10000    0.05000   -0.95000
+multipole   452   451  -453  -454          0.19000
+                                        0.16000    0.02000    0.05000
+                                        0.02000
+                                       -0.01000    0.04000
+                                       -0.02000    0.01000   -0.06000
+multipole   453   451  -452  -454          0.21000
+                                        0.15000   -0.03000    0.04000
+                                       -0.01000
+                                        0.02000    0.05000
+                                        0.03000   -0.01500   -0.04000
+multipole   454   451  -452  -453          0.23000
+                                        0.17000    0.04000    0.06000
+                                        0.03000
+                                        0.01000    0.02000
+                                       -0.02500    0.02000   -0.05000

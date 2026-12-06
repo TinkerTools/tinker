@@ -507,7 +507,6 @@ c     once all the term flags have been set
 c
 c
       subroutine chkpyramid
-      use extfld
       use iounit
       use potent
       use pyramid
@@ -516,11 +515,11 @@ c
 c
 c     refuse potential terms not set up for pyramid sites
 c
-      if (use_pyramid .and. (use_solv.or.use_rxnfld.or.use_exfld)) then
+      if (use_pyramid .and. (use_solv.or.use_rxnfld)) then
          write (iout,10)
    10    format (/,' CHKPYRAMID  --  Pyramid Sites Are Not Available',
-     &              ' with Solvation, Reaction',
-     &           /,' Field or External Field Terms')
+     &              ' with Solvation',
+     &           /,' or Reaction Field Terms')
          call fatal
       end if
       return

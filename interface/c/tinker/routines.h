@@ -1842,6 +1842,8 @@ void exfield4_(char* mode, tinker_fchar_len_t mode_cap);
 inline void tinker_f_exfield4(tinker_fchars mode) {
     return exfield4_(mode.string, mode.capacity);
 }
+void exfdedu_(double* f, double* dedu);
+#define tinker_f_exfdedu exfdedu_
 
 // extra.f
 void extra_();

@@ -113,6 +113,7 @@ c
       use energi
       use extfld
       use mpole
+      use pyramid
       use usage
       use virial
       implicit none
@@ -129,6 +130,7 @@ c
       real*8 vxy,vxz,vyz
       real*8 fix(3),fiy(3)
       real*8 fiz(3),tem(3)
+      real*8, allocatable :: dedu(:)
       character*6 mode
 c
 c
@@ -272,6 +274,15 @@ c
          end do
 !$OMP    END DO
 !$OMP    END PARALLEL
+c
+c     chain rule terms through the pyramidality of pyramid sites
+c
+         if (use_pyramid) then
+            allocate (dedu(n))
+            call exfdedu (f,dedu)
+            call dpyradd (dedu,dem,emvir)
+            deallocate (dedu)
+         end if
       end if
       return
       end
@@ -401,6 +412,7 @@ c
       use extfld
       use mpole
       use mutant
+      use pyramid
       use usage
       use virial
       implicit none
@@ -421,6 +433,8 @@ c
       real*8 fiz(3),tem(3)
       real*8 dlfix(3),dlfiy(3)
       real*8 dlfiz(3),stem(3)
+      real*8, allocatable :: dedu(:)
+      real*8, allocatable :: dldedu(:)
       logical muti
       character*6 mode
 c
@@ -663,6 +677,64 @@ c
          end do
 !$OMP    END DO
 !$OMP    END PARALLEL
+c
+c     chain rule terms through the pyramidality of pyramid sites,
+c     where the unscaled multipoles take the scale of each group
+c
+         if (use_pyramid) then
+            allocate (dedu(n))
+            allocate (dldedu(n))
+            call exfdedu (f,dedu)
+            do i = 1, n
+               dldedu(i) = 0.0d0
+            end do
+            call dpyradd4 (dedu,dldedu,emsc,demsc,dem,emvir,
+     &                     dfmdl,demvirdl)
+            deallocate (dedu)
+            deallocate (dldedu)
+         end if
       end if
+      return
+      end
+c
+c
+c     ################################################################
+c     ##                                                            ##
+c     ##  subroutine exfdedu  --  external field energy derivative  ##
+c     ##                                                            ##
+c     ################################################################
+c
+c
+c     "exfdedu" finds the derivative of the external field multipole
+c     energy with the pyramidality u of each pyramid site from the
+c     global frame multipole derivatives "pyrdm"; "f" is the
+c     electrostatic conversion factor over the dielectric
+c
+c
+      subroutine exfdedu (f,dedu)
+      use atoms
+      use extfld
+      use pyramid
+      use usage
+      implicit none
+      integer i,ii
+      real*8 f,phi
+      real*8 dedu(*)
+c
+c
+c     contract the field potential and field with dM/du
+c
+      do i = 1, n
+         dedu(i) = 0.0d0
+      end do
+      do ii = 1, npyr
+         i = ipyr(ii)
+         if (use(i)) then
+            phi = x(i)*texfld(1) + y(i)*texfld(2) + z(i)*texfld(3)
+            dedu(i) = -f * (phi*pyrdm(1,i) + texfld(1)*pyrdm(2,i)
+     &                         + texfld(2)*pyrdm(3,i)
+     &                         + texfld(3)*pyrdm(4,i))
+         end if
+      end do
       return
       end

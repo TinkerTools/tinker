@@ -27,6 +27,11 @@ c     planar), an ammonia past planar (3-Fold N, axial symmetry) and a
 c     chiral methylamine with distinct N-H hydrogen types (Z-then-X N
 c     frame with a y-axis atom and nonzero y-odd components)
 c
+c     the ammonia fixture holds three distorted ammonias whose N-H
+c     hydrogens have AAA, ABB and ABC types (3-Fold, Z-Bisect and
+c     Z-then-X N frames), with every component allowed by the frame
+c     symmetry nonzero, plus two renumbered copies of the same system
+c
 c
       subroutine test_pyramid
       implicit none
@@ -45,6 +50,9 @@ c
       call test_pyramid_grad ('hippo_grp','clus',.false.)
       call test_pyramid_grad ('cflux_lmda','clus',.false.)
       call test_pyramid_grad ('hippo_lmda_st','clus',.false.)
+      call test_pyramid_grad ('exf','clus',.true.)
+      call test_pyramid_grad ('lmda_exf','clus',.true.)
+      call test_pyramid_grad ('ammonia','ammonia',.true.)
       call test_pyramid_dedu ('vac')
       call test_pyramid_dedu ('pme')
       call test_pyramid_dedu ('hippo')
@@ -53,7 +61,10 @@ c
       call test_pyramid_dedu ('lmda_list')
       call test_pyramid_dedu ('cflux_lmda')
       call test_pyramid_dedu ('grp')
+      call test_pyramid_dedu ('exf')
+      call test_pyramid_dedu ('lmda_exf')
       call test_pyramid_perm
+      call test_pyramid_ammonia
       call test_pyramid_mirror ('vac')
       call test_pyramid_mirror ('hippo')
       call test_pyramid_prm
@@ -65,6 +76,7 @@ c
       call test_pyramid_lmda ('lmda_rep','Dual')
       call test_pyramid_lmda ('cflux_lmda','Dual')
       call test_pyramid_lmda ('hippo_lmda_st','Single')
+      call test_pyramid_lmda ('lmda_exf','Dual')
       call test_pyramid_vir ('hippo_lmda')
       call test_pyramid_vir ('cflux_lmda')
       call test_pyramid_refuse ('bad_sym','Breaks the Symmetry')
@@ -276,6 +288,112 @@ c
       deallocate (gm)
       call popdir
       call final
+      return
+      end
+c
+c
+c     ################################################################
+c     ##                                                            ##
+c     ##  subroutine test_pyramid_ammonia  --  renumbered ammonias  ##
+c     ##                                                            ##
+c     ################################################################
+c
+c
+c     "test_pyramid_ammonia" loads three distorted ammonias whose N-H
+c     hydrogens have AAA, ABB and ABC types, then two renumbered copies
+c     of the same system; kmpole fills equivalent frame slots in atom
+c     number order, so the first copy reverses the AAA triple and the
+c     second cycles it, both moving the AAA x-axis to another hydrogen,
+c     and both reverse the ABB triple; a reversed triple flips the
+c     plane normal and the sign of u together, while the ABC triple
+c     follows the atom types in both copies; every component the frame
+c     symmetry allows is nonzero, so a frame that depends on the slot
+c     order changes the energy; the energy and the mapped gradient
+c     must be unchanged, and u and the x-axis atom at each center are
+c     checked to confirm that each copy makes the intended change
+c
+c
+      subroutine test_pyramid_ammonia
+      use atoms
+      use pyramid
+      implicit none
+      integer i,j,k,ip,jc
+      integer ic(3),xat(3)
+      integer usgn(3,2)
+      integer map(12,2)
+      real*8 e1,e2,u
+      real*8 u1(3)
+      real*8 a(3,3)
+      real*8 dadr(3,3,3,4)
+      real*8 dudr(3,4)
+      real*8, allocatable :: g1(:,:)
+      real*8, allocatable :: g2(:,:)
+      real*8, allocatable :: gm(:,:)
+      logical skiptest,moved
+      logical xmove(3,2)
+      character*1 tag
+      character*3 sym(3)
+      character*72 cname,pname
+      data ic  / 1, 5, 9 /
+      data sym  / 'AAA', 'ABB', 'ABC' /
+      data map  / 9, 11, 10, 12, 5, 6, 8, 7, 1, 4, 3, 2,
+     &            12, 11, 9, 10, 4, 2, 3, 1, 8, 6, 7, 5 /
+      data usgn  / -1, -1, 1, 1, -1, 1 /
+      data xmove  / .true., .false., .false.,
+     &              .true., .false., .false. /
+c
+c
+      cname = 'test_pyramid_ammonia'
+      if (skiptest(cname,'pyramid amoeba',1))  return
+      call pushdir ('file/pyramid')
+      call loadfix ('ammonia','ammonia.key')
+      call assert_int (n,12,trim(cname)//' atoms')
+      call assert_int (npyr,12,trim(cname)//' sites')
+      allocate (g1(3,n))
+      allocate (g2(3,n))
+      allocate (gm(3,n))
+      call gradient (e1,g1)
+      do k = 1, 3
+         call pyrgeom (ic(k),a,u,0,dadr,dudr)
+         u1(k) = u
+         xat(k) = pyrtri(1,ic(k))
+      end do
+      call final
+c
+c     atom i of the original numbering is atom map(i,ip) in copy ip
+c
+      do ip = 1, 2
+         write (tag,'(i1)')  ip
+         pname = trim(cname)//' perm'//tag
+         call loadfix ('ammonia_perm'//tag,'ammonia.key')
+         call assert_int (n,12,trim(pname)//' atoms')
+         call gradient (e2,g2)
+         do i = 1, n
+            do j = 1, 3
+               gm(j,i) = g2(j,map(i,ip))
+            end do
+         end do
+         call assert_real (e2,e1,1.0d-10,trim(pname)//' energy')
+         call assert_grad (gm,g1,n,1.0d-10,trim(pname)//' gradient')
+c
+c     u flips sign with a reversed triple, and the x-axis atom moves
+c     only when the triple atom 1 is one of three equivalent atoms
+c
+         do k = 1, 3
+            jc = map(ic(k),ip)
+            call pyrgeom (jc,a,u,0,dadr,dudr)
+            call assert_real (u,dble(usgn(k,ip))*u1(k),1.0d-12,
+     &                        trim(pname)//' '//sym(k)//' u')
+            moved = (pyrtri(1,jc) .ne. map(xat(k),ip))
+            call assert_logical (moved,xmove(k,ip),trim(pname)//' '//
+     &                           sym(k)//' x-axis atom')
+         end do
+         call final
+      end do
+      deallocate (g1)
+      deallocate (g2)
+      deallocate (gm)
+      call popdir
       return
       end
 c
