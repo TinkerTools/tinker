@@ -19,6 +19,7 @@ extern double* TINKER_MOD(pyramid, pyrdmr);
 extern double* TINKER_MOD(pyramid, pyrdedu);
 extern double* TINKER_MOD(pyramid, pyrdsv);
 extern char (*TINKER_MOD(pyramid, pyraxo))[8];
+extern int* TINKER_MOD(pyramid, pyrbnd);
 extern int TINKER_MOD(pyramid, pyrsave);
 extern int TINKER_MOD(pyramid, use_pyramid);
 #ifdef __cplusplus

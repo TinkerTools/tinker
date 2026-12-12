@@ -17,6 +17,7 @@ extern double*& pyrdmr;
 extern double*& pyrdedu;
 extern double*& pyrdsv;
 extern char (*&pyraxo)[8];
+extern int*& pyrbnd;
 extern int& pyrsave;
 extern int& use_pyramid;
 
@@ -35,6 +36,7 @@ extern "C" double* TINKER_MOD(pyramid, pyrdmr);
 extern "C" double* TINKER_MOD(pyramid, pyrdedu);
 extern "C" double* TINKER_MOD(pyramid, pyrdsv);
 extern "C" char (*TINKER_MOD(pyramid, pyraxo))[8];
+extern "C" int* TINKER_MOD(pyramid, pyrbnd);
 extern "C" int TINKER_MOD(pyramid, pyrsave);
 extern "C" int TINKER_MOD(pyramid, use_pyramid);
 
@@ -52,6 +54,7 @@ double*& pyrdmr = TINKER_MOD(pyramid, pyrdmr);
 double*& pyrdedu = TINKER_MOD(pyramid, pyrdedu);
 double*& pyrdsv = TINKER_MOD(pyramid, pyrdsv);
 char (*&pyraxo)[8] = TINKER_MOD(pyramid, pyraxo);
+int*& pyrbnd = TINKER_MOD(pyramid, pyrbnd);
 int& pyrsave = TINKER_MOD(pyramid, pyrsave);
 int& use_pyramid = TINKER_MOD(pyramid, use_pyramid);
 #endif

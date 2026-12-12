@@ -5,14 +5,14 @@ c     ##  COPYRIGHT (C) 2026 by  Moses K. J. Chung and Jay W. Ponder  ##
 c     ##                     All Rights Reserved                      ##
 c     ##################################################################
 c
-c     ############################################################
-c     ##                                                        ##
-c     ##  subroutine pyrgeom  --  plane frame and pyramidality  ##
-c     ##                                                        ##
-c     ############################################################
+c     ###########################################################
+c     ##                                                       ##
+c     ##  subroutine pyrgeom  --  site frame and pyramidality  ##
+c     ##                                                       ##
+c     ###########################################################
 c
 c
-c     "pyrgeom" finds the plane frame and the pyramidality u at a
+c     "pyrgeom" finds the site frame and the pyramidality u at a
 c     pyramid multipole site, and optionally their derivatives with
 c     respect to the coordinates of the triple atoms (slots 1-3) and
 c     the center atom (slot 4); "mode" is 0 for the frame and u only,
@@ -23,6 +23,11 @@ c     plane frame: z is the unit normal (r2-r1) x (r3-r1) of the
 c     triple, x is the center to triple atom 1 vector projected into
 c     the plane and normalized, and y = z x x; the columns of "a" are
 c     the local x-, y- and z-axes in the global frame
+c
+c     bond frame, at neighbor sites flagged in "pyrbnd": z is the unit
+c     vector from the site (triple atom 1) to the center, y is the
+c     plane frame y, and x = y x z, the normalized plane normal less
+c     its component along z; this is the plane frame turned about y
 c
 c     pyramidality: V = e1.(e2 x e3) with unit vectors from the center
 c     to the triple atoms, and u = V/Vref (plus the testing offset)
@@ -39,6 +44,7 @@ c
       integer mode
       integer iat(4)
       real*8 u,vol,nn,xn
+      real*8 wn,dotw
       real*8 dotzw,dotz,dotx
       real*8 a(3,3)
       real*8 dadr(3,3,3,4)
@@ -52,6 +58,8 @@ c
       real*8 db(3),dc(3),dw(3)
       real*8 dn(3),dz(3)
       real*8 dxt(3),dx(3),dy(3)
+      real*8 wh(3),zb(3)
+      real*8 dzb(3),dxb(3)
 c
 c
 c     get the coordinates of the triple and center atoms
@@ -99,6 +107,22 @@ c
          a(q,2) = ya(q)
          a(q,3) = za(q)
       end do
+c
+c     bond frame keeps y and turns x and z about it onto the bond
+c
+      if (pyrbnd(i)) then
+         wn = sqrt(w(1)**2 + w(2)**2 + w(3)**2)
+         do q = 1, 3
+            wh(q) = w(q) / wn
+            zb(q) = -wh(q)
+         end do
+         a(1,1) = ya(2)*zb(3) - ya(3)*zb(2)
+         a(2,1) = ya(3)*zb(1) - ya(1)*zb(3)
+         a(3,1) = ya(1)*zb(2) - ya(2)*zb(1)
+         do q = 1, 3
+            a(q,3) = zb(q)
+         end do
+      end if
 c
 c     pyramidality from unit vectors from the center atom
 c
@@ -182,6 +206,25 @@ c
                dadr(l,2,q,s) = dy(l)
                dadr(l,3,q,s) = dz(l)
             end do
+c
+c     bond frame derivatives of z = -w/|w| and x = y x z
+c
+            if (pyrbnd(i)) then
+               dotw = wh(1)*dw(1) + wh(2)*dw(2) + wh(3)*dw(3)
+               do l = 1, 3
+                  dzb(l) = -(dw(l)-dotw*wh(l)) / wn
+               end do
+               dxb(1) = dy(2)*zb(3) - dy(3)*zb(2)
+     &                     + ya(2)*dzb(3) - ya(3)*dzb(2)
+               dxb(2) = dy(3)*zb(1) - dy(1)*zb(3)
+     &                     + ya(3)*dzb(1) - ya(1)*dzb(3)
+               dxb(3) = dy(1)*zb(2) - dy(2)*zb(1)
+     &                     + ya(1)*dzb(2) - ya(2)*dzb(1)
+               do l = 1, 3
+                  dadr(l,1,q,s) = dxb(l)
+                  dadr(l,3,q,s) = dzb(l)
+               end do
+            end if
          end do
       end do
       return
@@ -203,7 +246,7 @@ c
 c     variables and parameters:
 c
 c     i        atom number of the pyramid site
-c     a        rotation matrix of the plane frame from "pyrgeom"
+c     a        rotation matrix of the site frame from "pyrgeom"
 c     u        pyramidality of the site from "pyrgeom"
 c     inpole   local frame multipoles with values at u = 1
 c     sc       scale factor for the even correction C
@@ -227,22 +270,37 @@ c
       logical planar
 c
 c
-c     odd components (dz, Qxz, Qyz) scale with u, even ones do not
+c     odd components scale with u, even ones do not; they are dz,
+c     Qxz and Qyz in the plane frame, and dx, Qxy and Qxz in the bond
+c     frame
 c
       do j = 1, maxpole
          tp(j,1) = inpole(j,i) + (1.0d0-u*u)*sc*pyrc(j,i)
          dp(j,1) = -2.0d0 * u * sc * pyrc(j,i)
       end do
-      tp(4,1) = u * inpole(4,i)
-      tp(7,1) = u * inpole(7,i)
-      tp(10,1) = u * inpole(10,i)
-      tp(11,1) = u * inpole(11,i)
-      tp(12,1) = u * inpole(12,i)
-      dp(4,1) = inpole(4,i)
-      dp(7,1) = inpole(7,i)
-      dp(10,1) = inpole(10,i)
-      dp(11,1) = inpole(11,i)
-      dp(12,1) = inpole(12,i)
+      if (pyrbnd(i)) then
+         tp(2,1) = u * inpole(2,i)
+         tp(6,1) = u * inpole(6,i)
+         tp(7,1) = u * inpole(7,i)
+         tp(8,1) = u * inpole(8,i)
+         tp(11,1) = u * inpole(11,i)
+         dp(2,1) = inpole(2,i)
+         dp(6,1) = inpole(6,i)
+         dp(7,1) = inpole(7,i)
+         dp(8,1) = inpole(8,i)
+         dp(11,1) = inpole(11,i)
+      else
+         tp(4,1) = u * inpole(4,i)
+         tp(7,1) = u * inpole(7,i)
+         tp(10,1) = u * inpole(10,i)
+         tp(11,1) = u * inpole(11,i)
+         tp(12,1) = u * inpole(12,i)
+         dp(4,1) = inpole(4,i)
+         dp(7,1) = inpole(7,i)
+         dp(10,1) = inpole(10,i)
+         dp(11,1) = inpole(11,i)
+         dp(12,1) = inpole(12,i)
+      end if
 c
 c     rotate the multipoles and their u derivative to global frame
 c
@@ -267,7 +325,7 @@ c     ################################################################
 c
 c
 c     "pyrtorq" converts the torque on the multipole at a pyramid
-c     site into forces on its frame atoms; a rotation of the plane
+c     site into forces on its frame atoms; a rotation of the site
 c     frame is dtheta = (x x dx + y x dy + z x dz)/2, and the energy
 c     changes by -trq.dtheta; output and conventions are as for the
 c     other frame types in "torque"

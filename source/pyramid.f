@@ -15,10 +15,16 @@ c
 c     a "pyramid" site carries a local multipole that varies with
 c     the pyramidality u = V/Vref of a three-coordinate center, where
 c     V = e1.(e2 x e3) with unit vectors from the center to the three
-c     triple atoms; in the plane frame of the triple the multipole is
+c     triple atoms; in the site frame the multipole is
 c     M(u) = E + u*O + (1-u**2)*C, with E and O the even and odd parts
-c     (odd = dz, Qxz, Qyz) of the parameter value at u = 1, and C the
-c     optional even correction from "pyramid-even" keywords
+c     of the parameter value at u = 1, and C the optional even
+c     correction from "pyramid-even" keywords
+c
+c     the plane frame has z normal to the plane of the triple and
+c     odd parts dz, Qxz and Qyz; neighbor sites of "pyramid-bond"
+c     types use the bond frame instead, with z along the bond to the
+c     center and x along the plane normal less its bond component,
+c     and odd parts dx, Qxy and Qxz
 c
 c     npyr      total number of pyramid multipole sites
 c     ipyr      atom number of each pyramid multipole site
@@ -26,6 +32,7 @@ c     pyrcen    center atom of the site at each atom (0 = not a site)
 c     pyrtri    ordered triple atoms whose plane defines the frame
 c     pyrvref   reference V value giving u = 1 at each site
 c     pyrc      even correction multipoles at each site (local frame)
+c     pyrbnd    flag for a neighbor site using the bond frame
 c     pyrsc     scale factor for the even correction (mutation)
 c     pyrudel   offset added to u at each site (testing only)
 c     pyrdm     global frame du derivative of the multipole sites
@@ -60,6 +67,7 @@ c
       real*8, allocatable :: pyrdedu(:)
       real*8, allocatable :: pyrdsv(:,:)
       character*8, allocatable :: pyraxo(:)
+      logical, allocatable :: pyrbnd(:)
       logical pyrsave
       logical use_pyramid
       save

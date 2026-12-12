@@ -15,7 +15,8 @@ c
 c     "test_pyramid" checks multipoles at pyramidal inversion centers
 c     set by the "pyramid" and "pyramid-even" keywords, whose local
 c     multipole M(u) = E + u*O + (1-u**2)*C lives in the plane frame
-c     of the center's neighbors
+c     of the center's neighbors, or for neighbor sites of types named
+c     by "pyramid-bond" in the bond frame along the bond to the center
 c
 c     keys cover vacuum, PME, neighbor lists, replicas, the vacuum
 c     cell dipole boundary, HIPPO-style terms, group scaling and
@@ -31,6 +32,11 @@ c     the ammonia fixture holds three distorted ammonias whose N-H
 c     hydrogens have AAA, ABB and ABC types (3-Fold, Z-Bisect and
 c     Z-then-X N frames), with every component allowed by the frame
 c     symmetry nonzero, plus two renumbered copies of the same system
+c
+c     the "bond" keys flag the methylamine and ammonia N-H hydrogens
+c     and one N-H hydrogen of the chiral methylamine as bond frame
+c     sites, leaving the other in the plane frame, and "ammonia_bond"
+c     flags every N-H hydrogen of the ammonia fixture
 c
 c
       subroutine test_pyramid
@@ -53,6 +59,11 @@ c
       call test_pyramid_grad ('exf','clus',.true.)
       call test_pyramid_grad ('lmda_exf','clus',.true.)
       call test_pyramid_grad ('ammonia','ammonia',.true.)
+      call test_pyramid_grad ('bond','clus',.true.)
+      call test_pyramid_grad ('bond_pme','clus',.false.)
+      call test_pyramid_grad ('bond_hippo','clus',.false.)
+      call test_pyramid_grad ('bond_lmda','clus',.true.)
+      call test_pyramid_grad ('ammonia_bond','ammonia',.true.)
       call test_pyramid_dedu ('vac')
       call test_pyramid_dedu ('pme')
       call test_pyramid_dedu ('hippo')
@@ -63,10 +74,17 @@ c
       call test_pyramid_dedu ('grp')
       call test_pyramid_dedu ('exf')
       call test_pyramid_dedu ('lmda_exf')
-      call test_pyramid_perm
-      call test_pyramid_ammonia
+      call test_pyramid_dedu ('bond')
+      call test_pyramid_dedu ('bond_hippo')
+      call test_pyramid_bond
+      call test_pyramid_perm ('vac')
+      call test_pyramid_perm ('bond')
+      call test_pyramid_ammonia ('ammonia')
+      call test_pyramid_ammonia ('ammonia_bond')
       call test_pyramid_mirror ('vac')
       call test_pyramid_mirror ('hippo')
+      call test_pyramid_mirror ('bond')
+      call test_pyramid_mirror ('bond_hippo')
       call test_pyramid_prm
       call test_pyramid_rot
       call test_pyramid_scan
@@ -77,6 +95,7 @@ c
       call test_pyramid_lmda ('cflux_lmda','Dual')
       call test_pyramid_lmda ('hippo_lmda_st','Single')
       call test_pyramid_lmda ('lmda_exf','Dual')
+      call test_pyramid_lmda ('bond_lmda','Dual')
       call test_pyramid_vir ('hippo_lmda')
       call test_pyramid_vir ('cflux_lmda')
       call test_pyramid_refuse ('bad_sym','Breaks the Symmetry')
@@ -85,6 +104,12 @@ c
       call test_pyramid_refuse ('bad_even','Requires PYRAMID')
       call test_pyramid_refuse ('bad_comp','EVEN Needs a Type')
       call test_pyramid_refuse ('bad_solv','with Solvation')
+      call test_pyramid_refuse ('bad_bond_cen','PYRAMID-BOND Type')
+      call test_pyramid_refuse ('bad_bond_site','PYRAMID-BOND Type')
+      call test_pyramid_refuse ('bad_bond_comp','Odd in the Bond')
+      call test_pyramid_refuse ('bad_plane_comp','Odd in the Plane')
+      call test_pyramid_refuse ('bad_bond_sym','Breaks the Symmetry')
+      call test_pyramid_refuse ('bad_bond_nopyr','BOND Requires')
       call test_pyramid_off
       return
       end
@@ -247,9 +272,10 @@ c
 c     "test_pyramid_perm" checks that swapping the atom numbers of the
 c     two equivalent N-H hydrogens of a methylamine, which swaps them
 c     in the pyramid triples, leaves the energy and gradient unchanged
+c     with the keyfile "key"
 c
 c
-      subroutine test_pyramid_perm
+      subroutine test_pyramid_perm (key)
       use atoms
       implicit none
       integer i,j,k
@@ -259,20 +285,22 @@ c
       real*8, allocatable :: g2(:,:)
       real*8, allocatable :: gm(:,:)
       logical skiptest
+      character*(*) key
       character*72 cname
       data map  / 1, 2, 3, 4, 5, 7, 6 /
 c
 c
       cname = 'test_pyramid_perm'
+      if (key .ne. 'vac')  cname = trim(cname)//'_'//trim(key)
       if (skiptest(cname,'pyramid amoeba',1))  return
       call pushdir ('file/pyramid')
-      call loadfix ('clus','vac.key')
+      call loadfix ('clus',trim(key)//'.key')
       allocate (g1(3,n))
       allocate (g2(3,n))
       allocate (gm(3,n))
       call gradient (e1,g1)
       call final
-      call loadfix ('clus_perm','vac.key')
+      call loadfix ('clus_perm',trim(key)//'.key')
       call gradient (e2,g2)
       do i = 1, n
          k = i
@@ -310,10 +338,11 @@ c     follows the atom types in both copies; every component the frame
 c     symmetry allows is nonzero, so a frame that depends on the slot
 c     order changes the energy; the energy and the mapped gradient
 c     must be unchanged, and u and the x-axis atom at each center are
-c     checked to confirm that each copy makes the intended change
+c     checked to confirm that each copy makes the intended change;
+c     "key" is the keyfile, which also names the test
 c
 c
-      subroutine test_pyramid_ammonia
+      subroutine test_pyramid_ammonia (key)
       use atoms
       use pyramid
       implicit none
@@ -333,6 +362,7 @@ c
       logical xmove(3,2)
       character*1 tag
       character*3 sym(3)
+      character*(*) key
       character*72 cname,pname
       data ic  / 1, 5, 9 /
       data sym  / 'AAA', 'ABB', 'ABC' /
@@ -343,10 +373,10 @@ c
      &              .true., .false., .false. /
 c
 c
-      cname = 'test_pyramid_ammonia'
+      cname = 'test_pyramid_'//trim(key)
       if (skiptest(cname,'pyramid amoeba',1))  return
       call pushdir ('file/pyramid')
-      call loadfix ('ammonia','ammonia.key')
+      call loadfix ('ammonia',trim(key)//'.key')
       call assert_int (n,12,trim(cname)//' atoms')
       call assert_int (npyr,12,trim(cname)//' sites')
       allocate (g1(3,n))
@@ -365,7 +395,7 @@ c
       do ip = 1, 2
          write (tag,'(i1)')  ip
          pname = trim(cname)//' perm'//tag
-         call loadfix ('ammonia_perm'//tag,'ammonia.key')
+         call loadfix ('ammonia_perm'//tag,trim(key)//'.key')
          call assert_int (n,12,trim(pname)//' atoms')
          call gradient (e2,g2)
          do i = 1, n
@@ -394,6 +424,132 @@ c
       deallocate (g2)
       deallocate (gm)
       call popdir
+      return
+      end
+c
+c
+c     #########################################################
+c     ##                                                     ##
+c     ##  subroutine test_pyramid_bond  --  bond frame axes  ##
+c     ##                                                     ##
+c     #########################################################
+c
+c
+c     "test_pyramid_bond" checks the bond frame at each bond site of
+c     the cluster: z points from the site to its center, y equals the
+c     plane frame y, and x is the triple plane normal less its part
+c     along z, normalized; the frame derivatives from pyrgeom must
+c     match central differences of the axes for every coordinate of
+c     the triple and center atoms
+c
+c
+      subroutine test_pyramid_bond
+      use atoms
+      use pyramid
+      implicit none
+      integer i,ii,j,k,l,m
+      integer s,q,nb
+      integer iat(4)
+      real*8 u,rn,eps,save,worst
+      real*8 dot
+      real*8 a(3,3),ab(3,3)
+      real*8 ap(3,3),am(3,3)
+      real*8 zb(3),xb(3)
+      real*8 b(3),c(3),nv(3)
+      real*8 dadr(3,3,3,4)
+      real*8 dtmp(3,3,3,4)
+      real*8 dudr(3,4)
+      logical skiptest
+      character*72 cname
+c
+c
+      cname = 'test_pyramid_bond'
+      if (skiptest(cname,'pyramid amoeba',1))  return
+      call pushdir ('file/pyramid')
+      call loadfix ('clus','bond.key')
+      nb = 0
+      worst = 0.0d0
+      eps = 1.0d-6
+      do ii = 1, npyr
+         i = ipyr(ii)
+         if (.not. pyrbnd(i))  goto 10
+         nb = nb + 1
+         call pyrgeom (i,ab,u,2,dadr,dudr)
+c
+c     axes against the bond, the plane frame y and the plane normal
+c
+         j = pyrcen(i)
+         rn = sqrt((x(j)-x(i))**2 + (y(j)-y(i))**2 + (z(j)-z(i))**2)
+         zb(1) = (x(j)-x(i)) / rn
+         zb(2) = (y(j)-y(i)) / rn
+         zb(3) = (z(j)-z(i)) / rn
+         call assert_array1 (ab(1,3),zb,3,1.0d-12,trim(cname)//
+     &                       ' z-axis')
+         pyrbnd(i) = .false.
+         call pyrgeom (i,a,u,0,dtmp,dudr)
+         pyrbnd(i) = .true.
+         call assert_array1 (ab(1,2),a(1,2),3,1.0d-12,trim(cname)//
+     &                       ' y-axis')
+         k = pyrtri(1,i)
+         l = pyrtri(2,i)
+         m = pyrtri(3,i)
+         b(1) = x(l) - x(k)
+         b(2) = y(l) - y(k)
+         b(3) = z(l) - z(k)
+         c(1) = x(m) - x(k)
+         c(2) = y(m) - y(k)
+         c(3) = z(m) - z(k)
+         nv(1) = b(2)*c(3) - b(3)*c(2)
+         nv(2) = b(3)*c(1) - b(1)*c(3)
+         nv(3) = b(1)*c(2) - b(2)*c(1)
+         dot = nv(1)*zb(1) + nv(2)*zb(2) + nv(3)*zb(3)
+         do l = 1, 3
+            xb(l) = nv(l) - dot*zb(l)
+         end do
+         rn = sqrt(xb(1)**2 + xb(2)**2 + xb(3)**2)
+         do l = 1, 3
+            xb(l) = xb(l) / rn
+         end do
+         call assert_array1 (ab(1,1),xb,3,1.0d-12,trim(cname)//
+     &                       ' x-axis')
+c
+c     frame derivatives against central differences
+c
+         do s = 1, 3
+            iat(s) = pyrtri(s,i)
+         end do
+         iat(4) = pyrcen(i)
+         do s = 1, 4
+            k = iat(s)
+            do q = 1, 3
+               if (q .eq. 1)  save = x(k)
+               if (q .eq. 2)  save = y(k)
+               if (q .eq. 3)  save = z(k)
+               if (q .eq. 1)  x(k) = save + eps
+               if (q .eq. 2)  y(k) = save + eps
+               if (q .eq. 3)  z(k) = save + eps
+               call pyrgeom (i,ap,u,0,dtmp,dudr)
+               if (q .eq. 1)  x(k) = save - eps
+               if (q .eq. 2)  y(k) = save - eps
+               if (q .eq. 3)  z(k) = save - eps
+               call pyrgeom (i,am,u,0,dtmp,dudr)
+               if (q .eq. 1)  x(k) = save
+               if (q .eq. 2)  y(k) = save
+               if (q .eq. 3)  z(k) = save
+               do m = 1, 3
+                  do l = 1, 3
+                     worst = max(worst,abs((ap(l,m)-am(l,m))
+     &                          /(2.0d0*eps)-dadr(l,m,q,s)))
+                  end do
+               end do
+            end do
+         end do
+   10    continue
+      end do
+      call assert_int (nb,8,trim(cname)//' sites')
+      call assert_real (worst,0.0d0,1.0d-7,trim(cname)//' dadr')
+      call popdir
+      call final
       return
       end
 c

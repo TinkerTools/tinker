@@ -892,6 +892,7 @@ c
       if (allocated(pyrdedu))  deallocate (pyrdedu)
       if (allocated(pyrdsv))  deallocate (pyrdsv)
       if (allocated(pyraxo))  deallocate (pyraxo)
+      if (allocated(pyrbnd))  deallocate (pyrbnd)
       use_pyramid = .false.
       npyr = 0
 c

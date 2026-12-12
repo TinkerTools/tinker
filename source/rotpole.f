@@ -185,7 +185,7 @@ c
       a(2,3) = 0.0d0
       a(3,3) = 1.0d0
 c
-c     get the plane frame at a pyramid site
+c     get the site frame at a pyramid site
 c
       if (axetyp .eq. 'Pyramid') then
          call pyrgeom (i,a,u,0,dadr,dudr)
