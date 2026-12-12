@@ -26,6 +26,7 @@ c     nept    number of pi-system torsion energy terms computed
 c     nebt    number of stretch-torsion energy terms computed
 c     neat    number of angle-torsion energy terms computed
 c     nett    number of torsion-torsion energy terms computed
+c     netb    number of torsional bias energy terms computed
 c     nev     number of van der Waals energy terms computed
 c     ner     number of Pauli repulsion energy terms computed
 c     nedsp   number of dispersion energy terms computed
@@ -49,6 +50,7 @@ c
       integer neaa,neopb,neopd
       integer neid,neit,net,nept
       integer nebt,neat,nett,nev
+      integer netb
       integer ner,nedsp,nec,necd
       integer ned,nem,nep,nect
       integer new,nerxf,nes,nelf

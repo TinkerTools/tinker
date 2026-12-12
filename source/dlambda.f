@@ -3447,14 +3447,15 @@ c     ##                                                      ##
 c     ##########################################################
 c
 c
-c     "lmdawindyn" advances the adaptive lambda bias and the lambda
-c     particle by one dynamics step, takes the sample that a
-c     sequential lambda method collects at each step, and attempts
-c     the Monte Carlo move of an adaptively biased lambda; it is
-c     called by the integrators once the step is complete and before
-c     the trajectory is saved, so anything finished on a step is
-c     written out on that step; "epot" is the potential energy of
-c     the step, which an accepted lambda move replaces
+c     "lmdawindyn" takes any sample of the torsional bias energy,
+c     advances the adaptive lambda bias and the lambda particle by
+c     one dynamics step, takes the sample that a sequential lambda
+c     method collects at each step, and attempts the Monte Carlo move
+c     of an adaptively biased lambda; it is called by the integrators
+c     once the step is complete and before the trajectory is saved,
+c     so anything finished on a step is written out on that step;
+c     "epot" is the potential energy of the step, which an accepted
+c     lambda move replaces
 c
 c
       subroutine lmdawindyn (istep,epot)
@@ -3463,6 +3464,12 @@ c
       integer istep
       real*8 epot
 c
+c
+c     sample the torsional bias energy for its later removal, before
+c     a deposit or a move of lambda, so an ost sample keeps the bias
+c     that drove this step
+c
+      call tbiasdyn (istep)
 c
 c     advance the adaptive lambda bias and the lambda particle, now
 c     that the step and any Monte Carlo box change are complete

@@ -134,6 +134,7 @@ c
       use strtor
       use syntrn
       use tarray
+      use tbias
       use tettor
       use thrmint
       use tors
@@ -199,6 +200,7 @@ c
       if (allocated(aebt))  deallocate (aebt)
       if (allocated(aeat))  deallocate (aeat)
       if (allocated(aett))  deallocate (aett)
+      if (allocated(aetb))  deallocate (aetb)
       if (allocated(aev))  deallocate (aev)
       if (allocated(aer))  deallocate (aer)
       if (allocated(aedsp))  deallocate (aedsp)
@@ -307,6 +309,7 @@ c
       if (allocated(debt))  deallocate (debt)
       if (allocated(deat))  deallocate (deat)
       if (allocated(dett))  deallocate (dett)
+      if (allocated(detb))  deallocate (detb)
       if (allocated(dev))  deallocate (dev)
       if (allocated(der))  deallocate (der)
       if (allocated(dedsp))  deallocate (dedsp)
@@ -381,6 +384,7 @@ c
       if (allocated(tebt))  deallocate (tebt)
       if (allocated(teat))  deallocate (teat)
       if (allocated(tett))  deallocate (tett)
+      if (allocated(tetb))  deallocate (tetb)
       if (allocated(tev))  deallocate (tev)
       if (allocated(ter))  deallocate (ter)
       if (allocated(tedsp))  deallocate (tedsp)
@@ -1282,6 +1286,21 @@ c     deallocation of global arrays from module tarray
 c
       if (allocated(tindex))  deallocate (tindex)
       if (allocated(tdipdip))  deallocate (tdipdip)
+c
+c     deallocation of global arrays from module tbias
+c
+      if (allocated(itbias))  deallocate (itbias)
+      if (allocated(tbias1))  deallocate (tbias1)
+      if (allocated(tbias2))  deallocate (tbias2)
+      if (allocated(tbias3))  deallocate (tbias3)
+      if (allocated(tbias4))  deallocate (tbias4)
+      if (allocated(tbias5))  deallocate (tbias5)
+      if (allocated(tbias6))  deallocate (tbias6)
+      if (allocated(tbterm))  deallocate (tbterm)
+      if (allocated(tbstep))  deallocate (tbstep)
+      if (allocated(tblmda))  deallocate (tblmda)
+      if (allocated(tbener))  deallocate (tbener)
+      if (allocated(tbvost))  deallocate (tbvost)
 c
 c     deallocation of global arrays from module tettor
 c

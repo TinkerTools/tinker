@@ -20,6 +20,7 @@ extern double TINKER_MOD(energi, ept);
 extern double TINKER_MOD(energi, ebt);
 extern double TINKER_MOD(energi, eat);
 extern double TINKER_MOD(energi, ett);
+extern double TINKER_MOD(energi, etb);
 extern double TINKER_MOD(energi, ev);
 extern double TINKER_MOD(energi, er);
 extern double TINKER_MOD(energi, edsp);

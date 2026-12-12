@@ -138,6 +138,7 @@ c
       call test_rephippo
       call test_strbnd
       call test_strtor
+      call test_tbias
       call test_thermint
       call test_threefold
       call test_pyramid

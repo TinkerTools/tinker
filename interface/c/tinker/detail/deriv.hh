@@ -20,6 +20,7 @@ extern double* TINKER_MOD(deriv, dept);
 extern double* TINKER_MOD(deriv, debt);
 extern double* TINKER_MOD(deriv, deat);
 extern double* TINKER_MOD(deriv, dett);
+extern double* TINKER_MOD(deriv, detb);
 extern double* TINKER_MOD(deriv, dev);
 extern double* TINKER_MOD(deriv, der);
 extern double* TINKER_MOD(deriv, dedsp);

@@ -20,6 +20,7 @@ extern int TINKER_MOD(action, nebt);
 extern int TINKER_MOD(action, neat);
 extern int TINKER_MOD(action, nett);
 extern int TINKER_MOD(action, nev);
+extern int TINKER_MOD(action, netb);
 extern int TINKER_MOD(action, ner);
 extern int TINKER_MOD(action, nedsp);
 extern int TINKER_MOD(action, nec);

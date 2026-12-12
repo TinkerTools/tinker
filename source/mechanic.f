@@ -96,6 +96,7 @@ c
       call kstrtor
       call kangtor
       call ktortor
+      call ktbias
 c
 c     assign electrostatic interaction potential parameters
 c

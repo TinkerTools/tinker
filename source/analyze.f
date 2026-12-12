@@ -648,6 +648,10 @@ c
          fstr = '('' Torsion-Torsion'',12x,'//form1//')'
          write (iout,fstr)  ett,nett
       end if
+      if (use_tbias .and. (netb.ne.0.or.etb.ne.0.0d0)) then
+         fstr = '('' Torsion Bias'',15x,'//form1//')'
+         write (iout,fstr)  etb,netb
+      end if
       if (use_vdw .and. (nev.ne.0.or.ev.ne.0.0d0)) then
          if (abs(ev) .lt. 1.0d10) then
             fstr = '('' Van der Waals'',14x,'//form1//')'
@@ -814,9 +818,11 @@ c
       use atoms
       use inform
       use iounit
+      use potent
       implicit none
       integer i
       logical active(*)
+      character*20 tstr
       character*240 fstr
 c
 c
@@ -833,6 +839,8 @@ c
      &           /,15x,'EDSP',12x,'EC',14x,'ECD',13x,'ED',
      &           /,15x,'EM',14x,'EP',14x,'ECT',13x,'ERXF',
      &           /,15x,'ES',14x,'ELF',13x,'EG',14x,'EX')
+         if (use_tbias)  write (iout,15)
+   15    format (15x,'ETB')
       else if (digits .ge. 6) then
          write (iout,20)
    20    format (/,'  Atom',8x,'EB',12x,'EA',12x,'EBA',11x,'EUB',
@@ -842,6 +850,8 @@ c
      &           /,14x,'ER',12x,'EDSP',10x,'EC',12x,'ECD',11x,'ED',
      &           /,14x,'EM',12x,'EP',12x,'ECT',11x,'ERXF',10x,'ES',
      &           /,14x,'ELF',11x,'EG',12x,'EX')
+         if (use_tbias)  write (iout,25)
+   25    format (14x,'ETB')
       else
          write (iout,30)
    30    format (/,'  Atom',8x,'EB',10x,'EA',10x,'EBA',9x,'EUB',
@@ -853,17 +863,22 @@ c
      &           /,14x,'ECD',9x,'ED',10x,'EM',10x,'EP',10x,'ECT',
      &              9x,'ERXF',
      &           /,14x,'ES',10x,'ELF',9x,'EG',10x,'EX')
+         if (use_tbias)  write (iout,35)
+   35    format (14x,'ETB')
       end if
       if (digits .ge. 8) then
          fstr = '(/,i6,4f16.8,/,6x,4f16.8,/,6x,4f16.8,'//
      &             '/,6x,4f16.8,/,6x,4f16.8,/,6x,4f16.8,'//
      &             '/,6x,4f16.8)'
+         tstr = '(6x,f16.8)'
       else if (digits .ge. 6) then
          fstr = '(/,i6,5f14.6,/,6x,5f14.6,/,6x,5f14.6,'//
      &             '/,6x,5f14.6,/,6x,5f14.6,/,6x,3f14.6)'
+         tstr = '(6x,f14.6)'
       else
          fstr = '(/,i6,6f12.4,/,6x,6f12.4,/,6x,6f12.4,'//
      &             '/,6x,6f12.4,/,6x,4f12.4)'
+         tstr = '(6x,f12.4)'
       end if
       do i = 1, n
          if (active(i)) then
@@ -873,6 +888,7 @@ c
      &                         aer(i),aedsp(i),aec(i),aecd(i),aed(i),
      &                         aem(i),aep(i),aect(i),aerxf(i),aes(i),
      &                         aelf(i),aeg(i),aex(i)
+            if (use_tbias)  write (iout,tstr)  aetb(i)
          end if
       end do
       return
@@ -1220,6 +1236,7 @@ c
       use solute
       use strbnd
       use strtor
+      use tbias
       use tors
       use tortor
       use units
@@ -1306,6 +1323,10 @@ c
       if (use_tortor .and. ntortor.ne.0) then
          write (iout,160)  ntortor
   160    format (' Torsion-Torsions',17x,i15)
+      end if
+      if (use_tbias .and. ntbias.ne.0) then
+         write (iout,165)  ntbias
+  165    format (' Biased Torsions',18x,i15)
       end if
       if (use_vdw .and. nvdw.ne.0) then
          write (iout,170)  nvdw
@@ -1672,6 +1693,73 @@ c
                   write (iout,560)  i,ia,ib,ic,id,(ampli(k),
      &                              nint(phase(k)),fold(k),k=1,j)
   560             format (i6,3x,4i6,4x,6(f8.3,i4,'/',i1))
+               end if
+            end if
+         end do
+      end if
+c
+c     parameters used for torsional bias interactions
+c
+      if (use_tbias) then
+         header = .true.
+         do i = 1, ntbias
+            ia = itbias(1,i)
+            ib = itbias(2,i)
+            ic = itbias(3,i)
+            id = itbias(4,i)
+            if (active(ia) .or. active(ib) .or.
+     &             active(ic) .or. active(id)) then
+               if (header) then
+                  header = .false.
+                  write (iout,562)
+  562             format (/,' Torsion Bias Parameters :',
+     &                    //,17x,'Atom Numbers',11x,
+     &                       'Amplitude, Phase and Periodicity',/)
+               end if
+               j = 0
+               if (tbias1(1,i) .ne. 0.0d0) then
+                  j = j + 1
+                  fold(j) = 1
+                  ampli(j) = tbias1(1,i)
+                  phase(j) = tbias1(2,i)
+               end if
+               if (tbias2(1,i) .ne. 0.0d0) then
+                  j = j + 1
+                  fold(j) = 2
+                  ampli(j) = tbias2(1,i)
+                  phase(j) = tbias2(2,i)
+               end if
+               if (tbias3(1,i) .ne. 0.0d0) then
+                  j = j + 1
+                  fold(j) = 3
+                  ampli(j) = tbias3(1,i)
+                  phase(j) = tbias3(2,i)
+               end if
+               if (tbias4(1,i) .ne. 0.0d0) then
+                  j = j + 1
+                  fold(j) = 4
+                  ampli(j) = tbias4(1,i)
+                  phase(j) = tbias4(2,i)
+               end if
+               if (tbias5(1,i) .ne. 0.0d0) then
+                  j = j + 1
+                  fold(j) = 5
+                  ampli(j) = tbias5(1,i)
+                  phase(j) = tbias5(2,i)
+               end if
+               if (tbias6(1,i) .ne. 0.0d0) then
+                  j = j + 1
+                  fold(j) = 6
+                  ampli(j) = tbias6(1,i)
+                  phase(j) = tbias6(2,i)
+               end if
+               if (j .eq. 0) then
+                  write (iout,564)  i,ia,ib,ic,id
+  564             format (i6,3x,4i6)
+               else
+                  write (iout,566)  i,ia,ib,ic,id,(ampli(k),
+     &                              nint(phase(k)),fold(k),k=1,j)
+  566             format (i6,3x,4i6,4x,6(f8.3,i4,'/',i1))
                end if
             end if
          end do

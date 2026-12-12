@@ -1,0 +1,35 @@
+#pragma once
+
+#include "macro.hh"
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+extern int TINKER_MOD(tbias, ntbias);
+extern int TINKER_MOD(tbias, ntbterm);
+extern int TINKER_MOD(tbias, tbiasint);
+extern int TINKER_MOD(tbias, ntbsamp);
+extern int TINKER_MOD(tbias, ntbbuf);
+extern int TINKER_MOD(tbias, tbstep0);
+extern int* TINKER_MOD(tbias, itbias);
+extern int* TINKER_MOD(tbias, tbstep);
+extern double TINKER_MOD(tbias, tbdt);
+extern double TINKER_MOD(tbias, tbkt);
+extern double TINKER_MOD(tbias, tbtime0);
+extern double TINKER_MOD(tbias, tbmax);
+extern double TINKER_MOD(tbias, tbsum);
+extern double* TINKER_MOD(tbias, tbias1);
+extern double* TINKER_MOD(tbias, tbias2);
+extern double* TINKER_MOD(tbias, tbias3);
+extern double* TINKER_MOD(tbias, tbias4);
+extern double* TINKER_MOD(tbias, tbias5);
+extern double* TINKER_MOD(tbias, tbias6);
+extern double* TINKER_MOD(tbias, tblmda);
+extern double* TINKER_MOD(tbias, tbener);
+extern double* TINKER_MOD(tbias, tbvost);
+extern int TINKER_MOD(tbias, tbiasrun);
+extern char TINKER_MOD(tbias, tbiasfile)[240];
+extern char (*TINKER_MOD(tbias, tbterm))[240];
+#ifdef __cplusplus
+}
+#endif

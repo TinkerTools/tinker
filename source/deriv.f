@@ -27,6 +27,7 @@ c     dept    pi-system torsion Cartesian coordinate derivatives
 c     debt    stretch-torsion Cartesian coordinate derivatives
 c     deat    angle-torsion Cartesian coordinate derivatives
 c     dett    torsion-torsion Cartesian coordinate derivatives
+c     detb    torsional bias Cartesian coordinate derivatives
 c     dev     van der Waals Cartesian coordinate derivatives
 c     der     Pauli repulsion Cartesian coordinate derivatives
 c     dedsp   damped dispersion Cartesian coordinate derivatives
@@ -60,6 +61,7 @@ c
       real*8, allocatable :: debt(:,:)
       real*8, allocatable :: deat(:,:)
       real*8, allocatable :: dett(:,:)
+      real*8, allocatable :: detb(:,:)
       real*8, allocatable :: dev(:,:)
       real*8, allocatable :: der(:,:)
       real*8, allocatable :: dedsp(:,:)

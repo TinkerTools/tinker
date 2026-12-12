@@ -159,6 +159,7 @@
 #include "detail/strtor.hh"
 #include "detail/syntrn.hh"
 #include "detail/tarray.hh"
+#include "detail/tbias.hh"
 #include "detail/tettor.hh"
 #include "detail/thrmint.hh"
 #include "detail/titles.hh"

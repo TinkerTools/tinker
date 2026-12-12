@@ -48,6 +48,7 @@ c
       ebt = 0.0d0
       eat = 0.0d0
       ett = 0.0d0
+      etb = 0.0d0
       ev = 0.0d0
       er = 0.0d0
       edsp = 0.0d0
@@ -100,6 +101,7 @@ c
       if (use_strtor)  call estrtor
       if (use_angtor)  call eangtor
       if (use_tortor)  call etortor
+      if (use_tbias)  call etbias
 c
 c     call the electrostatic energy component routines
 c
@@ -133,7 +135,7 @@ c
 c     sum up to give the total potential energy
 c
       esum = eb + ea + eba + eub + eaa + eopb + eopd + eid + eit
-     &          + et + ept + ebt + eat + ett + ev + er + edsp
+     &          + et + ept + ebt + eat + ett + etb + ev + er + edsp
      &          + ec + ecd + ed + em + ep + ect + erxf + es + elf
      &          + eg + ex
       energy = esum

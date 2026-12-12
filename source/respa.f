@@ -886,7 +886,7 @@ c
       logical save_pitors,save_strtor
       logical save_angtor,save_tortor
       logical save_geom,save_metal
-      logical save_extra
+      logical save_extra,save_tbias
 c
 c
 c     save the original state of fast-evolving potentials
@@ -908,6 +908,7 @@ c
       save_geom = use_geom
       save_metal = use_metal
       save_extra = use_extra
+      save_tbias = use_tbias
 c
 c     turn off fast-evolving valence potential energy terms
 c
@@ -928,6 +929,7 @@ c
       use_geom = .false.
       use_metal = .false.
       use_extra = .false.
+      use_tbias = .false.
 c
 c     get energy and gradient for slow-evolving potential terms
 c
@@ -952,5 +954,6 @@ c
       use_geom = save_geom
       use_metal = save_metal
       use_extra = save_extra
+      use_tbias = save_tbias
       return
       end

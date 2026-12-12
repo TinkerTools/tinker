@@ -1,0 +1,12 @@
+ Torsion Bias Sampling Parameters :
+
+ Simulation Temperature (Kelvin)      300.000
+ Steps per Bias Sample                    100
+ Time Step (fs)                        1.0000
+ Lambda Sampling Method                  NONE
+ Equilibration Ratio Value              0.500
+
+ Torsion Bias Energy Samples :
+
+        Step     Time (ps)      Lambda       Bias Energy          OST Bias
+

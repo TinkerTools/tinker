@@ -270,6 +270,10 @@ c
          call prtfephead
       end if
 c
+c     start the file holding samples of the torsional bias energy
+c
+      call prttbiashead (dt)
+c
 c     only allow Montecarlo or anisotropic barostat
 c     for NPT + extfield simulation
 c
@@ -382,6 +386,11 @@ c
       if (use_abfdyn)  call saveabf
       if (use_ti)  call saveti
       if (use_fep)  call savefep
+c
+c     save the torsional bias samples and print their correction
+c
+      call savetbias
+      call tbiascorr
 c
 c     save the restart file at the end if it was not saved during
 c     the simulation, or if the last step was not a save step but

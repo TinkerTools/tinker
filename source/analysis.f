@@ -54,6 +54,7 @@ c
       ebt = 0.0d0
       eat = 0.0d0
       ett = 0.0d0
+      etb = 0.0d0
       ev = 0.0d0
       er = 0.0d0
       edsp = 0.0d0
@@ -88,6 +89,7 @@ c
             deallocate (aebt)
             deallocate (aeat)
             deallocate (aett)
+            deallocate (aetb)
             deallocate (aev)
             deallocate (aer)
             deallocate (aedsp)
@@ -120,6 +122,7 @@ c
          allocate (aebt(n))
          allocate (aeat(n))
          allocate (aett(n))
+         allocate (aetb(n))
          allocate (aev(n))
          allocate (aer(n))
          allocate (aedsp(n))
@@ -154,6 +157,7 @@ c
          aebt(i) = 0.0d0
          aeat(i) = 0.0d0
          aett(i) = 0.0d0
+         aetb(i) = 0.0d0
          aev(i) = 0.0d0
          aer(i) = 0.0d0
          aedsp(i) = 0.0d0
@@ -211,6 +215,7 @@ c
       if (use_strtor)  call estrtor3
       if (use_angtor)  call eangtor3
       if (use_tortor)  call etortor3
+      if (use_tbias)  call etbias3
 c
 c     call the electrostatic energy component routines
 c
@@ -244,7 +249,7 @@ c
 c     sum up to give the total potential energy
 c
       esum = eb + ea + eba + eub + eaa + eopb + eopd + eid + eit
-     &          + et + ept + ebt + eat + ett + ev + er + edsp
+     &          + et + ept + ebt + eat + ett + etb + ev + er + edsp
      &          + ec + ecd + ed + em + ep + ect + erxf + es + elf
      &          + eg + ex
       energy = esum
@@ -257,7 +262,7 @@ c
      &                 + aet(i) + aept(i) + aebt(i) + aeat(i) + aett(i)
      &                 + aev(i) + aer(i) + aedsp(i) + aec(i) + aecd(i)
      &                 + aed(i) + aem(i) + aep(i) + aect(i) + aerxf(i)
-     &                 + aes(i) + aelf(i) + aeg(i) + aex(i)
+     &                 + aes(i) + aelf(i) + aeg(i) + aex(i) + aetb(i)
       end do
 c
 c     check for an illegal value for the total energy

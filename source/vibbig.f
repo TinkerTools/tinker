@@ -2004,6 +2004,15 @@ c
       data first  / .true. /
 c
 c
+c     the torsional bias has no Hessian terms
+c
+      if (use_tbias) then
+         write (iout,5)
+    5    format (/,' HESSBLK  --  Torsion Bias Is Not Available',
+     &              ' for the Hessian')
+         call fatal
+      end if
+c
 c     maintain any periodic boundary conditions
 c
       if (use_bounds .and. .not.use_rigid)  call bounds

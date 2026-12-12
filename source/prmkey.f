@@ -125,6 +125,11 @@ c
          if (value .eq. 'ONLY')  call potoff
          use_tortor = .true.
          if (value .eq. 'NONE')  use_tortor = .false.
+      else if (keyword(1:10) .eq. 'TBIASTERM ') then
+         call getword (record,value,next)
+         if (value .eq. 'ONLY')  call potoff
+         use_tbias = .true.
+         if (value .eq. 'NONE')  use_tbias = .false.
       else if (keyword(1:8) .eq. 'VDWTERM ') then
          call getword (record,value,next)
          if (value .eq. 'ONLY')  call potoff
@@ -562,6 +567,7 @@ c
       use_strtor = .false.
       use_angtor = .false.
       use_tortor = .false.
+      use_tbias = .false.
       use_vdw = .false.
       use_repel = .false.
       use_disp = .false.
@@ -613,6 +619,7 @@ c
       use_strtor = .false.
       use_angtor = .false.
       use_tortor = .false.
+      use_tbias = .false.
       use_geom = .false.
       return
       end

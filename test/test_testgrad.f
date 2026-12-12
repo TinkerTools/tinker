@@ -62,6 +62,10 @@ c
 c     case 22 with a vdw long range correction must reproduce case 22,
 c     since the Ewald dispersion tail replaces the correction
 c
+c     case 27 adds a torsional bias with three Fourier terms to the
+c     guest torsions of case 7, which prints the bias energy as an
+c     extra component
+c
 c
       subroutine test_testgrad
       implicit none
@@ -94,6 +98,7 @@ c
       call test_testgrad_case ('24_water_dhal_damp','water2')
       call test_testgrad_case ('25_water_dhal_override','water2')
       call test_testgrad_case ('26_water_dhal_beyond_vcut','water2')
+      call test_testgrad_case ('27_g3_tbias','g3')
       call test_testgrad_ref ('22_water_dhal_nlist_vcorr','water2',
      &                        '22_water_dhal_nlist')
       return

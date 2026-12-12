@@ -405,6 +405,7 @@ c
       if (use_abf)  call saveabf
       if (use_ti)  call saveti
       if (use_fep)  call savefep
+      call savetbias
       if (dynsave)  call prtdyn
 c
 c     save the velocity vector components at the current step
@@ -750,6 +751,7 @@ c
          write (iout,650)
   650    format (/,' MDSAVE  --  Dynamics Calculation Ending',
      &              ' due to User Request')
+         call tbiascorr
          call fatal
       end if
 c

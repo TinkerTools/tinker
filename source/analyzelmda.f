@@ -19,7 +19,10 @@ c     force history, it writes the saved history and the final free
 c     energy, along with the g kernel for orthogonal space tempering,
 c     to separate files; for sequential free energy perturbation or
 c     thermodynamic integration over lambda windows, it writes the
-c     free energy of each window and the totals to a file
+c     free energy of each window and the totals to a file; for the
+c     torsional bias energies sampled by dynamics, or found from an
+c     archive, it writes the free energy correction that removes the
+c     bias at each fixed lambda value to a file
 c
 c
       program analyzelmda
@@ -46,7 +49,7 @@ c
       call nextarg (string,exist)
       if (exist) then
          read (string,*,err=10,end=10)  mode
-         if (mode.ge.1 .and. mode.le.5)  query = .false.
+         if (mode.ge.1 .and. mode.le.6)  query = .false.
       end if
    10 continue
       if (query) then
@@ -61,8 +64,9 @@ c
      &           /,4x,'(4) Analyze Sequential Free Energy',
      &              ' Perturbation (FEP)',
      &           /,4x,'(5) Analyze Sequential Thermodynamic',
-     &              ' Integration (TI)')
-         do while (mode.lt.1 .or. mode.gt.5)
+     &              ' Integration (TI)',
+     &           /,4x,'(6) Analyze Torsion Bias Correction')
+         do while (mode.lt.1 .or. mode.gt.6)
             mode = 0
             write (iout,30)
    30       format (/,' Enter the Number of the Desired Choice :  ',$)
@@ -97,10 +101,14 @@ c
          ext = 'fep'
          method = 'FEP'
          prompt = 'FEP Trial Lambda Energy'
-      else
+      else if (mode .eq. 5) then
          ext = 'ti'
          method = 'TI'
          prompt = 'TI Block Average'
+      else
+         ext = 'bias'
+         method = 'Torsion Bias'
+         prompt = 'Bias Energy or Archive'
       end if
 c
 c     get the name of the input file, then set the base filename
@@ -128,8 +136,10 @@ c
          call biascalc (histfile,histtitle,method)
       else if (mode .eq. 4) then
          call fepcalc (histfile)
-      else
+      else if (mode .eq. 5) then
          call ticalc (histfile)
+      else
+         call tbiascalc (histfile)
       end if
 c
 c     perform any final tasks before program exit
@@ -2267,6 +2277,571 @@ c
       deallocate (wmean)
       deallocate (wse)
       deallocate (wgt)
+      return
+      end
+c
+c
+c     ###########################################################
+c     ##                                                       ##
+c     ##  subroutine tbiascalc  --  torsional bias correction  ##
+c     ##                                                       ##
+c     ###########################################################
+c
+c
+c     "tbiascalc" reads the torsional bias energies sampled by
+c     dynamics, or found from an archive by "tbiasarc", and writes to
+c     a file the free energy correction that removes the bias,
+c     c = -kT ln <exp(bias/kT)>, with its effective sample size and
+c     a block bootstrap error, for each lambda window of the file,
+c     or for each lambda bin when lambda moves during the run
+c
+c     note the samples of an orthogonal space tempering run are
+c     weighted by exp(vost/kT) with vost the g kernel bias, which
+c     removes the part of the lambda bias that depends on the
+c     coordinates; a metadynamics or adaptive biasing force bias
+c     depends on lambda alone, and like the free energy term of
+c     orthogonal space tempering it cancels within a narrow bin
+c
+c     note the effective sample size is the Kish value of the sample
+c     weights exp((bias+vost)/kT), which ignores time correlation;
+c     the error comes from bootstrap trials that resample contiguous
+c     blocks of the samples of a window, so it does account for
+c     correlation shorter than a block
+c
+c
+      subroutine tbiascalc (histfile)
+      use iounit
+      use units
+      implicit none
+      integer i,j,k,m,n
+      integer ibias,ifree
+      integer nrow,nwin,nall
+      integer nblk,nbst,ibst
+      integer maxblk,lo,hi
+      integer nq,nr,nbin,ib
+      integer intv,nrec,nbad
+      integer barnbst
+      integer freeunit
+      integer trimtext
+      integer, allocatable :: kstep(:)
+      integer, allocatable :: rwin(:)
+      integer, allocatable :: wcnt(:)
+      integer, allocatable :: woff(:)
+      integer, allocatable :: wrow(:)
+      integer, allocatable :: wblk(:)
+      real*8 temp,kt,skip
+      real*8 dt,ratio,tol,lmda
+      real*8 amax,as,as2,wmax,ws
+      real*8 cb,bsum,bsum2
+      real*8 dc,dcse
+      real*8 barsd,random
+      real*8, allocatable :: rtime(:)
+      real*8, allocatable :: rlmda(:)
+      real*8, allocatable :: rener(:)
+      real*8, allocatable :: rvost(:)
+      real*8, allocatable :: vals(:)
+      real*8, allocatable :: vwgt(:)
+      real*8, allocatable :: wlmda(:)
+      real*8, allocatable :: wc(:)
+      real*8, allocatable :: wess(:)
+      real*8, allocatable :: wse(:)
+      real*8, allocatable :: kamax(:)
+      real*8, allocatable :: kasum(:)
+      real*8, allocatable :: kwmax(:)
+      real*8, allocatable :: kwsum(:)
+      logical exist,found,lastbad
+      logical isbias,binned,endbin
+      character*4 smode
+      character*6 wname
+      character*240 record
+      character*240 string
+      character*240 badrec
+      character*240 biasfile
+      character*240 freefile
+      character*(*) histfile
+      external random
+c
+c
+c     find whether the file holds bias energies or is an archive
+c     whose bias energies must first be found
+c
+      isbias = .false.
+      ibias = freeunit ()
+      open (unit=ibias,file=histfile,status='old')
+      rewind (unit=ibias)
+      do i = 1, 40
+         read (ibias,10,err=20,end=20)  record
+   10    format (a240)
+         if (index(record,'Torsion Bias Sampling Parameters') .ne. 0)
+     &      isbias = .true.
+      end do
+   20 continue
+      close (unit=ibias)
+      biasfile = histfile
+      if (.not. isbias)  call tbiasarc (histfile,biasfile)
+c
+c     get the length of the initial simulation time to skip
+c
+      skip = 0.0d0
+      call nextarg (string,exist)
+      if (exist)  read (string,*,err=30,end=30)  skip
+   30 continue
+      skip = max(0.0d0,skip)
+c
+c     read the header settings and count the records that follow
+c
+      call tbiashdr (biasfile,temp,intv,dt,smode,ratio,nrec,found)
+      if (.not.found .or. nrec.eq.0) then
+         write (iout,40)
+   40    format (/,' TBIASCALC  --  No Bias Energy Samples Found',
+     &              ' in the Bias File')
+         call fatal
+      end if
+c
+c     the correction needs a temperature
+c
+      if (temp .le. 0.0d0) then
+         write (iout,80)
+   80    format (/,' TBIASCALC  --  No Bias Correction without a',
+     &              ' Simulation Temperature')
+         call fatal
+      end if
+      kt = gasconst * temp
+c
+c     a lambda that moves during the run is split into bins
+c
+      binned = (smode.eq.'OST ' .or. smode.eq.'META'
+     &             .or. smode.eq.'ABF ')
+      nbin = 20
+      if (binned) then
+         call nextarg (string,exist)
+         if (exist)  read (string,*,err=90,end=90)  nbin
+   90    continue
+         nbin = max(1,nbin)
+      end if
+c
+c     perform dynamic allocation of some local arrays
+c
+      allocate (kstep(nrec))
+      allocate (rtime(nrec))
+      allocate (rlmda(nrec))
+      allocate (rener(nrec))
+      allocate (rvost(nrec))
+      allocate (rwin(nrec))
+      allocate (wrow(nrec))
+      allocate (wlmda(nrec))
+      allocate (vals(nrec))
+      allocate (vwgt(nrec))
+c
+c     read the whole samples, where only a final record cut short
+c     by a stopped run may be left out
+c
+      call tbiasrows (biasfile,nall,kstep,rtime,rlmda,rener,rvost,
+     &                   nbad,lastbad,badrec)
+      if (nbad.gt.1 .or. (nbad.eq.1 .and. .not.lastbad)) then
+         write (iout,100)  badrec(1:trimtext(badrec))
+  100    format (/,' TBIASCALC  --  Unreadable Record in the Bias',
+     &              ' File :',
+     &           //,' ',a)
+         call fatal
+      end if
+      if (nall .eq. 0) then
+         write (iout,40)
+         call fatal
+      end if
+c
+c     keep the samples after the skipped time
+c
+      nrow = 0
+      do i = 1, nall
+         if (rtime(i) .gt. skip) then
+            nrow = nrow + 1
+            rlmda(nrow) = rlmda(i)
+            rener(nrow) = rener(i)
+            rvost(nrow) = rvost(i)
+         end if
+      end do
+      if (nrow .eq. 0) then
+         write (iout,110)
+  110    format (/,' TBIASCALC  --  No Bias Energy Samples after',
+     &              ' the Skipped Time')
+         call fatal
+      end if
+c
+c     replace a moving lambda by the center of its bin
+c
+      if (binned) then
+         do i = 1, nrow
+            lmda = min(1.0d0,max(0.0d0,rlmda(i)))
+            ib = min(nbin,int(lmda*dble(nbin))+1)
+            rlmda(i) = (dble(ib)-0.5d0) / dble(nbin)
+         end do
+      end if
+c
+c     find the windows from the lambda values of the samples
+c
+      tol = 1.0d-6
+      nwin = 0
+      do i = 1, nrow
+         call addlmdawin (rlmda(i),tol,nwin,wlmda)
+      end do
+      call sortlmdawin (nwin,wlmda)
+c
+c     perform dynamic allocation of some local arrays
+c
+      maxblk = 20
+      allocate (wcnt(nwin))
+      allocate (woff(nwin+1))
+      allocate (wc(nwin))
+      allocate (wess(nwin))
+      allocate (wse(nwin))
+      allocate (wblk(nwin))
+      allocate (kamax(maxblk))
+      allocate (kasum(maxblk))
+      allocate (kwmax(maxblk))
+      allocate (kwsum(maxblk))
+c
+c     assign each sample to its window, count those of each and
+c     list the samples of each window in file order
+c
+      call grouplmdawin (nrow,rlmda,tol,nwin,wlmda,rwin,wcnt,
+     &                   woff,wrow)
+c
+c     find the correction and effective sample size of each window,
+c     and a bootstrap error from resampled blocks of its samples
+c
+      nbst = barnbst (maxblk)
+      do j = 1, nwin
+         n = wcnt(j)
+         do k = 1, n
+            vals(k) = rener(wrow(woff(j)+k))
+            vwgt(k) = rvost(wrow(woff(j)+k))
+         end do
+         call tbiassum (n,vals,vwgt,kt,amax,as,as2,wmax,ws)
+         wc(j) = -amax - kt*log(as) + wmax + kt*log(ws)
+         wess(j) = as * as / as2
+         nblk = min(maxblk,n)
+         wblk(j) = nblk
+         wse(j) = 0.0d0
+         if (nblk .ge. 2) then
+c
+c     block i ends at sample i*n/nblk, found without overflow
+c
+            nq = n / nblk
+            nr = mod(n,nblk)
+            hi = 0
+            do i = 1, nblk
+               lo = hi + 1
+               hi = i*nq + (i*nr)/nblk
+               call tbiassum (hi-lo+1,vals(lo),vwgt(lo),kt,kamax(i),
+     &                        kasum(i),as2,kwmax(i),kwsum(i))
+            end do
+            bsum = 0.0d0
+            bsum2 = 0.0d0
+            do ibst = 1, nbst
+               do i = 1, nblk
+                  m = int(dble(nblk)*random()) + 1
+                  if (m .gt. nblk)  m = nblk
+                  if (i .eq. 1) then
+                     amax = kamax(m)
+                     as = kasum(m)
+                     wmax = kwmax(m)
+                     ws = kwsum(m)
+                  else
+                     call tbiaslse (amax,as,kamax(m),kasum(m),kt)
+                     call tbiaslse (wmax,ws,kwmax(m),kwsum(m),kt)
+                  end if
+               end do
+               cb = -amax - kt*log(as) + wmax + kt*log(ws)
+               bsum = bsum + cb
+               bsum2 = bsum2 + cb*cb
+            end do
+            wse(j) = barsd (nbst,bsum,bsum2)
+         end if
+      end do
+c
+c     open the output file for the bias correction values
+c
+      call lmdaopen ('biasenergy',ifree,freefile)
+c
+c     write information about the file and the samples used
+c
+      write (ifree,170)
+  170 format (/,' Torsion Bias Correction from Tinker Bias File :',/)
+      write (ifree,180)  biasfile(1:trimtext(biasfile))
+  180 format (' Bias File Name :',12x,a)
+      write (ifree,190)  temp
+  190 format (' Temperature (Kelvin) :',5x,f12.3)
+      write (ifree,200)  smode
+  200 format (' Lambda Sampling Method :',11x,a4)
+      write (ifree,210)  skip
+  210 format (' Time Skipped (ps) :',8x,f12.3)
+      write (ifree,220)  nall,nrow
+  220 format (' Bias Samples Read :',8x,i12,
+     &        /,' Bias Samples Used :',8x,i12)
+      if (binned) then
+         write (ifree,225)  nbin,1.0d0/dble(nbin)
+  225    format (' Lambda Bins :',14x,i12,
+     &           /,' Lambda Bin Width :',9x,f12.4)
+      end if
+      nblk = 0
+      do j = 1, nwin
+         nblk = max(nblk,wblk(j))
+      end do
+      if (nblk .ge. 2) then
+         write (ifree,230)  nblk,nbst
+  230    format (' Bootstrap Blocks :',9x,i12,
+     &           /,' Bootstrap Trials :',9x,i12)
+      end if
+c
+c     write the correction for a single fixed lambda value
+c
+      if (nwin.eq.1 .and. .not.binned) then
+         write (ifree,240)
+  240    format (/,' Torsion Bias Correction :',/)
+         write (ifree,250)  wlmda(1)
+  250    format (' Lambda Value',24x,f12.4)
+         if (wblk(1) .ge. 2) then
+            write (ifree,260)  wc(1),wse(1)
+  260       format (' Bias Correction',21x,f12.4,' +/-',f9.4,
+     &                 ' Kcal/mol')
+         else
+            write (ifree,270)  wc(1)
+  270       format (' Bias Correction',21x,f12.4,' Kcal/mol')
+         end if
+         write (ifree,280)  wess(1),wcnt(1)
+  280    format (' Effective Samples',19x,f12.1,' of',i10)
+c
+c     write the correction for each lambda window or bin, where a
+c     bin is listed by its center and only if it holds samples
+c
+      else
+         wname = 'Window'
+         if (binned)  wname = '   Bin'
+         write (ifree,290)  trim(adjustl(wname))//' :',wname
+  290    format (/,' Torsion Bias Correction by Lambda ',a,
+     &           //,2x,a6,4x,'Lambda',3x,'Samples',3x,
+     &              'Effective',4x,'Correction',7x,'+/-',/)
+         do j = 1, nwin
+            k = j
+            if (binned)  k = nint(wlmda(j)*dble(nbin)+0.5d0)
+            if (wblk(j) .ge. 2) then
+               write (ifree,300)  k,wlmda(j),wcnt(j),wess(j),wc(j),
+     &                            wse(j)
+  300          format (i8,f10.4,i10,f12.1,f14.4,f10.4)
+            else
+               write (ifree,310)  k,wlmda(j),wcnt(j),wess(j),wc(j)
+  310          format (i8,f10.4,i10,f12.1,f14.4,7x,'n/a')
+            end if
+         end do
+c
+c     the change in correction from the lowest to highest lambda,
+c     which added to a free energy change found under the bias gives
+c     the free energy change of the unbiased force field; for bins
+c     it needs samples in the bins at both ends of lambda
+c
+         endbin = .true.
+         if (binned) then
+            endbin = (nint(wlmda(1)*dble(nbin)+0.5d0) .eq. 1 .and.
+     &                nint(wlmda(nwin)*dble(nbin)+0.5d0) .eq. nbin)
+         end if
+         if (.not. endbin) then
+            write (ifree,315)
+  315       format (/,' Correction Change Needs Samples in the Bins',
+     &                 ' at Lambda 0 and 1')
+         else if (nwin .ge. 2) then
+            write (ifree,320)  wlmda(1),wlmda(nwin)
+  320       format (/,' Lowest Lambda',23x,f12.4,
+     &              /,' Highest Lambda',22x,f12.4)
+            dc = wc(nwin) - wc(1)
+            if (wblk(1).ge.2 .and. wblk(nwin).ge.2) then
+               dcse = sqrt(wse(1)**2+wse(nwin)**2)
+               write (ifree,330)  dc,dcse
+  330          format (' Correction Change',19x,f12.4,' +/-',f9.4,
+     &                    ' Kcal/mol')
+            else
+               write (ifree,340)  dc
+  340          format (' Correction Change',19x,f12.4,' Kcal/mol')
+            end if
+         end if
+      end if
+c
+c     close the output file and report its name
+c
+      close (unit=ifree)
+      write (iout,350)  freefile(1:trimtext(freefile))
+  350 format (/,' Bias Correction Written To :  ',a)
+c
+c     perform deallocation of some local arrays
+c
+      deallocate (kstep)
+      deallocate (rtime)
+      deallocate (rlmda)
+      deallocate (rener)
+      deallocate (rvost)
+      deallocate (rwin)
+      deallocate (wrow)
+      deallocate (wlmda)
+      deallocate (vals)
+      deallocate (vwgt)
+      deallocate (wcnt)
+      deallocate (woff)
+      deallocate (wc)
+      deallocate (wess)
+      deallocate (wse)
+      deallocate (wblk)
+      deallocate (kamax)
+      deallocate (kasum)
+      deallocate (kwmax)
+      deallocate (kwsum)
+      return
+      end
+c
+c
+c     ##############################################################
+c     ##                                                          ##
+c     ##  subroutine tbiasarc  --  bias energies from an archive  ##
+c     ##                                                          ##
+c     ##############################################################
+c
+c
+c     "tbiasarc" finds the torsional bias energy of each frame of a
+c     Tinker archive under the keyfile, which gives the bias and a
+c     fixed lambda, and writes the energies to a new bias file along
+c     with the temperature and frame interval given by the user
+c
+c
+      subroutine tbiasarc (arcfile,biasfile)
+      use dlmda
+      use energi
+      use files
+      use inform
+      use iounit
+      use mutant
+      use output
+      use potent
+      use tbias
+      implicit none
+      integer i,nb,nframe
+      integer iarc,ibias
+      integer freeunit
+      integer trimtext
+      real*8 temp,dtfr
+      real*8, allocatable :: bfr(:)
+      real*8, allocatable :: btmp(:)
+      logical exist,first
+      character*1 letter
+      character*240 string
+      character*240 biasfile
+      character*(*) arcfile
+c
+c
+c     open the archive, which must be in Tinker format
+c
+      iarc = freeunit ()
+      open (unit=iarc,file=arcfile,status='old')
+      rewind (unit=iarc)
+      read (iarc,10,err=20,end=20)  letter
+   10 format (a1)
+   20 continue
+      if (letter.ne.' ' .and. (letter.lt.'0'.or.letter.gt.'9')) then
+         close (unit=iarc)
+         write (iout,30)  arcfile(1:trimtext(arcfile))
+   30    format (/,' TBIASARC  --  Not a Bias File or a Tinker',
+     &              ' Archive :  ',a)
+         call fatal
+      end if
+c
+c     read the first frame and set up the bias from the keyfile
+c
+      coordtype = 'CARTESIAN'
+      archive = .true.
+      binary = .false.
+      rewind (unit=iarc)
+      call readxyz (iarc)
+      call mechanic
+      if (.not.use_tbias .or. ntbias.eq.0) then
+         close (unit=iarc)
+         write (iout,40)
+   40    format (/,' TBIASARC  --  The Keyfile Gives no Torsion Bias',
+     &              ' for the Archive')
+         call fatal
+      end if
+      if (lmdasampmode .ne. 'NONE') then
+         close (unit=iarc)
+         write (iout,50)
+   50    format (/,' TBIASARC  --  An Archive Needs a Keyfile with',
+     &              ' a Fixed Lambda')
+         call fatal
+      end if
+c
+c     get the temperature and the time between archive frames
+c
+      temp = -1.0d0
+      call nextarg (string,exist)
+      if (exist)  read (string,*,err=60,end=60)  temp
+   60 continue
+      do while (temp .le. 0.0d0)
+         write (iout,70)
+   70    format (/,' Enter the Simulation Temperature in Degrees',
+     &              ' K [298] :  ',$)
+         read (input,80,err=90)  string
+   80    format (a240)
+         temp = 298.0d0
+         if (string .ne. ' ')  read (string,*,err=90,end=90)  temp
+   90    continue
+      end do
+      dtfr = -1.0d0
+      call nextarg (string,exist)
+      if (exist)  read (string,*,err=100,end=100)  dtfr
+  100 continue
+      do while (dtfr .le. 0.0d0)
+         write (iout,110)
+  110    format (/,' Enter the Time between Archive Frames in',
+     &              ' Picoseconds [1.0] :  ',$)
+         read (input,120,err=130)  string
+  120    format (a240)
+         dtfr = 1.0d0
+         if (string .ne. ' ')  read (string,*,err=130,end=130)  dtfr
+  130    continue
+      end do
+c
+c     find the bias energy of each frame of the archive
+c
+      nb = 1000
+      allocate (bfr(nb))
+      nframe = 0
+      first = .false.
+      do while (.not. abort)
+         call etbias
+         nframe = nframe + 1
+         if (nframe .gt. nb) then
+            allocate (btmp(2*nb))
+            btmp(1:nb) = bfr(1:nb)
+            call move_alloc (btmp,bfr)
+            nb = 2 * nb
+         end if
+         bfr(nframe) = etb
+         call readcart (iarc,first)
+      end do
+      abort = .false.
+      close (unit=iarc)
+c
+c     write the bias energies to a new bias file
+c
+      biasfile = filename(1:leng)//'.bias'
+      call version (biasfile,'new')
+      ibias = freeunit ()
+      open (unit=ibias,file=biasfile,status='new')
+      call tbiashead (ibias,temp,1,dtfr,lmdasampmode,0.0d0)
+      do i = 1, nframe
+         call tbiasrow (ibias,i,dble(i)*dtfr,lambda,bfr(i),0.0d0)
+      end do
+      close (unit=ibias)
+      deallocate (bfr)
+      write (iout,140)  nframe,biasfile(1:trimtext(biasfile))
+  140 format (/,' TBIASARC  --  Bias Energies of',i9,' Frames',
+     &           ' Written To  ',a)
       return
       end
 c

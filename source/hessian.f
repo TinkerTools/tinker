@@ -82,6 +82,15 @@ c
          call fatal
       end if
 c
+c     the torsional bias has no Hessian terms
+c
+      if (use_tbias) then
+         write (iout,6)
+    6    format (/,' HESSIAN  --  Torsion Bias Is Not Available',
+     &              ' for the Hessian')
+         call fatal
+      end if
+c
 c     modify bond and torsion constants for pisystem
 c
       if (use_orbit)  call picalc

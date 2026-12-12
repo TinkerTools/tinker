@@ -602,7 +602,8 @@ c
 c
       call execute_command_line ('rm -f '//trim(base)//'.series* '//
      &                           trim(base)//'.freeenergy* '//
-     &                           trim(base)//'.gkernel*')
+     &                           trim(base)//'.gkernel* '//
+     &                           trim(base)//'.biasenergy*')
       return
       end
 c

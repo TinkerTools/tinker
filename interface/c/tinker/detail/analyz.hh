@@ -20,6 +20,7 @@ extern double* TINKER_MOD(analyz, aept);
 extern double* TINKER_MOD(analyz, aebt);
 extern double* TINKER_MOD(analyz, aeat);
 extern double* TINKER_MOD(analyz, aett);
+extern double* TINKER_MOD(analyz, aetb);
 extern double* TINKER_MOD(analyz, aev);
 extern double* TINKER_MOD(analyz, aer);
 extern double* TINKER_MOD(analyz, aedsp);

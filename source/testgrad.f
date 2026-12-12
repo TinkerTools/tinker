@@ -26,6 +26,7 @@ c
       use inform
       use inter
       use iounit
+      use potent
       use solpot
       use usage
       implicit none
@@ -41,6 +42,7 @@ c
       real*8 edsp0,ec0,ecd0,ed0
       real*8 em0,ep0,ect0,erxf0
       real*8 es0,elf0,eg0,ex0
+      real*8 etb0
       real*8 totnorm,ntotnorm,rms,nrms
       real*8, allocatable :: denorm(:)
       real*8, allocatable :: ndenorm(:)
@@ -73,6 +75,7 @@ c
       real*8, allocatable :: ndelf(:,:)
       real*8, allocatable :: ndeg(:,:)
       real*8, allocatable :: ndex(:,:)
+      real*8, allocatable :: ndetb(:,:)
       real*8, allocatable :: derivs(:,:)
       logical exist,query
       logical doanalyt,donumer,dofull
@@ -195,6 +198,7 @@ c
          allocate (ndebt(3,n))
          allocate (ndeat(3,n))
          allocate (ndett(3,n))
+         allocate (ndetb(3,n))
          allocate (ndev(3,n))
          allocate (nder(3,n))
          allocate (ndedsp(3,n))
@@ -243,6 +247,7 @@ c
                call watfour2 (debt)
                call watfour2 (deat)
                call watfour2 (dett)
+               call watfour2 (detb)
                call watfour2 (dev)
                call watfour2 (der)
                call watfour2 (dedsp)
@@ -293,11 +298,15 @@ c
      &                 /,15x,'EDSP',12x,'EC',14x,'ECD',13x,'ED',
      &                 /,15x,'EM',14x,'EP',14x,'ECT',13x,'ERXF',
      &                 /,15x,'ES',14x,'ELF',13x,'EG',14x,'EX')
+               if (use_tbias)  write (iout,155)
+  155          format (15x,'ETB')
                write (iout,160)  eb,ea,eba,eub,eaa,eopb,eopd,eid,eit,et,
      &                           ept,ebt,eat,ett,ev,er,edsp,ec,ecd,ed,
      &                           em,ep,ect,erxf,es,elf,eg,ex
   160          format (/,6x,4f16.8,/,6x,4f16.8,/,6x,4f16.8,/,6x,4f16.8,
      &                 /,6x,4f16.8,/,6x,4f16.8,/,6x,4f16.8)
+               if (use_tbias)  write (iout,165)  etb
+  165          format (6x,f16.8)
             else if (digits .ge. 6) then
                write (iout,170)
   170          format (/,'  Energy',6x,'EB',12x,'EA',12x,'EBA',
@@ -311,11 +320,15 @@ c
      &                 /,14x,'EM',12x,'EP',12x,'ECT',11x,'ERXF',
      &                    10x,'ES',
      &                 /,14x,'ELF',11x,'EG',12x,'EX')
+               if (use_tbias)  write (iout,175)
+  175          format (14x,'ETB')
                write (iout,180)  eb,ea,eba,eub,eaa,eopb,eopd,eid,eit,et,
      &                           ept,ebt,eat,ett,ev,er,edsp,ec,ecd,ed,
      &                           em,ep,ect,erxf,es,elf,eg,ex
   180          format (/,6x,5f14.6,/,6x,5f14.6,/,6x,5f14.6,/,6x,5f14.6,
      &                 /,6x,5f14.6,/,6x,3f14.6)
+               if (use_tbias)  write (iout,185)  etb
+  185          format (6x,f14.6)
             else
                write (iout,190)
   190          format (/,'  Energy',6x,'EB',10x,'EA',10x,'EBA',
@@ -327,11 +340,15 @@ c
      &                 /,14x,'ECD',9x,'ED',10x,'EM',10x,'EP',
      &                    10x,'ECT',9x,'ERXF',
      &                 /,14x,'ES',10x,'ELF',9x,'EG',10x,'EX')
+               if (use_tbias)  write (iout,195)
+  195          format (14x,'ETB')
                write (iout,200)  eb,ea,eba,eub,eaa,eopb,eopd,eid,eit,et,
      &                           ept,ebt,eat,ett,ev,er,edsp,ec,ecd,ed,
      &                           em,ep,ect,erxf,es,elf,eg,ex
   200          format (/,6x,6f12.4,/,6x,6f12.4,/,6x,6f12.4,/,6x,6f12.4,
      &                    /,6x,4f12.4)
+               if (use_tbias)  write (iout,205)  etb
+  205          format (6x,f12.4)
             end if
          end if
 c
@@ -353,6 +370,8 @@ c
      &              /,15x,'d EDSP',10x,'d EC',12x,'d ECD',11x,'d ED',
      &              /,15x,'d EM',12x,'d EP',12x,'d ECT',11x,'d ERXF',
      &              /,15x,'d ES',12x,'d ELF',11x,'d EG',12x,'d EX')
+               if (use_tbias)  write (iout,225)
+  225          format (15x,'d ETB')
             else if (digits .ge. 6) then
                write (iout,230)
   230          format (/,2x,'Atom',8x,'d EB',10x,'d EA',10x,'d EBA',
@@ -366,6 +385,8 @@ c
      &              /,14x,'d EM',10x,'d EP',10x,'d ECT',9x,'d ERXF',
      &                 8x,'d ES',
      &              /,14x,'d ELF',9x,'d EG',10x,'d EX')
+               if (use_tbias)  write (iout,235)
+  235          format (14x,'d ETB')
             else
                write (iout,240)
   240          format (/,2x,'Atom',6x,'d EB',8x,'d EA',8x,'d EBA',
@@ -377,6 +398,8 @@ c
      &              /,12x,'d ECD',7x,'d ED',8x,'d EM',8x,'d EP',
      &                 8x,'d ECT',7x,'d ERXF',
      &              /,12x,'d ES',8x,'d ELF',7x,'d EG',8x,'d EX')
+               if (use_tbias)  write (iout,245)
+  245          format (12x,'d ETB')
             end if
          end if
 c
@@ -412,6 +435,7 @@ c
                   ebt0 = ebt
                   eat0 = eat
                   ett0 = ett
+                  etb0 = etb
                   ev0 = ev
                   er0 = er
                   edsp0 = edsp
@@ -458,6 +482,7 @@ c
                   ndebt(j,i) = (ebt - ebt0) / eps
                   ndeat(j,i) = (eat - eat0) / eps
                   ndett(j,i) = (ett - ett0) / eps
+                  ndetb(j,i) = (etb - etb0) / eps
                   ndev(j,i) = (ev - ev0) / eps
                   nder(j,i) = (er - er0) / eps
                   ndedsp(j,i) = (edsp - edsp0) / eps
@@ -495,6 +520,8 @@ c
   250                   format (/,i6,4f16.8,/,5x,a1,4f16.8,
      &                          /,' Anlyt',4f16.8,/,6x,4f16.8,
      &                          /,6x,4f16.8,/,6x,4f16.8,/,6x,4f16.8)
+                        if (use_tbias)  write (iout,255)  detb(j,i)
+  255                   format (6x,f16.8)
                      else if (digits .ge. 6) then
                         write (iout,260)  i,deb(j,i),dea(j,i),deba(j,i),
      &                                    deub(j,i),deaa(j,i),axis(j),
@@ -510,6 +537,8 @@ c
   260                   format (/,i6,5f14.6,/,5x,a1,5f14.6,
      &                          /,' Anlyt',5f14.6,/,6x,5f14.6,
      &                          /,6x,5f14.6,/,6x,3f14.6)
+                        if (use_tbias)  write (iout,265)  detb(j,i)
+  265                   format (6x,f14.6)
                      else
                         write (iout,270)  i,deb(j,i),dea(j,i),deba(j,i),
      &                                    deub(j,i),deaa(j,i),
@@ -525,6 +554,8 @@ c
   270                   format (/,i6,6f12.4,/,5x,a1,6f12.4,
      &                          /,' Anlyt',6f12.4,/,6x,6f12.4,
      &                          /,6x,4f12.4)
+                        if (use_tbias)  write (iout,275)  detb(j,i)
+  275                   format (6x,f12.4)
                      end if
                   end if
 c
@@ -550,6 +581,7 @@ c
   280                   format (/,i6,4f16.8,/,5x,a1,4f16.8,
      &                          /,' Numer',4f16.8,/,6x,4f16.8,
      &                          /,6x,4f16.8,/,6x,4f16.8,/,6x,4f16.8)
+                        if (use_tbias)  write (iout,255)  ndetb(j,i)
                      else if (digits .ge. 6) then
                         write (iout,290)  i,ndeb(j,i),ndea(j,i),
      &                                    ndeba(j,i),ndeub(j,i),
@@ -569,6 +601,7 @@ c
   290                   format (/,i6,5f14.6,/,5x,a1,5f14.6,
      &                          /,' Numer',5f14.6,/,6x,5f14.6,
      &                          /,6x,5f14.6,/,6x,3f14.6)
+                        if (use_tbias)  write (iout,265)  ndetb(j,i)
                      else
                         write (iout,300)  i,ndeb(j,i),ndea(j,i),
      &                                    ndeba(j,i),ndeub(j,i),
@@ -588,6 +621,7 @@ c
   300                   format (/,i6,6f12.4,/,5x,a1,6f12.4,
      &                          /,' Numer',6f12.4,/,6x,6f12.4,
      &                          /,6x,4f12.4)
+                        if (use_tbias)  write (iout,275)  ndetb(j,i)
                      end if
                   end if
                end do
@@ -764,6 +798,7 @@ c
          deallocate (ndebt)
          deallocate (ndeat)
          deallocate (ndett)
+         deallocate (ndetb)
          deallocate (ndev)
          deallocate (nder)
          deallocate (ndedsp)

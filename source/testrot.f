@@ -24,6 +24,7 @@ c
       use iounit
       use math
       use omega
+      use potent
       use zcoord
       implicit none
       integer i
@@ -36,7 +37,7 @@ c
       real*8 er0,edsp0,ec0,ecd0
       real*8 ed0,em0,ep0,ect0
       real*8 erxf0,es0,elf0
-      real*8 eg0,ex0
+      real*8 eg0,ex0,etb0
       real*8, allocatable :: derivs(:)
       real*8, allocatable :: nderiv(:)
       logical exist,query
@@ -106,11 +107,15 @@ c
      &           /,15x,'EDSP',12x,'EC',14x,'ECD',13x,'ED',
      &           /,15x,'EM',14x,'EP',14x,'ECT',13x,'ERXF',
      &           /,15x,'ES',14x,'ELF',13x,'EG',14x,'EX')
+         if (use_tbias)  write (iout,85)
+   85    format (15x,'ETB')
          write (iout,90)  eb,ea,eba,eub,eaa,eopb,eopd,eid,eit,
      &                    et,ept,ebt,eat,ett,ev,er,edsp,ec,ecd,
      &                    ed,em,ep,ect,erxf,es,elf,eg,ex
    90    format (/,6x,4f16.8,/,6x,4f16.8,/,6x,4f16.8,/,6x,4f16.8,
      &              /,6x,4f16.8,/,6x,4f16.8,/,6x,4f16.8)
+         if (use_tbias)  write (iout,95)  etb
+   95    format (6x,f16.8)
       else if (digits .ge. 6) then
          write (iout,100)
   100    format (/,'  Energy',6x,'EB',12x,'EA',12x,'EBA',11x,'EUB',
@@ -121,11 +126,15 @@ c
      &           /,14x,'ER',12x,'EDSP',10x,'EC',12x,'ECD',11x,'ED',
      &           /,14x,'EM',12x,'EP',12x,'ECT',11x,'ERXF',10x,'ES',
      &           /,14x,'ELF',11x,'EG',12x,'EX')
+         if (use_tbias)  write (iout,105)
+  105    format (14x,'ETB')
          write (iout,110)  eb,ea,eba,eub,eaa,eopb,eopd,eid,eit,
      &                     et,ept,ebt,eat,ett,ev,er,edsp,ec,ecd,
      &                     ed,em,ep,ect,erxf,es,elf,eg,ex
   110    format (/,6x,5f14.6,/,6x,5f14.6,/,6x,5f14.6,/,6x,5f14.6,
      &              /,6x,5f14.6,/,6x,3f14.6)
+         if (use_tbias)  write (iout,115)  etb
+  115    format (6x,f14.6)
       else
          write (iout,120)
   120    format (/,'  Energy',6x,'EB',10x,'EA',10x,'EBA',9x,'EUB',
@@ -137,11 +146,15 @@ c
      &           /,14x,'ECD',9x,'ED',10x,'EM',10x,'EP',10x,'ECT',
      &              9x,'ERXF',
      &           /,14x,'ES',10x,'ELF',9x,'EG',10x,'EX')
+         if (use_tbias)  write (iout,125)
+  125    format (14x,'ETB')
          write (iout,130)  eb,ea,eba,eub,eaa,eopb,eopd,eid,eit,
      &                     et,ept,ebt,eat,ett,ev,er,edsp,ec,ecd,
      &                     ed,em,ep,ect,erxf,es,elf,eg,ex
   130    format (/,6x,6f12.4,/,6x,6f12.4,/,6x,6f12.4,/,6x,6f12.4,
      &               /,6x,4f12.4)
+         if (use_tbias)  write (iout,135)  etb
+  135    format (6x,f12.4)
       end if
 c
 c     print a header for the gradients of individual potentials
@@ -161,6 +174,8 @@ c
      &           /,15x,'d EDSP',10x,'d EC',12x,'d ECD',11x,'d ED',
      &           /,15x,'d EM',12x,'d EP',12x,'d ECT',11x,'d ERXF',
      &           /,15x,'d ES',12x,'d ELF',11x,'d EG',12x,'d EX')
+         if (use_tbias)  write (iout,155)
+  155    format (15x,'d ETB')
       else if (digits .ge. 6) then
          write (iout,160)
   160    format (/,2x,'Atom',8x,'d EB',10x,'d EA',10x,'d EBA',
@@ -174,6 +189,8 @@ c
      &           /,14x,'d EM',10x,'d EP',10x,'d ECT',9x,'d ERXF',
      &              8x,'d ES',
      &           /,14x,'d ELF',9x,'d EG',10x,'d EX')
+         if (use_tbias)  write (iout,165)
+  165    format (14x,'d ETB')
       else
          write (iout,170)
   170    format (/,2x,'Atom',6x,'d EB',8x,'d EA',8x,'d EBA',
@@ -185,6 +202,8 @@ c
      &           /,12x,'d ECD',7x,'d ED',8x,'d EM',8x,'d EP',
      &              8x,'d ECT',7x,'d ERXF',
      &           /,12x,'d ES',8x,'d ELF',7x,'d EG',8x,'d EX')
+         if (use_tbias)  write (iout,175)
+  175    format (12x,'d ETB')
       end if
 c
 c     perform dynamic allocation of some local arrays
@@ -211,6 +230,7 @@ c
          ebt0 = ebt
          eat0 = eat
          ett0 = ett
+         etb0 = etb
          ev0 = ev
          er0 = er
          edsp0 = edsp
@@ -244,6 +264,8 @@ c
   180       format (/,i6,4f16.8,/,i6,4f16.8,/,' Anlyt',4f16.8,
      &                 /,6x,4f16.8,/,6x,4f16.8,/,6x,4f16.8,
      &                 /,6x,4f16.8)
+            if (use_tbias)  write (iout,185)  tetb(i)
+  185       format (6x,f16.8)
          else if (digits .ge. 6) then
             write (iout,190)  iomega(2,i),teb(i),tea(i),teba(i),teub(i),
      &                        teaa(i),iomega(1,i),teopb(i),teopd(i),
@@ -254,6 +276,8 @@ c
      &                        tex(i)
   190       format (/,i6,5f14.6,/,i6,5f14.6,/,' Anlyt',5f14.6,
      &                 /,6x,5f14.6,/,6x,5f14.6,/,6x,3f14.6)
+            if (use_tbias)  write (iout,195)  tetb(i)
+  195       format (6x,f14.6)
          else
             write (iout,200)  iomega(2,i),teb(i),tea(i),teba(i),teub(i),
      &                        teaa(i),teopb(i),iomega(1,i),teopd(i),
@@ -264,6 +288,8 @@ c
      &                        tex(i)
   200       format (/,i6,6f12.4,/,i6,6f12.4,/,' Anlyt',6f12.4,
      &                 /,6x,6f12.4,/,6x,4f12.4)
+            if (use_tbias)  write (iout,205)  tetb(i)
+  205       format (6x,f12.4)
          end if
 c
 c     print numerical gradients of each energy term for each atom
@@ -285,6 +311,7 @@ c
   210       format (/,i6,4f16.8,/,i6,4f16.8,/,' Numer',4f16.8,
      &                 /,6x,4f16.8,/,6x,4f16.8,/,6x,4f16.8,
      &                 /,6x,4f14.8)
+            if (use_tbias)  write (iout,185)  (etb-etb0)/eps
          else if (digits .ge. 6) then
             write (iout,220)  iomega(2,i),(eb-eb0)/eps,(ea-ea0)/eps,
      &                        (eba-eba0)/eps,(eub-eub0)/eps,
@@ -301,6 +328,7 @@ c
      &                        (elf-elf0)/eps,(eg-eg0)/eps,(ex-ex0)/eps
   220       format (/,i6,5f14.6,/,i6,5f14.6,/,' Numer',5f14.6,
      &                 /,6x,5f14.6,/,6x,5f14.6,/,6x,3f14.6)
+            if (use_tbias)  write (iout,195)  (etb-etb0)/eps
          else
             write (iout,230)  iomega(2,i),(eb-eb0)/eps,(ea-ea0)/eps,
      &                        (eba-eba0)/eps,(eub-eub0)/eps,
@@ -317,6 +345,7 @@ c
      &                        (elf-elf0)/eps,(eg-eg0)/eps,(ex-ex0)/eps
   230       format (/,i6,6f12.4,/,i6,6f12.4,/,' Numer',6f12.4,
      &                 /,6x,6f12.4,/,6x,4f12.4)
+            if (use_tbias)  write (iout,205)  (etb-etb0)/eps
          end if
       end do
 c

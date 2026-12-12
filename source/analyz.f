@@ -27,6 +27,7 @@ c     aept    pi-system torsion energy partitioned over atoms
 c     aebt    stretch-torsion energy partitioned over atoms
 c     aeat    angle-torsion energy partitioned over atoms
 c     aett    torsion-torsion energy partitioned over atoms
+c     aetb    torsional bias energy partitioned over atoms
 c     aev     van der Waals energy partitioned over atoms
 c     aer     Pauli repulsion energy partitioned over atoms
 c     aedsp   damped dispersion energy partitioned over atoms
@@ -60,6 +61,7 @@ c
       real*8, allocatable :: aebt(:)
       real*8, allocatable :: aeat(:)
       real*8, allocatable :: aett(:)
+      real*8, allocatable :: aetb(:)
       real*8, allocatable :: aev(:)
       real*8, allocatable :: aer(:)
       real*8, allocatable :: aedsp(:)

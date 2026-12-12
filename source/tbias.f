@@ -1,0 +1,68 @@
+c
+c
+c     ##################################################################
+c     ##  COPYRIGHT (C) 2026 by  Moses K. J. Chung and Jay W. Ponder  ##
+c     ##                     All Rights Reserved                      ##
+c     ##################################################################
+c
+c     ################################################################
+c     ##                                                            ##
+c     ##  module tbias  --  torsional bias terms and their samples  ##
+c     ##                                                            ##
+c     ################################################################
+c
+c
+c     ntbias     total number of biased torsional angles in the system
+c     itbias     numbers of the atoms in each biased torsional angle
+c     tbias1     1-fold bias amplitude, phase, cosine and sine
+c     tbias2     2-fold bias amplitude, phase, cosine and sine
+c     tbias3     3-fold bias amplitude, phase, cosine and sine
+c     tbias4     4-fold bias amplitude, phase, cosine and sine
+c     tbias5     5-fold bias amplitude, phase, cosine and sine
+c     tbias6     6-fold bias amplitude, phase, cosine and sine
+c     ntbterm    number of bias parameter lines matching a torsion
+c     tbterm     bias parameter lines as written in a bias file
+c     tbiasint   number of dynamics steps between bias samples
+c     ntbsamp    number of bias samples taken during this run
+c     ntbbuf     number of bias samples waiting to be written
+c     tbstep0    step that the steps of this run are added to
+c     tbstep     dynamics step of each bias sample not yet written
+c     tblmda     lambda value of each unwritten bias sample
+c     tbener     bias energy of each unwritten bias sample
+c     tbvost     OST g kernel bias of each unwritten bias sample
+c     tbdt       dynamics time step in ps for the bias samples
+c     tbtime0    time of step tbstep0 in a continued bias file
+c     tbkt       thermal energy in kcal/mol for the bias average
+c     tbmax      largest bias energy sampled during this run
+c     tbsum      sum of exp((bias-tbmax)/kT) over the bias samples
+c     tbiasrun   flag set when dynamics samples the torsional bias
+c     tbiasfile  name of the file holding the bias energy samples
+c
+c
+      module tbias
+      implicit none
+      integer ntbias
+      integer ntbterm
+      integer tbiasint
+      integer ntbsamp
+      integer ntbbuf
+      integer tbstep0
+      integer, allocatable :: itbias(:,:)
+      integer, allocatable :: tbstep(:)
+      real*8 tbdt,tbkt
+      real*8 tbtime0
+      real*8 tbmax,tbsum
+      real*8, allocatable :: tbias1(:,:)
+      real*8, allocatable :: tbias2(:,:)
+      real*8, allocatable :: tbias3(:,:)
+      real*8, allocatable :: tbias4(:,:)
+      real*8, allocatable :: tbias5(:,:)
+      real*8, allocatable :: tbias6(:,:)
+      real*8, allocatable :: tblmda(:)
+      real*8, allocatable :: tbener(:)
+      real*8, allocatable :: tbvost(:)
+      logical tbiasrun
+      character*240 tbiasfile
+      character*240, allocatable :: tbterm(:)
+      save
+      end

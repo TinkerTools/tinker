@@ -20,6 +20,7 @@ extern double* TINKER_MOD(domega, tept);
 extern double* TINKER_MOD(domega, tebt);
 extern double* TINKER_MOD(domega, teat);
 extern double* TINKER_MOD(domega, tett);
+extern double* TINKER_MOD(domega, tetb);
 extern double* TINKER_MOD(domega, tev);
 extern double* TINKER_MOD(domega, ter);
 extern double* TINKER_MOD(domega, tedsp);

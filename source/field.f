@@ -48,6 +48,7 @@ c
       use_strtor = .true.
       use_angtor = .true.
       use_tortor = .true.
+      use_tbias = .true.
       use_vdw = .true.
       use_repel = .true.
       use_disp = .true.

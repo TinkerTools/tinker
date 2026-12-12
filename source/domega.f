@@ -27,6 +27,7 @@ c     tept    pi-system torsion derivatives over torsions
 c     tebt    stretch-torsion derivatives over torsions
 c     teat    angle-torsion derivatives over torsions
 c     tett    torsion-torsion derivatives over torsions
+c     tetb    torsional bias derivatives over torsions
 c     tev     van der Waals derivatives over torsions
 c     ter     Pauli repulsion derivatives over torsions
 c     tedsp   dampled dispersion derivatives over torsions
@@ -60,6 +61,7 @@ c
       real*8, allocatable :: tebt(:)
       real*8, allocatable :: teat(:)
       real*8, allocatable :: tett(:)
+      real*8, allocatable :: tetb(:)
       real*8, allocatable :: tev(:)
       real*8, allocatable :: ter(:)
       real*8, allocatable :: tedsp(:)

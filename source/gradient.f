@@ -69,6 +69,7 @@ c
       ebt = 0.0d0
       eat = 0.0d0
       ett = 0.0d0
+      etb = 0.0d0
       ev = 0.0d0
       er = 0.0d0
       edsp = 0.0d0
@@ -122,6 +123,7 @@ c
             deallocate (debt)
             deallocate (deat)
             deallocate (dett)
+            deallocate (detb)
             deallocate (dev)
             deallocate (der)
             deallocate (dedsp)
@@ -154,6 +156,7 @@ c
          allocate (debt(3,n))
          allocate (deat(3,n))
          allocate (dett(3,n))
+         allocate (detb(3,n))
          allocate (dev(3,n))
          allocate (der(3,n))
          allocate (dedsp(3,n))
@@ -204,6 +207,7 @@ c
             debt(j,i) = 0.0d0
             deat(j,i) = 0.0d0
             dett(j,i) = 0.0d0
+            detb(j,i) = 0.0d0
             dev(j,i) = 0.0d0
             der(j,i) = 0.0d0
             dedsp(j,i) = 0.0d0
@@ -286,6 +290,7 @@ c
       if (use_strtor)  call estrtor1
       if (use_angtor)  call eangtor1
       if (use_tortor)  call etortor1
+      if (use_tbias)  call etbias1
 c
 c     call the electrostatic energy and gradient routines
 c
@@ -331,7 +336,7 @@ c
 c     sum up to get the total energy and first derivatives
 c
       esum = eb + ea + eba + eub + eaa + eopb + eopd + eid + eit
-     &          + et + ept + ebt + eat + ett + ev + er + edsp
+     &          + et + ept + ebt + eat + ett + etb + ev + er + edsp
      &          + ec+ ecd + ed + em + ep + ect + erxf + es + elf
      &          + eg + ex
       energy = esum
@@ -345,7 +350,7 @@ c
      &                      + der(j,i) + dedsp(j,i) + dec(j,i)
      &                      + decd(j,i) + ded(j,i) + dem(j,i)
      &                      + dep(j,i) + dect(j,i) + derxf(j,i)
-     &                      + des(j,i) + delf(j,i)
+     &                      + des(j,i) + delf(j,i) + detb(j,i)
      &                      + deg(j,i) + dex(j,i)
             derivs(j,i) = desum(j,i)
          end do

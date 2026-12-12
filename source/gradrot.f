@@ -53,6 +53,7 @@ c
             deallocate (tebt)
             deallocate (teat)
             deallocate (tett)
+            deallocate (tetb)
             deallocate (tev)
             deallocate (ter)
             deallocate (tedsp)
@@ -85,6 +86,7 @@ c
          allocate (tebt(nomega))
          allocate (teat(nomega))
          allocate (tett(nomega))
+         allocate (tetb(nomega))
          allocate (tev(nomega))
          allocate (ter(nomega))
          allocate (tedsp(nomega))
@@ -120,6 +122,7 @@ c
          tebt(i) = 0.0d0
          teat(i) = 0.0d0
          tett(i) = 0.0d0
+         tetb(i) = 0.0d0
          tev(i) = 0.0d0
          ter(i) = 0.0d0
          tedsp(i) = 0.0d0
@@ -197,6 +200,8 @@ c
      &                              + deat(3,k)*zterm
             tett(i) = tett(i) + dett(1,k)*xterm + dett(2,k)*yterm
      &                              + dett(3,k)*zterm
+            tetb(i) = tetb(i) + detb(1,k)*xterm + detb(2,k)*yterm
+     &                              + detb(3,k)*zterm
             tev(i) = tev(i) + dev(1,k)*xterm + dev(2,k)*yterm
      &                              + dev(3,k)*zterm
             ter(i) = ter(i) + der(1,k)*xterm + der(2,k)*yterm
@@ -236,7 +241,7 @@ c
      &                 + tet(i) + tept(i) + tebt(i) + teat(i) + tett(i)
      &                 + tev(i) + ter(i) + tedsp(i) + tec(i) + tecd(i)
      &                 + ted(i) + tem(i) + tep(i) + tect(i) + terxf(i)
-     &                 + tes(i) + telf(i) + teg(i) + tex(i)
+     &                 + tes(i) + telf(i) + teg(i) + tex(i) + tetb(i)
          derivs(i) = tesum(i)
       end do
       return
