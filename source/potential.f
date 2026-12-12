@@ -649,8 +649,10 @@ c
          allocate (tmppol(maxtyp))
          allocate (tmpcpen(maxclass))
 c
-c     zero the keyfile length to avoid parameter reprocessing
+c     zero the keyfile length to avoid parameter reprocessing, after
+c     moving pyramid keywords to the parameter lines read by kpyramid
 c
+         call pyrfitkey
          numkey = nkey
          nkey = 0
 c
@@ -1556,7 +1558,6 @@ c
       real*8 dterm,qterm
       real*8 xx(*)
       logical done,axial
-      character*8 axe
 c
 c
 c     translate optimization values back to partial charges
@@ -1607,17 +1608,16 @@ c
          it = type(i)
          if (fatm(i))  done = .false.
 c
-c     Z-Only and 3-Fold sites are axial, with Qxx = Qyy = -Qzz/2,
-c     as are pyramid sites of axial symmetry; pyramid sites keep the
-c     frame type of their parameters
+c     Z-Only and 3-Fold sites are axial, with Qxx = Qyy = -Qzz/2;
+c     pyramid sites use their plane or bond frame, and are axial
+c     only when their frame atoms make them so
 c
-         axe = polaxe(i)
-         axial = .false.
-         if (axe .eq. 'Pyramid') then
-            axe = pyraxo(i)
+         if (polaxe(i) .eq. 'Pyramid') then
             axial = (pyrsym(i) .eq. 2)
+         else
+            axial = (polaxe(i).eq.'Z-Only' .or.
+     &                  polaxe(i).eq.'3-Fold')
          end if
-         axial = (axial .or. axe.eq.'Z-Only' .or. axe.eq.'3-Fold')
          if (.not. done) then
             if (fitpol(it)) then
                done = .true.
@@ -1777,7 +1777,6 @@ c
       real*8 ival,kval
       real*8 xx(*)
       logical done,axial
-      character*8 axe
       character*18 prmtyp
 c
 c
@@ -2036,17 +2035,16 @@ c
          it = type(i)
          if (fatm(i))  done = .false.
 c
-c     Z-Only and 3-Fold sites are axial, with Qxx = Qyy = -Qzz/2,
-c     as are pyramid sites of axial symmetry; pyramid sites keep the
-c     frame type of their parameters
+c     Z-Only and 3-Fold sites are axial, with Qxx = Qyy = -Qzz/2;
+c     pyramid sites use their plane or bond frame, and are axial
+c     only when their frame atoms make them so
 c
-         axe = polaxe(i)
-         axial = .false.
-         if (axe .eq. 'Pyramid') then
-            axe = pyraxo(i)
+         if (polaxe(i) .eq. 'Pyramid') then
             axial = (pyrsym(i) .eq. 2)
+         else
+            axial = (polaxe(i).eq.'Z-Only' .or.
+     &                  polaxe(i).eq.'3-Fold')
          end if
-         axial = (axial .or. axe.eq.'Z-Only' .or. axe.eq.'3-Fold')
          if (.not. done) then
             if (fitpol(it))  done = .true.
             fitpol(it) = .true.

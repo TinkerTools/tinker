@@ -617,10 +617,9 @@ c
       use keys
       use params
       implicit none
-      integer i,np,next
+      integer i,np
+      logical pyrkey
       character*(*) program
-      character*20 keyword
-      character*240 record
 c
 c
 c     search parameter file and keyfile for any pyramid keyword
@@ -628,22 +627,102 @@ c
       np = 0
       if (allocated(prmline))  np = nprm
       do i = 1, np+nkey
-         next = 1
          if (i .le. np) then
-            record = prmline(i)
+            if (.not. pyrkey(prmline(i)))  cycle
          else
-            record = keyline(i-np)
+            if (.not. pyrkey(keyline(i-np)))  cycle
          end if
-         call gettext (record,keyword,next)
-         call upcase (keyword)
-         if (keyword(1:8).eq.'PYRAMID ' .or.
-     &       keyword(1:13).eq.'PYRAMID-EVEN ' .or.
-     &       keyword(1:13).eq.'PYRAMID-BOND ') then
-            write (iout,10)  program
-   10       format (/,1x,a,'  --  Pyramid Multipole Sites Are Not',
-     &                 ' Supported by this Program')
-            call fatal
+         write (iout,10)  program
+   10    format (/,1x,a,'  --  Pyramid Multipole Sites Are Not',
+     &              ' Supported by this Program')
+         call fatal
+      end do
+      return
+      end
+c
+c
+c     ##############################################################
+c     ##                                                          ##
+c     ##  subroutine pyrfitkey  --  keep pyramid keys in fitting  ##
+c     ##                                                          ##
+c     ##############################################################
+c
+c
+c     "pyrfitkey" appends the PYRAMID, PYRAMID-EVEN and PYRAMID-BOND
+c     lines of the keyfile to the stored parameter file lines, so that
+c     "kpyramid" still finds them after a program hides the keyfile by
+c     zeroing its length, as electrostatic potential fitting does; the
+c     parameter file lines are read only by "kpyramid" once "getprm"
+c     has parsed them, and any copy of a line also read from the
+c     keyfile repeats the same value
+c
+c
+      subroutine pyrfitkey
+      use keys
+      use params
+      implicit none
+      integer i,np,nold
+      logical pyrkey
+      character*240, allocatable :: tmp(:)
+c
+c
+c     copy the parameter file lines followed by the pyramid lines
+c
+      nold = 0
+      if (allocated(prmline))  nold = nprm
+      allocate (tmp(nold+nkey))
+      do i = 1, nold
+         tmp(i) = prmline(i)
+      end do
+      np = nold
+      do i = 1, nkey
+         if (pyrkey(keyline(i))) then
+            np = np + 1
+            tmp(np) = keyline(i)
          end if
       end do
+c
+c     store the longer list only if the keyfile had pyramid lines
+c
+      if (np .gt. nold) then
+         if (allocated(prmline))  deallocate (prmline)
+         allocate (prmline(np))
+         do i = 1, np
+            prmline(i) = tmp(i)
+         end do
+         nprm = np
+      end if
+      deallocate (tmp)
+      return
+      end
+c
+c
+c     ##############################################################
+c     ##                                                          ##
+c     ##  function pyrkey  --  test for a pyramid keyword record  ##
+c     ##                                                          ##
+c     ##############################################################
+c
+c
+c     "pyrkey" tests whether a parameter file or keyfile record holds
+c     a PYRAMID, PYRAMID-EVEN or PYRAMID-BOND keyword
+c
+c
+      function pyrkey (record)
+      implicit none
+      integer next
+      logical pyrkey
+      character*20 keyword
+      character*240 record
+c
+c
+c     get the upper case keyword that starts the record
+c
+      next = 1
+      call gettext (record,keyword,next)
+      call upcase (keyword)
+      pyrkey = (keyword(1:8).eq.'PYRAMID ' .or.
+     &          keyword(1:13).eq.'PYRAMID-EVEN ' .or.
+     &          keyword(1:13).eq.'PYRAMID-BOND ')
       return
       end

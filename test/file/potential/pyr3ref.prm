@@ -1,0 +1,73 @@
+
+      ##############################
+      ##                          ##
+      ##  Force Field Definition  ##
+      ##                          ##
+      ##############################
+
+
+forcefield              PYRAMID-AMMONIA-TEST
+
+bond-cubic              -2.55
+bond-quartic            3.793125
+angle-cubic             -0.014
+angle-quartic           0.000056
+angle-pentic            -0.0000007
+angle-sextic            0.000000022
+opbendtype              ALLINGER
+opbend-cubic            -0.014
+opbend-quartic          0.000056
+opbend-pentic           -0.0000007
+opbend-sextic           0.000000022
+torsionunit             0.5
+vdwtype                 BUFFERED-14-7
+radiusrule              CUBIC-MEAN
+radiustype              R-MIN
+radiussize              DIAMETER
+epsilonrule             HHG
+dielectric              1.0
+polarization            MUTUAL
+vdw-12-scale            0.0
+vdw-13-scale            0.0
+vdw-14-scale            1.0
+vdw-15-scale            1.0
+mpole-12-scale          0.0
+mpole-13-scale          0.0
+mpole-14-scale          0.4
+mpole-15-scale          0.8
+polar-12-scale          0.0
+polar-13-scale          0.0
+polar-14-scale          1.0
+polar-15-scale          1.0
+polar-12-intra          0.0
+polar-13-intra          0.0
+polar-14-intra          0.5
+polar-15-intra          1.0
+direct-11-scale         0.0
+direct-12-scale         1.0
+direct-13-scale         1.0
+direct-14-scale         1.0
+mutual-11-scale         1.0
+mutual-12-scale         1.0
+mutual-13-scale         1.0
+mutual-14-scale         1.0
+
+
+# test fixture for "test_potential_pyramid": target multipoles of one
+# ammonia with a 3-Fold center and 3-Fold N-H hydrogen sites; the
+# hydrogen sites use the plane frame of their triple, so Qxx and Qyy
+# may differ (only the y-odd terms are zero), while the center is axial
+
+atom          431    431    N     "ammonia AAA N       "         7    14.007    3
+atom          432    432    H     "ammonia AAA H       "         1     1.008    1
+
+multipole   431  -432  -432  -432         -0.66000
+                                        0.00000    0.00000    0.30000
+                                        0.45000
+                                        0.00000    0.45000
+                                        0.00000    0.00000   -0.90000
+multipole   432  -431  -432  -432          0.22000
+                                        0.15000    0.00000    0.05000
+                                        0.02000
+                                        0.00000    0.05000
+                                       -0.03000    0.00000   -0.07000

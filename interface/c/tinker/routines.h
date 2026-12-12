@@ -2332,6 +2332,12 @@ void nopyramid_(char* program, tinker_fchar_len_t program_cap);
 inline void tinker_f_nopyramid(tinker_fchars program) {
     return nopyramid_(program.string, program.capacity);
 }
+void pyrfitkey_();
+#define tinker_f_pyrfitkey pyrfitkey_
+int pyrkey_(char* record, tinker_fchar_len_t record_cap);
+inline int tinker_f_pyrkey(tinker_fchars record) {
+    return pyrkey_(record.string, record.capacity);
+}
 
 // krepel.f
 void krepel_();
