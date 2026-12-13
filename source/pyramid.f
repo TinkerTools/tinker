@@ -21,10 +21,11 @@ c     of the parameter value at u = 1, and C the optional even
 c     correction from "pyramid-even" keywords
 c
 c     the plane frame has z normal to the plane of the triple and
-c     odd parts dz, Qxz and Qyz; neighbor sites of "pyramid-bond"
-c     types use the bond frame instead, with z along the bond to the
-c     center and x along the plane normal less its bond component,
-c     and odd parts dx, Qxy and Qxz
+c     odd parts dz, Qxz and Qyz; the bond frame has z along the bond
+c     to the center and x along the plane normal less its bond
+c     component, and odd parts dx, Qxy and Qxz; centers use the plane
+c     frame, and neighbor sites the bond frame unless "pyramid-frame"
+c     or "pyramid-plane" selects the plane frame
 c
 c     npyr      total number of pyramid multipole sites
 c     ipyr      atom number of each pyramid multipole site

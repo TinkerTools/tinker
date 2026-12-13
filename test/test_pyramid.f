@@ -15,8 +15,8 @@ c
 c     "test_pyramid" checks multipoles at pyramidal inversion centers
 c     set by the "pyramid" and "pyramid-even" keywords, whose local
 c     multipole M(u) = E + u*O + (1-u**2)*C lives in the plane frame
-c     of the center's neighbors, or for neighbor sites of types named
-c     by "pyramid-bond" in the bond frame along the bond to the center
+c     of the center's neighbors at centers, and by default in the bond
+c     frame along the bond to the center at neighbor sites
 c
 c     keys cover vacuum, PME, neighbor lists, replicas, the vacuum
 c     cell dipole boundary, HIPPO-style terms, group scaling and
@@ -33,10 +33,12 @@ c     hydrogens have AAA, ABB and ABC types (3-Fold, Z-Bisect and
 c     Z-then-X N frames), with every component allowed by the frame
 c     symmetry nonzero, plus two renumbered copies of the same system
 c
-c     the "bond" keys flag the methylamine and ammonia N-H hydrogens
-c     and one N-H hydrogen of the chiral methylamine as bond frame
-c     sites, leaving the other in the plane frame, and "ammonia_bond"
-c     flags every N-H hydrogen of the ammonia fixture
+c     the plane keys set "pyramid-frame plane", directly or through
+c     the parameter file, so every site uses the plane frame; the
+c     "bond" keys keep the default bond frame except for one N-H
+c     hydrogen of the chiral methylamine, set back to the plane frame
+c     by "pyramid-plane", and "ammonia_bond" keeps it for every N-H
+c     hydrogen of the ammonia fixture
 c
 c
       subroutine test_pyramid
@@ -86,6 +88,7 @@ c
       call test_pyramid_mirror ('bond')
       call test_pyramid_mirror ('bond_hippo')
       call test_pyramid_prm
+      call test_pyramid_frame
       call test_pyramid_rot
       call test_pyramid_scan
       call test_pyramid_lmda ('lmda','Dual')
@@ -110,6 +113,11 @@ c
       call test_pyramid_refuse ('bad_plane_comp','Odd in the Plane')
       call test_pyramid_refuse ('bad_bond_sym','Breaks the Symmetry')
       call test_pyramid_refuse ('bad_bond_nopyr','BOND Requires')
+      call test_pyramid_refuse ('bad_frame_over','Odd in the Bond')
+      call test_pyramid_refuse ('bad_plane_cen','PYRAMID-PLANE Type')
+      call test_pyramid_refuse ('bad_plane_nopyr','PLANE Requires')
+      call test_pyramid_refuse ('bad_frame_nopyr','FRAME Requires')
+      call test_pyramid_refuse ('bad_frame_word','FRAME Needs')
       call test_pyramid_off
       return
       end
@@ -651,6 +659,73 @@ c
       call loadfix ('clus','prmkw_over.key')
       call assert_real (pyrvref(2),0.8d0,1.0d-12,trim(cname)//
      &                  ' keyfile override')
+      call popdir
+      call final
+      return
+      end
+c
+c
+c     ##############################################################
+c     ##                                                          ##
+c     ##  subroutine test_pyramid_frame  --  site frame keywords  ##
+c     ##                                                          ##
+c     ##############################################################
+c
+c
+c     "test_pyramid_frame" checks that "pyramid-plane" lines for every
+c     neighbor type match "pyramid-frame plane", and that the last of
+c     contradicting "pyramid-frame", "pyramid-bond" and "pyramid-plane"
+c     lines wins
+c
+c
+      subroutine test_pyramid_frame
+      use atoms
+      use pyramid
+      implicit none
+      integer i,nbad
+      real*8 energy,e1,e2
+      logical skiptest
+      logical, allocatable :: bsave(:)
+      character*72 cname
+c
+c
+      cname = 'test_pyramid_frame'
+      if (skiptest(cname,'pyramid amoeba',1))  return
+      call pushdir ('file/pyramid')
+c
+c     per-type plane frame lines against the plane frame default
+c
+      call loadfix ('clus','vac.key')
+      e1 = energy ()
+      call final
+      call loadfix ('clus','frame_type.key')
+      e2 = energy ()
+      nbad = 0
+      do i = 1, n
+         if (pyrbnd(i))  nbad = nbad + 1
+      end do
+      call assert_int (nbad,0,trim(cname)//' plane sites')
+      call assert_real (e2,e1,1.0d-10,trim(cname)//' plane energy')
+      call final
+c
+c     contradicting lines in the order that must give the bond key
+c
+      call loadfix ('clus','bond.key')
+      e1 = energy ()
+      allocate (bsave(n))
+      do i = 1, n
+         bsave(i) = pyrbnd(i)
+      end do
+      call final
+      call loadfix ('clus','frame_order.key')
+      e2 = energy ()
+      nbad = 0
+      do i = 1, n
+         if (pyrbnd(i) .neqv. bsave(i))  nbad = nbad + 1
+      end do
+      deallocate (bsave)
+      call assert_int (nbad,0,trim(cname)//' order sites')
+      call assert_real (e2,e1,1.0d-10,trim(cname)//' order energy')
       call popdir
       call final
       return

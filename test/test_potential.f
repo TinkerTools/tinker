@@ -158,10 +158,10 @@ c
 c     "test_potential_pyramid" makes a target potential for an ammonia
 c     whose N-H hydrogens are 3-Fold pyramid neighbor sites, then fits
 c     the multipoles from a start with an axial hydrogen quadrupole;
-c     the PYRAMID keyword is in the keyfile, which fitting hides, and
-c     the hydrogen sites use their plane frame, which is not axial, so
-c     the fit must keep the pyramid sites and recover the distinct
-c     target Qxx and Qyy
+c     the PYRAMID and PYRAMID-FRAME PLANE keywords are in the keyfile,
+c     which fitting hides, and the hydrogen sites use their plane
+c     frame, which is not axial, so the fit must keep the pyramid sites
+c     and their frame, and recover the distinct target Qxx and Qyy
 c
 c
       subroutine test_potential_pyramid

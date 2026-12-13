@@ -12,15 +12,18 @@ c     ##                                                         ##
 c     #############################################################
 c
 c
-c     "kpyramid" reads the "pyramid", "pyramid-even" and "pyramid-bond"
-c     keywords and converts the local frames of the matching multipole
-c     sites into pyramid site frames
+c     "kpyramid" reads the "pyramid", "pyramid-even", "pyramid-frame",
+c     "pyramid-bond" and "pyramid-plane" keywords and converts the
+c     local frames of the matching multipole sites into pyramid site
+c     frames
 c
 c     keywords:
 c
-c     PYRAMID       [type]  [Vref]
-c     PYRAMID-EVEN  [type]  [DX|DY|DZ|QZZ|QXX-YY|QXY|QYZ]  [amplitude]
-c     PYRAMID-BOND  [type]
+c     PYRAMID        [type]  [Vref]
+c     PYRAMID-EVEN   [type]  [DX|DY|DZ|QZZ|QXX-YY|QXY|QYZ]  [amplitude]
+c     PYRAMID-FRAME  [BOND|PLANE]
+c     PYRAMID-BOND   [type]
+c     PYRAMID-PLANE  [type]
 c
 c     even corrections are for atom types that are pyramid sites;
 c     a center is an atom of a "pyramid" type with three neighbors,
@@ -29,8 +32,10 @@ c     y-axis atom and names exactly its three neighbors, which form
 c     the triple in the order (z, x, y); a neighbor site is a bonded
 c     atom whose Z-Bisect or 3-Fold frame has the center as z-axis
 c     atom and the other two neighbors as x- and y-axis atoms, with
-c     the triple (itself, x, y); sites use the plane frame, except
-c     that neighbor sites of a PYRAMID-BOND type use the bond frame;
+c     the triple (itself, x, y); centers use the plane frame, and
+c     neighbor sites use the bond frame unless PYRAMID-FRAME PLANE
+c     makes the plane frame their default; PYRAMID-BOND and
+c     PYRAMID-PLANE set the frame of the neighbor sites of one type;
 c     multipole values of all sites are site frame values at u = 1
 c
 c     even corrections use keyfile units (e-Bohr, e-Bohr**2), where
@@ -40,9 +45,9 @@ c     off-diagonal pair; plane sites take DX, DY, QZZ, QXX-YY and
 c     QXY, and bond sites take DY, DZ, QZZ, QXX-YY and QYZ
 c
 c     the keywords are read from the parameter file and then from the
-c     keyfile, and a later PYRAMID line for a type, or PYRAMID-EVEN
-c     line for a type and component, replaces an earlier one; each
-c     PYRAMID-BOND line adds its type, and none can be removed later
+c     keyfile, and a later PYRAMID line for a type, PYRAMID-EVEN line
+c     for a type and component, PYRAMID-FRAME line, or PYRAMID-BOND
+c     or PYRAMID-PLANE line for a type replaces an earlier one
 c
 c
       subroutine kpyramid
@@ -74,8 +79,11 @@ c
       real*8, allocatable :: eamp(:)
       logical header,found
       logical axial,yodd,bond
+      logical defbnd,isbnd
+      logical, allocatable :: bflg(:)
       character*5 fname
-      character*8 comp
+      character*8 comp,word
+      character*20 need
       character*8, allocatable :: ecomp(:)
       character*20 keyword
       character*240 record
@@ -103,9 +111,9 @@ c
       use_pyramid = .false.
       pyrsave = .false.
 c
-c     read pyramid types, even corrections and bond frame types from
-c     parameter file and keyfile; later PYRAMID and PYRAMID-EVEN lines
-c     replace earlier ones, and PYRAMID-BOND lines only add types
+c     read pyramid types, even corrections and site frames from the
+c     parameter file and keyfile; a later line for the same type,
+c     component or default frame replaces an earlier one
 c
       np = 0
       if (allocated(prmline))  np = nprm
@@ -116,9 +124,12 @@ c
       allocate (eamp(max(1,nrec)))
       allocate (ecomp(max(1,nrec)))
       allocate (btyp(max(1,nrec)))
+      allocate (bflg(max(1,nrec)))
       nt = 0
       ne = 0
       nb = 0
+      defbnd = .true.
+      need = ' '
       do i = 1, nrec
          next = 1
          if (i .le. np) then
@@ -153,6 +164,7 @@ c
                pvr(nt) = vr
             end if
          else if (keyword(1:13) .eq. 'PYRAMID-EVEN ') then
+            if (need .eq. ' ')  need = keyword
             it = 0
             comp = ' '
             amp = 0.0d0
@@ -182,43 +194,60 @@ c
                ecomp(ne) = comp
                eamp(ne) = amp
             end if
-         else if (keyword(1:13) .eq. 'PYRAMID-BOND ') then
+         else if (keyword(1:14) .eq. 'PYRAMID-FRAME ') then
+            if (need .eq. ' ')  need = keyword
+            word = ' '
+            call gettext (record,word,next)
+            call upcase (word)
+            if (word .eq. 'BOND') then
+               defbnd = .true.
+            else if (word .eq. 'PLANE') then
+               defbnd = .false.
+            else
+               write (iout,41)  record(1:60)
+   41          format (/,' KPYRAMID  --  PYRAMID-FRAME Needs BOND',
+     &                    ' or PLANE :  ',a)
+               call fatal
+            end if
+         else if (keyword(1:13).eq.'PYRAMID-BOND ' .or.
+     &            keyword(1:14).eq.'PYRAMID-PLANE ') then
+            if (need .eq. ' ')  need = keyword
             it = 0
             read (string,*,err=42,end=42)  it
    42       continue
             if (it .le. 0) then
-               write (iout,44)  record(1:60)
-   44          format (/,' KPYRAMID  --  PYRAMID-BOND Needs an Atom',
+               write (iout,44)  trim(keyword),record(1:60)
+   44          format (/,' KPYRAMID  --  ',a,' Needs an Atom',
      &                    ' Type :  ',a)
                call fatal
             end if
-            nb = nb + 1
-            btyp(nb) = it
+            isbnd = (keyword(1:13) .eq. 'PYRAMID-BOND ')
+            found = .false.
+            do j = 1, nb
+               if (btyp(j) .eq. it) then
+                  bflg(j) = isbnd
+                  found = .true.
+               end if
+            end do
+            if (.not. found) then
+               nb = nb + 1
+               btyp(nb) = it
+               bflg(nb) = isbnd
+            end if
          end if
       end do
 c
-c     quit if there are no pyramid types
+c     quit if there are no pyramid types, which the other pyramid
+c     keywords require; the first of them read is named
 c
       if (nt .eq. 0) then
-         if (ne .ne. 0) then
-            write (iout,50)
-   50       format (/,' KPYRAMID  --  PYRAMID-EVEN Requires',
-     &                 ' PYRAMID Keywords')
+         if (need .ne. ' ') then
+            write (iout,50)  trim(need)
+   50       format (/,' KPYRAMID  --  ',a,' Requires PYRAMID',
+     &                 ' Keywords')
             call fatal
          end if
-         if (nb .ne. 0) then
-            write (iout,55)
-   55       format (/,' KPYRAMID  --  PYRAMID-BOND Requires',
-     &                 ' PYRAMID Keywords')
-            call fatal
-         end if
-         deallocate (ptyp)
-         deallocate (pvr)
-         deallocate (etyp)
-         deallocate (eamp)
-         deallocate (ecomp)
-         deallocate (btyp)
-         return
+         goto 230
       end if
 c
 c     nothing to do if no term uses the atomic multipoles; pollist
@@ -226,13 +255,7 @@ c     may then be empty, and the pyramid keywords are ignored
 c
       if (.not. (use_mpole .or. use_polar .or. use_repel
      &              .or. use_solv)) then
-         deallocate (ptyp)
-         deallocate (pvr)
-         deallocate (etyp)
-         deallocate (eamp)
-         deallocate (ecomp)
-         deallocate (btyp)
-         return
+         goto 230
       end if
 c
 c     pyramid sites need atomic multipoles
@@ -359,19 +382,24 @@ c
   130    continue
       end do
 c
-c     neighbor sites of bond frame types use the bond frame
+c     neighbor sites take the default frame, then that of their type
 c
+      do i = 1, n
+         if (pyrcen(i).ne.0 .and. pyrcen(i).ne.i)  pyrbnd(i) = defbnd
+      end do
       do j = 1, nb
          do i = 1, n
             if (type(i) .ne. btyp(j))  goto 135
             if (pyrcen(i).eq.0 .or. pyrcen(i).eq.i) then
-               write (iout,132)  btyp(j),i
-  132          format (/,' KPYRAMID  --  PYRAMID-BOND Type',i6,
+               word = 'PLANE'
+               if (bflg(j))  word = 'BOND'
+               write (iout,132)  trim(word),btyp(j),i
+  132          format (/,' KPYRAMID  --  PYRAMID-',a,' Type',i6,
      &                    ' at Atom',i8,' Is Not a Pyramid',
      &                 /,' Neighbor Site')
                call fatal
             end if
-            pyrbnd(i) = .true.
+            pyrbnd(i) = bflg(j)
   135       continue
          end do
       end do
@@ -420,6 +448,15 @@ c
   138          format (/,' KPYRAMID  --  PYRAMID-EVEN ',a,' of Type',
      &                    i6,' Is Odd in the ',a,' Frame',
      &                 /,' of Pyramid Site',i8)
+               if (pyrcen(i) .ne. i) then
+                  word = 'BOND'
+                  if (bond)  word = 'PLANE'
+                  write (iout,139)  trim(word),trim(word)
+  139             format (/,' Use PYRAMID-',a,' for this Type, or',
+     &                       ' PYRAMID-FRAME ',a,' for All',
+     &                    /,' Neighbor Sites, if its Values Are in',
+     &                       ' that Frame')
+               end if
                call fatal
             end if
             amp = eamp(j)
@@ -557,12 +594,14 @@ c
 c
 c     perform deallocation of some local arrays
 c
+  230 continue
       deallocate (ptyp)
       deallocate (pvr)
       deallocate (etyp)
       deallocate (eamp)
       deallocate (ecomp)
       deallocate (btyp)
+      deallocate (bflg)
       return
       end
 c
@@ -607,9 +646,8 @@ c     ##############################################################
 c
 c
 c     "nopyramid" stops a program that does not handle pyramid sites
-c     if the parameter file or keyfile has a PYRAMID, PYRAMID-EVEN or
-c     PYRAMID-BOND keyword, since multipoles of those sites hold site
-c     frame values
+c     if the parameter file or keyfile has any pyramid keyword, since
+c     multipoles of those sites hold site frame values
 c
 c
       subroutine nopyramid (program)
@@ -648,13 +686,13 @@ c     ##                                                          ##
 c     ##############################################################
 c
 c
-c     "pyrfitkey" appends the PYRAMID, PYRAMID-EVEN and PYRAMID-BOND
-c     lines of the keyfile to the stored parameter file lines, so that
-c     "kpyramid" still finds them after a program hides the keyfile by
-c     zeroing its length, as electrostatic potential fitting does; the
-c     parameter file lines are read only by "kpyramid" once "getprm"
-c     has parsed them, and any copy of a line also read from the
-c     keyfile repeats the same value
+c     "pyrfitkey" appends the pyramid keyword lines of the keyfile to
+c     the stored parameter file lines, so that "kpyramid" still finds
+c     them after a program hides the keyfile by zeroing its length, as
+c     electrostatic potential fitting does; the parameter file lines
+c     are read only by "kpyramid" once "getprm" has parsed them, and
+c     any copy of a line also read from the keyfile repeats the same
+c     value
 c
 c
       subroutine pyrfitkey
@@ -705,7 +743,8 @@ c     ##############################################################
 c
 c
 c     "pyrkey" tests whether a parameter file or keyfile record holds
-c     a PYRAMID, PYRAMID-EVEN or PYRAMID-BOND keyword
+c     a PYRAMID, PYRAMID-EVEN, PYRAMID-FRAME, PYRAMID-BOND or
+c     PYRAMID-PLANE keyword
 c
 c
       function pyrkey (record)
@@ -723,6 +762,8 @@ c
       call upcase (keyword)
       pyrkey = (keyword(1:8).eq.'PYRAMID ' .or.
      &          keyword(1:13).eq.'PYRAMID-EVEN ' .or.
-     &          keyword(1:13).eq.'PYRAMID-BOND ')
+     &          keyword(1:14).eq.'PYRAMID-FRAME ' .or.
+     &          keyword(1:13).eq.'PYRAMID-BOND ' .or.
+     &          keyword(1:14).eq.'PYRAMID-PLANE ')
       return
       end
