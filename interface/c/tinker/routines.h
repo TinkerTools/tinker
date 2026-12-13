@@ -3232,10 +3232,14 @@ inline int tinker_f_tbiasmatch(tinker_fchars fname) {
 }
 void tbiasdyn_(int* istep);
 #define tinker_f_tbiasdyn tbiasdyn_
+void tbiasadd_(int* istep, double* lmda, double* b, double* vost);
+#define tinker_f_tbiasadd tbiasadd_
 void savetbias_();
 #define tinker_f_savetbias savetbias_
 void tbiascorr_();
 #define tinker_f_tbiascorr tbiascorr_
+double tbiascval_();
+#define tinker_f_tbiascval tbiascval_
 void tbiashead_(int* ibias, double* temp, int* intv, double* dt, char* mode, double* ratio, tinker_fchar_len_t mode_cap);
 inline void tinker_f_tbiashead(int* ibias, double* temp, int* intv, double* dt, tinker_fchars mode, double* ratio) {
     return tbiashead_(ibias, temp, intv, dt, mode.string, ratio, mode.capacity);

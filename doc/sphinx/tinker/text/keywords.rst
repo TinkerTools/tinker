@@ -566,12 +566,12 @@ MOLECULAR AND STOCHASTIC DYNAMICS KEYWORDS
 
    * -
      - BEEMAN-MIXING
-     - BIAS-INTERVAL
      - DEGREES-FREEDOM
-   * -
      - INTEGRATOR
+   * -
      - REMOVE-INERTIA
      - RESPA-INNER
+     - TORSION-BIAS-INTERVAL
 
 THERMOSTAT AND BAROSTAT KEYWORDS
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -1253,12 +1253,6 @@ BEEMAN-MIXING [integer]
 
 BETA [real]
    Sets the value of the ? angle of a crystal unit cell, i.e., the angle between the a-axis and c-axis of a unit cell, or, equivalently, the angle between the X-axis and Z-axis of a periodic box. The default value in the absence of the BETA keyword is to set the beta angle equal to the alpha angle as given by the ALPHA keyword.
-
-.. index:: BIAS-INTERVAL
-.. _KEY-BIAS-INTERVAL:
-
-BIAS-INTERVAL [integer]
-   Sets the number of dynamics steps between samples of the torsional bias energy written to the .bias file when TORSION-BIAS terms are in use. In a thermodynamic integration or free energy perturbation run over lambda windows, only steps in the production portion of each window are sampled. Values below one are reset to one, and the default in the absence of the BIAS-INTERVAL keyword is 100 steps.
 
 .. index:: BIOTYPE
 .. _KEY-BIOTYPE:
@@ -3478,7 +3472,13 @@ TORSION [4 integers & up to 6 real/real/integer triples]
 .. _KEY-TORSION-BIAS:
 
 TORSION-BIAS [4 integers & up to 6 real/real/integer triples]
-   Adds a biasing potential to every torsional angle whose atom classes match the four integer modifiers, in either order. The remaining triples give the amplitude, phase offset in degrees and periodicity of Fourier terms in the same form and units as the TORSION keyword, including the TORSIONUNIT factor, so a bias of X with phase 180 degrees and periodicity 2 equals raising the 2-fold amplitude of the matching TORSION parameter by X. The bias is a separate energy term added on top of the torsional potential and controlled by TBIASTERM. A second TORSION-BIAS line for the same atom classes stops the calculation, and a keyfile line for atom classes that matches no torsional angle gives a warning. Four negative integer modifiers instead give the atom numbers of a single torsional angle, in either order; such a line may only appear in the keyfile, and it replaces any bias from a line for the atom classes of that angle, so zero amplitudes remove the bias from that angle alone. A line mixing negative and positive modifiers, a second line for the same atoms, or atoms that are not a torsional angle stop the calculation. The bias is never scaled by lambda, including on mutated atoms, so a bias on ligand atoms must be removed at both ends of each lambda leg. Dynamics writes samples of the bias energy B to a .bias file every BIAS-INTERVAL steps and, at the end of a fixed lambda run at constant temperature, prints the correction c = -kT ln <exp(B/kT)> over the samples, which added to a free energy found under the bias gives the free energy of the unbiased force field. ANALYZELMDA finds the same correction, with an effective sample size and a block bootstrap error, from a .bias file or from an archive, and for orthogonal space tempering, metadynamics or the adaptive biasing force it finds the correction in bins of lambda. The bias is not available for the Hessian or with potential energy smoothing.
+   Adds a biasing potential to every torsional angle whose atom classes match the four integer modifiers, in either order. The remaining triples give the amplitude, phase offset in degrees and periodicity of Fourier terms in the same form and units as the TORSION keyword, including the TORSIONUNIT factor, so a bias of X with phase 180 degrees and periodicity 2 equals raising the 2-fold amplitude of the matching TORSION parameter by X. The bias is a separate energy term added on top of the torsional potential and controlled by TBIASTERM. A second TORSION-BIAS line for the same atom classes stops the calculation, and a keyfile line for atom classes that matches no torsional angle gives a warning. Four negative integer modifiers instead give the atom numbers of a single torsional angle, in either order; such a line may only appear in the keyfile, and it replaces any bias from a line for the atom classes of that angle, so zero amplitudes remove the bias from that angle alone. A line mixing negative and positive modifiers, a second line for the same atoms, or atoms that are not a torsional angle stop the calculation. The bias is never scaled by lambda, including on mutated atoms, so a bias on ligand atoms must be removed at both ends of each lambda leg. Dynamics writes samples of the bias energy B to a .bias file every TORSION-BIAS-INTERVAL steps and, at the end of a fixed lambda run at constant temperature, prints the correction c = -kT ln <exp(B/kT)> over the samples, which added to a free energy found under the bias gives the free energy of the unbiased force field. ANALYZELMDA finds the same correction, with an effective sample size and a block bootstrap error, from a .bias file or from an archive, and for orthogonal space tempering, metadynamics or the adaptive biasing force it finds the correction in bins of lambda. The bias is not available for the Hessian or with potential energy smoothing.
+
+.. index:: TORSION-BIAS-INTERVAL
+.. _KEY-TORSION-BIAS-INTERVAL:
+
+TORSION-BIAS-INTERVAL [integer]
+   Sets the number of dynamics steps between samples of the torsional bias energy written to the .bias file when TORSION-BIAS terms are in use. In a thermodynamic integration or free energy perturbation run over lambda windows, only steps in the production portion of each window are sampled. Values below one are reset to one, and the default in the absence of the TORSION-BIAS-INTERVAL keyword is 100 steps.
 
 .. index:: TORSION4
 .. _KEY-TORSION4:

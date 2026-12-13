@@ -43,6 +43,8 @@ c
      &   call test_tbias_respa
       if (.not. skiptest(tname//'_sample','tbias',1))
      &   call test_tbias_sample
+      if (.not. skiptest(tname//'_add','tbias',1))
+     &   call test_tbias_add
       if (.not. skiptest(tname//'_append','tbias',1))
      &   call test_tbias_append
       if (.not. skiptest(tname//'_window','tbias',2))
@@ -210,8 +212,10 @@ c     "test_tbias_atoms" checks that a bias line giving the atoms of
 c     one torsional angle, in either order, equals the same change to
 c     the torsion parameter of that angle alone, that it replaces the
 c     bias from a line for its atom classes, that zero amplitudes
-c     remove the bias from that angle, and that the line is kept for
-c     the bias file header with its atoms as negative numbers
+c     remove the bias from that angle, that the line is kept for the
+c     bias file header with its atoms as negative numbers, and that a
+c     line for the classes replaced on every angle it matches is left
+c     out of the header
 c
 c
       subroutine test_tbias_atoms
@@ -219,7 +223,9 @@ c
       use energi
       use tbias
       implicit none
-      integer i,ia,ib,ic,id
+      integer i,k,m
+      integer ia,ib,ic,id
+      integer jt(4,3)
       real*8 e,energy,eps
       real*8 etot,ebias
       real*8 eatom,eatom2
@@ -227,7 +233,7 @@ c
       real*8, allocatable :: derivs(:,:)
       logical found
       character*24 atm,rev
-      character*80 add(3)
+      character*80 add(5)
       character*240 term
       character*(*) tname
       parameter (tname='test_tbias_atoms')
@@ -246,6 +252,11 @@ c
       call assert_int (ntbias,3,tname//' class count')
       e = energy ()
       ebias = etb
+      do k = 1, 3
+         do m = 1, 4
+            jt(m,k) = itbias(m,k)
+         end do
+      end do
       ia = itbias(1,1)
       ib = itbias(2,1)
       ic = itbias(3,1)
@@ -323,6 +334,24 @@ c
       call assert_int (ntbias,2,tname//' removed count')
       e = energy ()
       call assert_real (etb,ebias-eatom,eps,tname//' removed energy')
+c
+c     a line for the classes replaced on every angle it matches sets
+c     no bias, and is left out of the bias file header
+c
+      do k = 1, 3
+         write (atm,'(4i6)')  (-jt(m,k),m=1,4)
+         add(2+k) = 'torsion-bias '//atm//' 0.5 0.0 1'
+      end do
+      call tbias_load (5,add)
+      call assert_int (ntbias,3,tname//' all replaced count')
+      call assert_int (ntbterm,3,tname//' all replaced header terms')
+      found = .false.
+      do i = 1, ntbterm
+         if (index(tbterm(i),' Torsion Bias Term      3      1'//
+     &                       '      2      3') .eq. 1)  found = .true.
+      end do
+      call assert_logical (found,.false.,
+     &                     tname//' replaced class not in header')
       deallocate (gref)
       deallocate (derivs)
       call popdir
@@ -537,11 +566,11 @@ c
 c     "test_tbias_sample" moves one atom of a biased torsion between
 c     steps, in an order that makes later samples both exceed and
 c     fall below the largest one so far, and checks that dynamics
-c     samples the bias every "bias-interval" steps, leaves the bias
-c     energy component alone, keeps a running average that matches
-c     the direct average of the samples, and writes the samples to
-c     the bias file, with the g kernel bias of an OST history in the
-c     last column of an OST sample and zero otherwise
+c     samples the bias every "torsion-bias-interval" steps, leaves
+c     the bias energy component alone, keeps a running average that
+c     matches the direct average of the samples, and writes the
+c     samples to the bias file, with the g kernel bias of an OST
+c     history in the last column of an OST sample and zero otherwise
 c
 c
       subroutine test_tbias_sample
@@ -559,7 +588,7 @@ c
       integer istep,nrow
       integer order(6)
       real*8 e,energy
-      real*8 x0,bmax,s,kt
+      real*8 x0,kt
       real*8 eplus,dir
       real*8 corr,cref
       real*8 vref,dgdl,dgdfl
@@ -568,6 +597,8 @@ c
       logical found
       character*80 add(4)
       character*(*) tname
+      real*8 tbias_avgref
+      real*8 tbiascval
       parameter (tname='test_tbias_sample')
       data order  / 1, 3, 2, 5, 4, 6 /
 c
@@ -575,7 +606,7 @@ c
       call tbias_scratch ('tbias_sample')
       add(1) = 'tbiasterm only'
       add(2) = 'torsion-bias 3 1 2 3 2.0 180.0 2'
-      add(3) = 'bias-interval 5'
+      add(3) = 'torsion-bias-interval 5'
       call tbias_load (3,add)
       call assert_int (tbiasint,5,tname//' interval')
 c
@@ -621,16 +652,8 @@ c
 c     the running sum must match the direct exponential average
 c
       kt = gasconst * 300.0d0
-      bmax = bsave(1)
-      do i = 2, 6
-         bmax = max(bmax,bsave(i))
-      end do
-      s = 0.0d0
-      do i = 1, 6
-         s = s + exp((bsave(i)-bmax)/kt)
-      end do
-      cref = -bmax - kt*log(s/6.0d0)
-      corr = -tbmax - tbkt*log(tbsum/dble(ntbsamp))
+      cref = tbias_avgref (6,bsave,kt)
+      corr = tbiascval ()
       call assert_real (corr,cref,1.0d-12,tname//' running average')
       call assert_logical (bsave(2).gt.bsave(1),.true.,
      &                     tname//' sample above the largest')
@@ -681,6 +704,119 @@ c
       end
 c
 c
+c     ###############################################################
+c     ##                                                           ##
+c     ##  subroutine test_tbias_add  --  store given bias samples  ##
+c     ##                                                           ##
+c     ###############################################################
+c
+c
+c     "test_tbias_add" stores more given samples than the first
+c     allocation of the sample buffer holds, in a run continued from
+c     an earlier one, and checks that every sample is kept across the
+c     growth of the buffer with its step offset, that the bias energy
+c     component is left alone, that the running average matches the
+c     direct average of the samples, and that the bias file rows give
+c     the step, time, lambda, bias energy and OST bias of each sample
+c
+c
+      subroutine test_tbias_add
+      use bath
+      use energi
+      use tbias
+      use units
+      implicit none
+      integer nadd
+      parameter (nadd=70)
+      integer i,k,nrow
+      integer krow(4)
+      real*8 kt,corr,cref
+      real*8 dstep,dlmda,dener,dvost
+      real*8 tbias_avgref
+      real*8 tbiascval
+      real*8 b(nadd),tab(5,nadd)
+      logical found
+      character*80 add(4)
+      character*(*) tname
+      parameter (tname='test_tbias_add')
+      data krow  / 1, 64, 65, 70 /
+c
+c
+      call tbias_scratch ('tbias_add')
+      add(1) = 'tbiasterm only'
+      add(2) = 'torsion-bias 3 1 2 3 2.0 180.0 2'
+      call tbias_load (2,add)
+c
+c     start the bias file, then continue from step 1000 at 1 ps
+c
+      kelvin = 300.0d0
+      call prttbiashead (0.001d0)
+      call assert_logical (size(tbener).lt.nadd,.true.,
+     &                     tname//' buffer must grow')
+      tbstep0 = 1000
+      tbtime0 = 1.0d0
+c
+c     store samples that both exceed and fall below the largest
+c
+      etb = 123.0d0
+      do i = 1, nadd
+         b(i) = 0.5d0*sin(0.7d0*dble(i)) + 0.01d0*dble(i)
+         call tbiasadd (5*i,0.01d0*dble(i),b(i),0.001d0*dble(i))
+      end do
+      call assert_real (etb,123.0d0,0.0d0,tname//' component kept')
+      call assert_int (ntbbuf,nadd,tname//' buffered samples')
+      call assert_int (ntbsamp,nadd,tname//' sample count')
+c
+c     every sample is kept across the growth of the buffer
+c
+      dstep = 0.0d0
+      dlmda = 0.0d0
+      dener = 0.0d0
+      dvost = 0.0d0
+      do i = 1, nadd
+         dstep = max(dstep,abs(dble(tbstep(i)-1000-5*i)))
+         dlmda = max(dlmda,abs(tblmda(i)-0.01d0*dble(i)))
+         dener = max(dener,abs(tbener(i)-b(i)))
+         dvost = max(dvost,abs(tbvost(i)-0.001d0*dble(i)))
+      end do
+      call assert_real (dstep,0.0d0,0.0d0,tname//' steps kept')
+      call assert_real (dlmda,0.0d0,0.0d0,tname//' lambdas kept')
+      call assert_real (dener,0.0d0,0.0d0,tname//' energies kept')
+      call assert_real (dvost,0.0d0,0.0d0,tname//' OST biases kept')
+c
+c     the running sum must match the direct exponential average
+c
+      kt = gasconst * 300.0d0
+      cref = tbias_avgref (nadd,b,kt)
+      corr = tbiascval ()
+      call assert_real (corr,cref,1.0d-12,tname//' running average')
+c
+c     the samples are written to the bias file
+c
+      call savetbias
+      call assert_int (ntbbuf,0,tname//' buffer emptied')
+      call tbias_table ('trpcage.bias',nadd,nrow,tab,found)
+      call assert_logical (found,.true.,tname//' file found')
+      call assert_int (nrow,nadd,tname//' file rows')
+      do k = 1, 4
+         i = krow(k)
+         call assert_int (nint(tab(1,i)),1000+5*i,tname//' file step')
+         call assert_real (tab(2,i),1.0d0+0.005d0*dble(i),1.0d-8,
+     &                     tname//' file time')
+         call assert_real (tab(3,i),0.01d0*dble(i),1.0d-8,
+     &                     tname//' file lambda')
+         call assert_real (tab(4,i),b(i),1.0d-8,tname//' file energy')
+         call assert_real (tab(5,i),0.001d0*dble(i),1.0d-8,
+     &                     tname//' file OST bias')
+      end do
+      tbiasrun = .false.
+      call popdir
+      call tnist_clean ('tbias_add')
+      call final
+      return
+      end
+c
+c
 c     #############################################################
 c     ##                                                         ##
 c     ##  subroutine test_tbias_append  --  continued bias file  ##
@@ -691,7 +827,8 @@ c
 c     "test_tbias_append" checks that an adaptive lambda run whose
 c     history has earlier steps continues the latest bias file after
 c     its last step and time, or after the restored history step when
-c     that is later, that a record cut short without a line end is
+c     that is later, taking samples on the steps an uninterrupted run
+c     would sample, that a record cut short without a line end is
 c     removed before new samples are appended, that a history with no
 c     earlier steps starts a new version of the file, that a history
 c     with earlier steps but no bias file starts one after its steps,
@@ -705,7 +842,7 @@ c
       use mutant
       use tbias
       implicit none
-      integer nrow,unit
+      integer istep,nrow,unit
       integer freeunit
       real*8 tab(5,10)
       logical found,exist
@@ -718,7 +855,7 @@ c
       call tbias_scratch ('tbias_append')
       add(1) = 'tbiasterm only'
       add(2) = 'torsion-bias 3 1 2 3 2.0 180.0 2'
-      add(3) = 'bias-interval 5'
+      add(3) = 'torsion-bias-interval 5'
       call tbias_load (3,add)
       kelvin = 300.0d0
       lambda = 0.5d0
@@ -773,26 +910,29 @@ c
       call assert_real (tab(3,nrow),0.5d0,1.0d-12,tname//' cut lambda')
 c
 c     a history restored past the last sample, as after a run that
-c     ended between samples, sets the step and time of new samples
+c     ended between samples, sets the step and time of new samples,
+c     which stay on the steps of an uninterrupted run
 c
       lmdastep = 23
       call prttbiashead (0.001d0)
       call assert_int (tbstep0,23,tname//' history step')
       call assert_real (tbtime0,0.023d0,1.0d-12,tname//' history time')
-      call tbiasdyn (5)
+      do istep = 1, 5
+         call tbiasdyn (istep)
+      end do
       call savetbias
       call tbias_table ('trpcage.bias',10,nrow,tab,found)
       call assert_int (nrow,5,tname//' history rows')
-      call assert_real (tab(1,nrow),28.0d0,0.0d0,
+      call assert_real (tab(1,nrow),25.0d0,0.0d0,
      &                  tname//' history sample step')
-      call assert_real (tab(2,nrow),0.028d0,1.0d-12,
+      call assert_real (tab(2,nrow),0.025d0,1.0d-12,
      &                  tname//' history sample time')
 c
 c     a history step before the last sample keeps the last sample
 c
-      lmdastep = 25
+      lmdastep = 24
       call prttbiashead (0.001d0)
-      call assert_int (tbstep0,28,tname//' earlier history step')
+      call assert_int (tbstep0,25,tname//' earlier history step')
 c
 c     a history with no earlier steps starts a new version
 c
@@ -868,7 +1008,7 @@ c
       call tbias_scratch ('tbias_window')
       add(1) = 'tbiasterm only'
       add(2) = 'torsion-bias 3 1 2 3 2.0 180.0 2'
-      add(3) = 'bias-interval 5'
+      add(3) = 'torsion-bias-interval 5'
       call tbias_load (3,add)
       e = energy ()
       kelvin = 300.0d0
@@ -907,19 +1047,45 @@ c
 c
 c     "test_tbias_refuse" checks that two bias lines for the same
 c     classes are refused, that a line matching no torsion is
-c     reported, and that the Hessian and potential smoothing refuse
-c     the bias
+c     reported but not a line for classes replaced by atom lines on
+c     every angle it matches, and that the Hessian and potential
+c     smoothing refuse the bias
 c
 c
       subroutine test_tbias_refuse
+      use tbias
       implicit none
-      integer ist
+      integer k,m,ist
+      character*24 atm
+      character*80 add(2),line(3)
       logical found
       character*(*) tname
       parameter (tname='test_tbias_refuse')
 c
 c
       call tbias_scratch ('tbias_refuse')
+c
+c     a line for the classes replaced by atom lines on every angle
+c     it matches still matched them, so it is not reported
+c
+      add(1) = 'tbiasterm'
+      add(2) = 'torsion-bias 3 1 2 3 2.0 180.0 2'
+      call tbias_load (2,add)
+      call assert_int (ntbias,3,tname//' replaced class count')
+      do k = 1, 3
+         write (atm,'(4i6)')  (-itbias(m,k),m=1,4)
+         line(k) = 'torsion-bias '//atm//' 0.5 0.0 1'
+      end do
+      call final
+      call tbias_newkey (add(1),add(2),line(1))
+      call tnist_append ('trpcage.key',line(2))
+      call tnist_append ('trpcage.key',line(3))
+      call run_prog ('analyze','trpcage E','out.txt',ist)
+      if (ist .eq. -1)  goto 10
+      call assert_int (ist,0,tname//' replaced class status')
+      call fephas ('out.txt','Matches no Torsion',found)
+      call assert_logical (found,.false.,
+     &                     tname//' replaced class not reported')
 c
 c     two lines for the same classes in opposite orders
 c
@@ -1076,10 +1242,10 @@ c
       subroutine test_tbias_dynamic
       use units
       implicit none
-      integer i,ist,nrow
+      integer ist,nrow
       real*8 value,err,temp
-      real*8 kt,bmax,s,cref
-      real*8 b(10)
+      real*8 kt,cref
+      real*8 tbias_avgref
       real*8 tab(5,10)
       logical found,exist
       character*(*) tname
@@ -1088,7 +1254,7 @@ c
 c
       call tbias_scratch ('tbias_dynamic')
       call tbias_newkey ('tbiasterm','torsion-bias 3 1 2 3 2.0 180.0 2',
-     &                   'bias-interval 5')
+     &                   'torsion-bias-interval 5')
       call run_prog ('dynamic','trpcage 20 1.0 0.01 2 300','out.txt',
      &               ist)
       if (ist .eq. -1)  goto 10
@@ -1105,19 +1271,8 @@ c
 c
 c     the printed correction is the average over the file samples
 c
-      do i = 1, nrow
-         b(i) = tab(4,i)
-      end do
       kt = gasconst * 300.0d0
-      bmax = b(1)
-      do i = 2, nrow
-         bmax = max(bmax,b(i))
-      end do
-      s = 0.0d0
-      do i = 1, nrow
-         s = s + exp((b(i)-bmax)/kt)
-      end do
-      cref = -bmax - kt*log(s/dble(nrow))
+      cref = tbias_avgref (nrow,tab(4,1:nrow),kt)
       call barfind ('out.txt','Bias Correction :',found,value,err)
       call assert_logical (found,.true.,tname//' correction printed')
       call assert_real (value,cref,1.0d-4,tname//' correction value')
@@ -1551,6 +1706,39 @@ c
       goto 10
    20 continue
       close (unit=unit)
+      return
+      end
+c
+c
+c     #########################################################
+c     ##                                                     ##
+c     ##  function tbias_avgref  --  direct bias correction  ##
+c     ##                                                     ##
+c     #########################################################
+c
+c
+c     "tbias_avgref" finds the bias correction -kT ln <exp(b/kT)>
+c     of "n" bias energy samples directly, relative to the largest
+c     sample, as the reference for the running and printed values
+c
+c
+      function tbias_avgref (n,b,kt)
+      implicit none
+      integer i,n
+      real*8 tbias_avgref
+      real*8 kt,bmax,s
+      real*8 b(*)
+c
+c
+      bmax = b(1)
+      do i = 2, n
+         bmax = max(bmax,b(i))
+      end do
+      s = 0.0d0
+      do i = 1, n
+         s = s + exp((b(i)-bmax)/kt)
+      end do
+      tbias_avgref = -bmax - kt*log(s/dble(n))
       return
       end
 c

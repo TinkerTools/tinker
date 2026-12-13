@@ -2332,6 +2332,7 @@ c
       real*8 temp,kt,skip
       real*8 dt,ratio,tol,lmda
       real*8 amax,as,as2,wmax,ws
+      real*8 kasum2
       real*8 cb,bsum,bsum2
       real*8 dc,dcse
       real*8 barsd,random
@@ -2525,7 +2526,8 @@ c
          wse(j) = 0.0d0
          if (nblk .ge. 2) then
 c
-c     block i ends at sample i*n/nblk, found without overflow
+c     block i ends at sample i*n/nblk, found without overflow; the
+c     block sums of squares are not needed
 c
             nq = n / nblk
             nr = mod(n,nblk)
@@ -2534,7 +2536,7 @@ c
                lo = hi + 1
                hi = i*nq + (i*nr)/nblk
                call tbiassum (hi-lo+1,vals(lo),vwgt(lo),kt,kamax(i),
-     &                        kasum(i),as2,kwmax(i),kwsum(i))
+     &                        kasum(i),kasum2,kwmax(i),kwsum(i))
             end do
             bsum = 0.0d0
             bsum2 = 0.0d0
@@ -2760,7 +2762,7 @@ c
       rewind (unit=iarc)
       call readxyz (iarc)
       call mechanic
-      if (.not.use_tbias .or. ntbias.eq.0) then
+      if (.not. use_tbias) then
          close (unit=iarc)
          write (iout,40)
    40    format (/,' TBIASARC  --  The Keyfile Gives no Torsion Bias',

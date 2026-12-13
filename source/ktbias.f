@@ -21,7 +21,7 @@ c     keywords:
 c
 c     TORSION-BIAS   [cla]  [clb]  [clc]  [cld]  [V1  ph1  n1  ...]
 c     TORSION-BIAS   [-ia]  [-ib]  [-ic]  [-id]  [V1  ph1  n1  ...]
-c     BIAS-INTERVAL  [steps]
+c     TORSION-BIAS-INTERVAL  [steps]
 c
 c     a bias has the form and units of a "torsion" parameter, with up
 c     to six Fourier terms, and is added on top of the torsional
@@ -59,11 +59,12 @@ c
       real*8, allocatable :: ls(:,:)
       logical header,isatom
       logical, allocatable :: lkf(:)
+      logical, allocatable :: lhit(:)
       logical, allocatable :: latom(:)
       character*16 pt
       character*16, allocatable :: lkey(:)
       character*240 term
-      character*20 keyword
+      character*24 keyword
       character*240 record
       character*240 string
       character*240, allocatable :: lrec(:)
@@ -96,7 +97,7 @@ c
          call gettext (record,keyword,next)
          call upcase (keyword)
          string = record(next:240)
-         if (keyword(1:14) .eq. 'BIAS-INTERVAL ') then
+         if (keyword(1:22) .eq. 'TORSION-BIAS-INTERVAL ') then
             read (string,*,err=10,end=10)  tbiasint
    10       continue
             tbiasint = max(1,tbiasint)
@@ -114,6 +115,7 @@ c
       allocate (ls(6,max(1,nrec)))
       allocate (lmat(max(1,nrec)))
       allocate (lkf(max(1,nrec)))
+      allocate (lhit(max(1,nrec)))
       allocate (latom(max(1,nrec)))
       allocate (latm(4,max(1,nrec)))
       nl = 0
@@ -214,6 +216,7 @@ c
             lkey(nl) = pt
             lrec(nl) = record
             lmat(nl) = 0
+            lhit(nl) = .false.
             lkf(nl) = (i .gt. np)
             latom(nl) = isatom
             latm(1,nl) = ia
@@ -241,13 +244,15 @@ c
             if (.not.latom(j) .and. lkey(j).eq.pt) then
                lmap(i) = j
                lmat(j) = lmat(j) + 1
+               lhit(j) = .true.
                exit
             end if
          end do
       end do
 c
 c     a line giving the atoms of a torsional angle replaces any
-c     line matching its atom classes, and must match an angle
+c     line matching its atom classes, which then no longer counts
+c     that angle, and must match an angle
 c
       do j = 1, nl
          if (latom(j)) then
@@ -260,6 +265,7 @@ c
      &              ic.eq.latm(3,j) .and. id.eq.latm(4,j)) .or.
      &             (id.eq.latm(1,j) .and. ic.eq.latm(2,j) .and.
      &              ib.eq.latm(3,j) .and. ia.eq.latm(4,j))) then
+                  if (lmap(i) .gt. 0)  lmat(lmap(i)) = lmat(lmap(i)) - 1
                   lmap(i) = j
                   lmat(j) = lmat(j) + 1
                   goto 50
@@ -330,7 +336,7 @@ c
      &                       (lv(k,j),nint(ls(k,j)),k=1,6)
    70       format (2x,4i4,1x,6(f6.2,i4))
          end if
-         if (lmat(j) .eq. 0) then
+         if (.not. lhit(j)) then
             write (iout,80)  lrec(j)(1:60)
    80       format (/,' KTBIAS  --  Warning, TORSION-BIAS Line',
      &                 ' Matches no Torsion :  ',a)
@@ -358,8 +364,9 @@ c
          end if
       end do
 c
-c     keep each line that matches a torsion as it is written in the
-c     header of a bias file, with atoms as negative numbers, in order
+c     keep each line that sets the bias of a torsion as it is written
+c     in the header of a bias file, with atoms as negative numbers,
+c     in order
 c
       allocate (tbterm(max(1,nl)))
       do j = 1, nl
@@ -388,6 +395,7 @@ c
       deallocate (ls)
       deallocate (lmat)
       deallocate (lkf)
+      deallocate (lhit)
       deallocate (latom)
       deallocate (latm)
       deallocate (lmap)

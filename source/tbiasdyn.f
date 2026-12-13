@@ -191,7 +191,7 @@ c
       write (string,'(f10.3)')  max(0.0d0,kelvin)
       read (string,*)  tnow
       call chkbiasset (rname,'Temperature',tnow,temp0,tbiasfile)
-      call chkbiasset (rname,'BIAS-INTERVAL',dble(tbiasint),
+      call chkbiasset (rname,'TORSION-BIAS-INTERVAL',dble(tbiasint),
      &                 dble(nint0),tbiasfile)
       write (string,'(f10.4)')  1000.0d0*dt
       read (string,*)  dtnow
@@ -308,16 +308,19 @@ c     ###############################################################
 c
 c
 c     "tbiasdyn" takes a sample of the torsional bias energy at a
-c     dynamics step every "tbiasint" steps, keeps it for the file,
-c     and adds it to the running exponential average of this run;
-c     in a run over lambda windows only production steps are used
+c     dynamics step every "tbiasint" steps, counted from the start of
+c     a continued history so a restart keeps the same sample steps,
+c     keeps it for the file, and adds it to the running exponential
+c     average of this run; in a run over lambda windows only
+c     production steps are used
 c
 c     in orthogonal space tempering the sample also keeps the g
 c     kernel bias at the current lambda and dU/dlambda, the one part
 c     of a lambda bias that depends on the coordinates at a fixed
 c     lambda, so the analysis can weight it out of each lambda bin;
 c     it is called before the history and lambda are advanced, so
-c     this is the bias that drove the step
+c     this is the bias that drove the step; "tbiasadd" stores the
+c     sample
 c
 c
       subroutine tbiasdyn (istep)
@@ -327,18 +330,15 @@ c
       use ost
       use tbias
       implicit none
-      integer istep
-      integer iprod,nb
-      integer, allocatable :: itmp(:)
+      integer istep,iprod
       real*8 b,esave,vost
       real*8 dgdl,dgdfl
-      real*8, allocatable :: rtmp(:)
 c
 c
 c     only take a sample at the requested interval
 c
       if (.not. tbiasrun)  return
-      if (mod(istep,tbiasint) .ne. 0)  return
+      if (mod(tbstep0+istep,tbiasint) .ne. 0)  return
 c
 c     nothing is sampled while a lambda window is equilibrating
 c
@@ -366,6 +366,41 @@ c
          end if
       end if
 c
+c     store the sample and add it to the running average
+c
+      call tbiasadd (istep,lambda,b,vost)
+      return
+      end
+c
+c
+c     ######################################################
+c     ##                                                  ##
+c     ##  subroutine tbiasadd  --  store one bias sample  ##
+c     ##                                                  ##
+c     ######################################################
+c
+c
+c     "tbiasadd" stores one torsional bias sample, taken at step
+c     "istep" of this run at lambda "lmda", with bias energy "b" and
+c     OST g kernel bias "vost", until it is written to the file, and
+c     adds it to the running exponential average of this run; it is
+c     called by "tbiasdyn" and by Tinker9, which finds the sample
+c     itself
+c
+c
+      subroutine tbiasadd (istep,lmda,b,vost)
+      use tbias
+      implicit none
+      integer istep,nb
+      integer, allocatable :: itmp(:)
+      real*8 lmda,b,vost
+      real*8, allocatable :: rtmp(:)
+c
+c
+c     the sample buffers exist only once the bias file is set up
+c
+      if (.not. tbiasrun)  return
+c
 c     grow the sample buffer if it is full
 c
       nb = size(tbener)
@@ -388,7 +423,7 @@ c     store the sample until it is written to the file
 c
       ntbbuf = ntbbuf + 1
       tbstep(ntbbuf) = tbstep0 + istep
-      tblmda(ntbbuf) = lambda
+      tblmda(ntbbuf) = lmda
       tbener(ntbbuf) = b
       tbvost(ntbbuf) = vost
 c
@@ -461,6 +496,7 @@ c     "tbiascorr" prints the free energy correction that removes the
 c     torsional bias from the samples of a fixed lambda run, as
 c     c = -kT ln <exp(bias/kT)> over every sample of this run; the
 c     correction is added to a free energy found under the bias
+c     and is found by "tbiascval"
 c
 c
       subroutine tbiascorr
@@ -468,7 +504,7 @@ c
       use iounit
       use tbias
       implicit none
-      real*8 corr
+      real*8 tbiascval
 c
 c
 c     the correction needs a fixed lambda and a temperature
@@ -480,9 +516,35 @@ c
 c
 c     print the correction found from the running sum
 c
-      corr = -tbmax - tbkt*log(tbsum/dble(ntbsamp))
-      write (iout,10)  corr
+      write (iout,10)  tbiascval ()
    10 format (/,' Bias Correction :',f17.4,' Kcal/mol')
+      return
+      end
+c
+c
+c     ###########################################################
+c     ##                                                       ##
+c     ##  function tbiascval  --  bias correction of this run  ##
+c     ##                                                       ##
+c     ###########################################################
+c
+c
+c     "tbiascval" returns the free energy correction of this run,
+c     -kT ln <exp(bias/kT)> over its samples, from the running sum
+c     kept relative to the largest sample; it is zero before any
+c     sample is taken or without a temperature
+c
+c
+      function tbiascval ()
+      use tbias
+      implicit none
+      real*8 tbiascval
+c
+c
+      tbiascval = 0.0d0
+      if (ntbsamp.gt.0 .and. tbkt.gt.0.0d0) then
+         tbiascval = -tbmax - tbkt*log(tbsum/dble(ntbsamp))
+      end if
       return
       end
 c
