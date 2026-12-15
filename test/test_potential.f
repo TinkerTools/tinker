@@ -24,7 +24,9 @@ c
       call test_potential_tip3p
       call test_potential_amoeba
       call test_potential_hippo
-      call test_potential_pyramid
+      call test_potential_pyramid ('V')
+      call test_potential_pyramid ('H')
+      call test_potential_pyramid ('A')
       end
 c
 c
@@ -161,19 +163,21 @@ c     the multipoles from a start with an axial hydrogen quadrupole;
 c     the PYRAMID and PYRAMID-FRAME PLANE keywords are in the keyfile,
 c     which fitting hides, and the hydrogen sites use their plane
 c     frame, which is not axial, so the fit must keep the pyramid sites
-c     and their frame, and recover the distinct target Qxx and Qyy
+c     and their frame, and recover the distinct target Qxx and Qyy;
+c     "meas" is the pyramidality measure set in both keyfiles
 c
 c
-      subroutine test_potential_pyramid
+      subroutine test_potential_pyramid (meas)
       implicit none
       integer ist,iout2,freeunit
       real*8 d(3),q(6)
       logical skiptest,found
+      character*1 meas
       character*72 cname
-      character*240 line
+      character*240 line,tkey
 c
 c
-      cname = 'test_potential_pyramid'
+      cname = 'test_potential_pyramid_'//meas
       if (skiptest(cname,'pyramid',3))  return
       call pushdir ('file/potential')
       call execute_command_line ('rm -f pyr3ref.grid pyr3ref.pot* '//
@@ -181,7 +185,10 @@ c
 c
 c     target potential on a grid from the reference multipoles
 c
-      call run_prog ('potential','3 pyr3ref Y','out.txt',ist)
+      call pyrmkey ('pyr3ref.key',meas,tkey)
+      call run_prog ('potential','-k '//trim(tkey)//' 3 pyr3ref Y',
+     &               'out.txt',ist)
+      call pyrrmkey (meas)
       if (ist .eq. -1) then
          call popdir
          return
@@ -191,8 +198,10 @@ c
 c
 c     fit from the starting multipoles, without restraints
 c
-      call run_prog ('potential','6 pyr3fold pyr3fold n 0.001',
-     &               'out.txt',ist)
+      call pyrmkey ('pyr3fold.key',meas,tkey)
+      call run_prog ('potential','-k '//trim(tkey)//
+     &               ' 6 pyr3fold pyr3fold n 0.001','out.txt',ist)
+      call pyrrmkey (meas)
       call assert_int (ist,0,trim(cname)//' fit status')
 c
 c     read the fitted hydrogen multipole from the output keyfile

@@ -34,9 +34,11 @@ c
 c
 c
 c     rotate local multipoles to global frame at each site; pyramid
-c     sites first build their multipoles at the current pyramidality
+c     sites first build their multipoles at the current pyramidality,
+c     once "pyrchk" has confirmed their measures are defined
 c
       call upcase (poltype)
+      if (use_pyramid)  call pyrchk
       if (poltype .eq. 'MPOLE') then
          do i = 1, n
             if (pollist(i) .ne. 0) then

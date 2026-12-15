@@ -29,8 +29,9 @@ c     vector from the site (triple atom 1) to the center, y is the
 c     plane frame y, and x = y x z, the normalized plane normal less
 c     its component along z; this is the plane frame turned about y
 c
-c     pyramidality: V = e1.(e2 x e3) with unit vectors from the center
-c     to the triple atoms, and u = V/Vref (plus the testing offset)
+c     pyramidality: u = q/qref (plus the testing offset), with q the
+c     measure V, H or A of the site from "pyrqval", computed from the
+c     unit vectors from the center to the triple atoms
 c
 c     dadr(p,k,q,s) is the derivative of a(p,k) with respect to
 c     coordinate q of the atom in slot s, and dudr(q,s) that of u
@@ -40,10 +41,10 @@ c
       use atoms
       use pyramid
       implicit none
-      integer i,j,k,l,s,q
+      integer i,k,l,s,q
       integer mode
       integer iat(4)
-      real*8 u,vol,nn,xn
+      real*8 u,qv,dst,nn,xn
       real*8 wn,dotw
       real*8 dotzw,dotz,dotx
       real*8 a(3,3)
@@ -54,7 +55,7 @@ c
       real*8 nv(3),xt(3)
       real*8 xa(3),ya(3),za(3)
       real*8 dl(3),e(3,3)
-      real*8 cr(3)
+      real*8 g(3,3)
       real*8 db(3),dc(3),dw(3)
       real*8 dn(3),dz(3)
       real*8 dxt(3),dx(3),dy(3)
@@ -126,33 +127,20 @@ c
 c
 c     pyramidality from unit vectors from the center atom
 c
-      do k = 1, 3
-         dl(k) = sqrt((r(1,k)-r(1,4))**2 + (r(2,k)-r(2,4))**2
-     &                   + (r(3,k)-r(3,4))**2)
-         do q = 1, 3
-            e(q,k) = (r(q,k)-r(q,4)) / dl(k)
-         end do
-      end do
-      vol = e(1,1)*(e(2,2)*e(3,3)-e(3,2)*e(2,3))
-     &         + e(2,1)*(e(3,2)*e(1,3)-e(1,2)*e(3,3))
-     &         + e(3,1)*(e(1,2)*e(2,3)-e(2,2)*e(1,3))
-      u = vol/pyrvref(i) + pyrudel(i)
+      call pyrunit (i,e,dl)
+      call pyrqval (pyrmeas(i),e,qv,g,mode.ge.1,dst)
+      u = qv/pyrqref(i) + pyrudel(i)
       if (mode .lt. 1)  return
 c
-c     derivative of u; dV/dr_k = (1 - e_k e_k) (e_j x e_l) / |d_k|
+c     derivative of u; dq/dr_k = (1 - e_k e_k) (dq/de_k) / |d_k|
 c
       do q = 1, 3
          dudr(q,4) = 0.0d0
       end do
       do k = 1, 3
-         j = mod(k,3) + 1
-         l = mod(k+1,3) + 1
-         cr(1) = e(2,j)*e(3,l) - e(3,j)*e(2,l)
-         cr(2) = e(3,j)*e(1,l) - e(1,j)*e(3,l)
-         cr(3) = e(1,j)*e(2,l) - e(2,j)*e(1,l)
-         dotx = e(1,k)*cr(1) + e(2,k)*cr(2) + e(3,k)*cr(3)
+         dotx = e(1,k)*g(1,k) + e(2,k)*g(2,k) + e(3,k)*g(3,k)
          do q = 1, 3
-            dudr(q,k) = (cr(q)-dotx*e(q,k)) / (dl(k)*pyrvref(i))
+            dudr(q,k) = (g(q,k)-dotx*e(q,k)) / (dl(k)*pyrqref(i))
             dudr(q,4) = dudr(q,4) - dudr(q,k)
          end do
       end do
@@ -227,6 +215,201 @@ c
             end if
          end do
       end do
+      return
+      end
+c
+c
+c     ###############################################################
+c     ##                                                           ##
+c     ##  subroutine pyrunit  --  unit vectors from a site center  ##
+c     ##                                                           ##
+c     ###############################################################
+c
+c
+c     "pyrunit" finds the unit vectors e(:,k) from the center atom of
+c     a pyramid site to its triple atoms, and their lengths dl(k)
+c
+c
+      subroutine pyrunit (i,e,dl)
+      use atoms
+      use pyramid
+      implicit none
+      integer i,k,q,ia,ic
+      real*8 e(3,3),dl(3)
+c
+c
+c     vectors from the center to each triple atom, then normalize
+c
+      ic = pyrcen(i)
+      do k = 1, 3
+         ia = pyrtri(k,i)
+         e(1,k) = x(ia) - x(ic)
+         e(2,k) = y(ia) - y(ic)
+         e(3,k) = z(ia) - z(ic)
+         dl(k) = sqrt(e(1,k)**2 + e(2,k)**2 + e(3,k)**2)
+         do q = 1, 3
+            e(q,k) = e(q,k) / dl(k)
+         end do
+      end do
+      return
+      end
+c
+c
+c     #################################################################
+c     ##                                                             ##
+c     ##  subroutine pyrchk  --  check pyramid measures are defined  ##
+c     ##                                                             ##
+c     #################################################################
+c
+c
+c     "pyrchk" stops if the measure of any pyramid site is undefined
+c     or about to jump at the current coordinates; it runs serially
+c     at setup and from "rotpole" before each multipole rotation, as
+c     "pyrgeom" itself is also called inside threaded loops
+c
+c
+      subroutine pyrchk
+      use iounit
+      use pyramid
+      implicit none
+      integer i,ii
+      real*8 qv,dst
+      real*8 e(3,3),g(3,3)
+      real*8 dl(3)
+c
+c
+c     the volume measure is defined for every triple, and each
+c     neighbor site shares the triple of its center
+c
+      do ii = 1, npyr
+         i = ipyr(ii)
+         if (pyrmeas(i).eq.'V' .or. pyrcen(i).ne.i)  cycle
+         call pyrunit (i,e,dl)
+         call pyrqval (pyrmeas(i),e,qv,g,.false.,dst)
+         if (dst .lt. 1.0d-3) then
+            write (iout,10)  i,pyrmeas(i)
+   10       format (/,' PYRCHK  --  Pyramid Site',i8,' Has a',
+     &                 ' Degenerate Triple for Measure ',a1)
+            call fatal
+         end if
+      end do
+      return
+      end
+c
+c
+c     ################################################################
+c     ##                                                            ##
+c     ##  subroutine pyrqval  --  pyramidality measure of a triple  ##
+c     ##                                                            ##
+c     ################################################################
+c
+c
+c     "pyrqval" finds the pyramidality measure q of the unit vectors
+c     e(:,k) from a center to its three triple atoms, and if "dog" is
+c     set its derivatives g(:,k) with respect to each unit vector
+c     taken as free; "meas" is V, H or A as in the pyramid module,
+c     and "dst" measures the distance from the triples where q is
+c     undefined or jumps, which it reaches at zero
+c
+c     with cr_k = e_j x e_l for (j,l) the cyclic successors of k:
+c
+c     V:  q = V = e1.(e2 x e3),  g_k = cr_k
+c     H:  N = cr_1 + cr_2 + cr_3,  q = V/|N|,
+c         g_k = cr_k/|N| - V ((e_j-e_l) x N)/|N|**3
+c     A:  D = 1 + e1.e2 + e2.e3 + e3.e1,  q = (2/3) atan2(V,-D),
+c         g_k = (2/3) (V (e_j+e_l) - D cr_k) / (V**2+D**2)
+c
+c     V is defined everywhere, and dst is one; H is undefined where
+c     two bonds are parallel, and dst is |N|; A jumps between +120
+c     and -120 degrees at a planar triple with all bonds within a
+c     half-plane, where V = 0 and D > 0, and is undefined where also
+c     D = 0, at a planar triple with two bonds antiparallel, so dst
+c     is |V| for D >= 0 and sqrt(V**2+D**2) for D < 0, continuous at
+c     D = 0 and zero exactly on those triples
+c
+c
+      subroutine pyrqval (meas,e,q,g,dog,dst)
+      implicit none
+      integer j,k,l,p
+      real*8 q,dst,v,d,f
+      real*8 e(3,3)
+      real*8 g(3,3)
+      real*8 cr(3,3)
+      real*8 nv(3),t(3)
+      logical dog
+      character*1 meas
+c
+c
+c     cross products of the unit vector pairs and triple product
+c
+      do k = 1, 3
+         j = mod(k,3) + 1
+         l = mod(k+1,3) + 1
+         cr(1,k) = e(2,j)*e(3,l) - e(3,j)*e(2,l)
+         cr(2,k) = e(3,j)*e(1,l) - e(1,j)*e(3,l)
+         cr(3,k) = e(1,j)*e(2,l) - e(2,j)*e(1,l)
+      end do
+      v = e(1,1)*cr(1,1) + e(2,1)*cr(2,1) + e(3,1)*cr(3,1)
+c
+c     volume measure is the triple product itself
+c
+      if (meas .eq. 'V') then
+         q = v
+         dst = 1.0d0
+         if (dog) then
+            do k = 1, 3
+               do p = 1, 3
+                  g(p,k) = cr(p,k)
+               end do
+            end do
+         end if
+c
+c     height measure from the normal to the plane of the tips
+c
+      else if (meas .eq. 'H') then
+         do p = 1, 3
+            nv(p) = cr(p,1) + cr(p,2) + cr(p,3)
+         end do
+         dst = sqrt(nv(1)**2 + nv(2)**2 + nv(3)**2)
+         q = v / dst
+         if (dog) then
+            f = v / dst**3
+            do k = 1, 3
+               j = mod(k,3) + 1
+               l = mod(k+1,3) + 1
+               do p = 1, 3
+                  t(p) = e(p,j) - e(p,l)
+               end do
+               g(1,k) = cr(1,k)/dst - f*(t(2)*nv(3)-t(3)*nv(2))
+               g(2,k) = cr(2,k)/dst - f*(t(3)*nv(1)-t(1)*nv(3))
+               g(3,k) = cr(3,k)/dst - f*(t(1)*nv(2)-t(2)*nv(1))
+            end do
+         end if
+c
+c     angle measure as the mean of the three improper torsions
+c
+      else
+         d = 1.0d0
+         do p = 1, 3
+            d = d + e(p,1)*e(p,2) + e(p,2)*e(p,3) + e(p,3)*e(p,1)
+         end do
+         if (d .ge. 0.0d0) then
+            dst = abs(v)
+         else
+            dst = sqrt(v*v + d*d)
+         end if
+         q = (2.0d0/3.0d0) * atan2(v,-d)
+         if (dog) then
+            f = (2.0d0/3.0d0) / (v*v + d*d)
+            do k = 1, 3
+               j = mod(k,3) + 1
+               l = mod(k+1,3) + 1
+               do p = 1, 3
+                  g(p,k) = f * (v*(e(p,j)+e(p,l)) - d*cr(p,k))
+               end do
+            end do
+         end if
+      end if
       return
       end
 c

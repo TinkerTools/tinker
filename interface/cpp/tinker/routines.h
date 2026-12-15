@@ -490,6 +490,14 @@ void lmdawinstep_(int* istep);
 // dpyramid.f
 void pyrgeom_(int* i, double* a, double* u, int* mode, double* dadr, double* dudr);
 #define tinker_f_pyrgeom pyrgeom_
+void pyrunit_(int* i, double* e, double* dl);
+#define tinker_f_pyrunit pyrunit_
+void pyrchk_();
+#define tinker_f_pyrchk pyrchk_
+void pyrqval_(char* meas, double* e, double* q, double* g, int* dog, double* dst, tinker_fchar_len_t meas_cap);
+inline void tinker_f_pyrqval(tinker_fchars meas, double* e, double* q, double* g, int* dog, double* dst) {
+    return pyrqval_(meas.string, e, q, g, dog, dst, meas.capacity);
+}
 void pyrsite_(int* i, double* a, double* u, double* inpole, double* sc, double* outpole, double* dmpole);
 #define tinker_f_pyrsite pyrsite_
 void pyrtorq_(int* i, double* trq, double* frcx, double* frcy, double* frcz, double* de);

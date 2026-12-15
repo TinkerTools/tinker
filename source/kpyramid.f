@@ -19,7 +19,7 @@ c     frames
 c
 c     keywords:
 c
-c     PYRAMID        [type]  [Vref]
+c     PYRAMID        [type]  [ref]  [V|H|A]
 c     PYRAMID-EVEN   [type]  [DX|DY|DZ|QZZ|QXX-YY|QXY|QYZ]  [amplitude]
 c     PYRAMID-FRAME  [BOND|PLANE]
 c     PYRAMID-BOND   [type]
@@ -38,6 +38,14 @@ c     makes the plane frame their default; PYRAMID-BOND and
 c     PYRAMID-PLANE set the frame of the neighbor sites of one type;
 c     multipole values of all sites are site frame values at u = 1
 c
+c     the PYRAMID letter selects the pyramidality measure q of the
+c     type, V (volume, the default), H (height) or A (angle), defined
+c     in the pyramid module, and ref is the value of |q| that gives
+c     u = 1, within 0 < V <= 1, 0 < H < 1 or 0 < A < 120 degrees; as
+c     multipole values hold at u = 1, ref is |q| at the geometry the
+c     multipoles describe; neighbor sites take the measure and ref of
+c     their center
+c
 c     even corrections use keyfile units (e-Bohr, e-Bohr**2), where
 c     QZZ adds amp to Qzz and -amp/2 to Qxx and Qyy, QXX-YY adds amp
 c     to Qxx and -amp to Qyy, and QXY or QYZ adds amp to both of the
@@ -47,7 +55,14 @@ c
 c     the keywords are read from the parameter file and then from the
 c     keyfile, and a later PYRAMID line for a type, PYRAMID-EVEN line
 c     for a type and component, PYRAMID-FRAME line, or PYRAMID-BOND
-c     or PYRAMID-PLANE line for a type replaces an earlier one
+c     or PYRAMID-PLANE line for a type replaces an earlier one; a
+c     PYRAMID line replaces both ref and measure, which is V if the
+c     letter is omitted, unlike atomic multipoles, where the first
+c     definition of a type is kept
+c
+c     verbose or debug output lists the measure, ref, current q and u
+c     of every site, A in degrees, so ref can be read off at a chosen
+c     geometry
 c
 c
       subroutine kpyramid
@@ -56,6 +71,7 @@ c
       use inform
       use iounit
       use keys
+      use math
       use mpole
       use params
       use potent
@@ -73,14 +89,18 @@ c
       integer, allocatable :: etyp(:)
       integer, allocatable :: btyp(:)
       real*8 vr,amp,dterm,qterm
-      real*8 tol,big
+      real*8 tol,big,vmax
+      real*8 qv,qr,uv,dst
       real*8 vk(13),ck(13)
+      real*8 e(3,3),g(3,3),dl(3)
       real*8, allocatable :: pvr(:)
       real*8, allocatable :: eamp(:)
       logical header,found
       logical axial,yodd,bond
       logical defbnd,isbnd
       logical, allocatable :: bflg(:)
+      character*1 meas
+      character*1, allocatable :: pmeas(:)
       character*5 fname
       character*8 comp,word
       character*20 need
@@ -97,7 +117,8 @@ c
       if (allocated(pyrcen))  deallocate (pyrcen)
       if (allocated(pyrtri))  deallocate (pyrtri)
       if (allocated(pyrsym))  deallocate (pyrsym)
-      if (allocated(pyrvref))  deallocate (pyrvref)
+      if (allocated(pyrqref))  deallocate (pyrqref)
+      if (allocated(pyrmeas))  deallocate (pyrmeas)
       if (allocated(pyrc))  deallocate (pyrc)
       if (allocated(pyrsc))  deallocate (pyrsc)
       if (allocated(pyrudel))  deallocate (pyrudel)
@@ -120,6 +141,7 @@ c
       nrec = np + nkey
       allocate (ptyp(max(1,nrec)))
       allocate (pvr(max(1,nrec)))
+      allocate (pmeas(max(1,nrec)))
       allocate (etyp(max(1,nrec)))
       allocate (eamp(max(1,nrec)))
       allocate (ecomp(max(1,nrec)))
@@ -143,18 +165,57 @@ c
          if (keyword(1:8) .eq. 'PYRAMID ') then
             it = 0
             vr = 0.0d0
-            read (string,*,err=10,end=10)  it,vr
+            string = ' '
+            call gettext (record,string,next)
+            if (scan(string,',/') .eq. 0)
+     &         read (string,*,err=10,end=10)  it
+            string = ' '
+            call gettext (record,string,next)
+            if (scan(string,',/') .eq. 0)
+     &         read (string,*,err=10,end=10)  vr
    10       continue
-            if (it.le.0 .or. vr.le.0.0d0) then
+            word = ' '
+            call gettext (record,word,next)
+            call upcase (word)
+            meas = word(1:1)
+            if (word .eq. ' ')  meas = 'V'
+            string = ' '
+            call gettext (record,string,next)
+            if (it.le.0 .or. vr.eq.0.0d0) then
                write (iout,20)  record(1:60)
    20          format (/,' KPYRAMID  --  PYRAMID Needs an Atom Type',
-     &                    ' and Vref > 0 :  ',a)
+     &                    ' and a Reference Value :  ',a)
                call fatal
             end if
+            if (word(2:2).ne.' ' .or. (meas.ne.'V' .and. meas.ne.'H'
+     &             .and. meas.ne.'A')) then
+               write (iout,21)  record(1:60)
+   21          format (/,' KPYRAMID  --  PYRAMID Measure Must Be',
+     &                    ' V, H or A :  ',a)
+               call fatal
+            end if
+            if (string .ne. ' ') then
+               write (iout,22)  record(1:60)
+   22          format (/,' KPYRAMID  --  PYRAMID Has Text after',
+     &                    ' the Measure :  ',a)
+               call fatal
+            end if
+            vmax = 1.0d0
+            if (meas .eq. 'A')  vmax = 120.0d0
+            if (vr.le.0.0d0 .or. vr.gt.vmax .or. (vr.eq.vmax
+     &             .and. meas.ne.'V')) then
+               write (iout,23)  record(1:60)
+   23          format (/,' KPYRAMID  --  PYRAMID Reference Outside',
+     &                    ' 0 < V <= 1, 0 < H < 1 or',
+     &                 /,' 0 < A < 120 :  ',a)
+               call fatal
+            end if
+            if (meas .eq. 'A')  vr = vr / radian
             found = .false.
             do j = 1, nt
                if (ptyp(j) .eq. it) then
                   pvr(j) = vr
+                  pmeas(j) = meas
                   found = .true.
                end if
             end do
@@ -162,6 +223,7 @@ c
                nt = nt + 1
                ptyp(nt) = it
                pvr(nt) = vr
+               pmeas(nt) = meas
             end if
          else if (keyword(1:13) .eq. 'PYRAMID-EVEN ') then
             if (need .eq. ' ')  need = keyword
@@ -272,7 +334,8 @@ c
       allocate (pyrcen(n))
       allocate (pyrtri(3,n))
       allocate (pyrsym(n))
-      allocate (pyrvref(n))
+      allocate (pyrqref(n))
+      allocate (pyrmeas(n))
       allocate (pyrc(maxpole,n))
       allocate (pyrsc(n))
       allocate (pyrudel(n))
@@ -288,7 +351,8 @@ c
          do j = 1, 3
             pyrtri(j,i) = 0
          end do
-         pyrvref(i) = 0.0d0
+         pyrqref(i) = 0.0d0
+         pyrmeas(i) = 'V'
          pyrsc(i) = 1.0d0
          pyrudel(i) = 0.0d0
          do j = 1, maxpole
@@ -307,8 +371,12 @@ c     find the pyramid centers and check their frames
 c
       do i = 1, n
          vr = 0.0d0
+         meas = 'V'
          do j = 1, nt
-            if (type(i) .eq. ptyp(j))  vr = pvr(j)
+            if (type(i) .eq. ptyp(j)) then
+               vr = pvr(j)
+               meas = pmeas(j)
+            end if
          end do
          if (vr .eq. 0.0d0)  goto 90
          if (n12(i).ne.3 .or. pollist(i).eq.0) then
@@ -341,7 +409,8 @@ c
          do k = 1, 3
             pyrtri(k,i) = tri(k)
          end do
-         pyrvref(i) = vr
+         pyrqref(i) = vr
+         pyrmeas(i) = meas
    90    continue
       end do
 c
@@ -370,7 +439,8 @@ c
                pyrtri(1,j) = j
                pyrtri(2,j) = ja
                pyrtri(3,j) = jb
-               pyrvref(j) = pyrvref(i)
+               pyrqref(j) = pyrqref(i)
+               pyrmeas(j) = pyrmeas(i)
             else if (polaxe(j) .eq. 'Z-then-X') then
                write (iout,110)  j,i
   110          format (/,' KPYRAMID  --  Chiral Frame at Atom',i8,
@@ -576,27 +646,58 @@ c
       header = .true.
       do ii = 1, npyr
          i = ipyr(ii)
-         if (debug .or. (verbose.and.header)) then
+         if (debug .or. verbose) then
             if (header) then
                header = .false.
                write (iout,210)
   210          format (/,' Pyramid Multipole Sites :',
      &                 //,6x,'Atom',4x,'Center',6x,'Triple Atoms',
-     &                    10x,'Frame',9x,'Vref',5x,'Kind',/)
+     &                    10x,'Frame',5x,'Measure',4x,'Kind',/)
             end if
             fname = 'Plane'
             if (pyrbnd(i))  fname = 'Bond'
             write (iout,220)  i,pyrcen(i),(pyrtri(k,i),k=1,3),
-     &                        pyraxo(i),pyrvref(i),fname
-  220       format (2i10,3i8,4x,a8,f12.6,3x,a5)
+     &                        pyraxo(i),pyrmeas(i),fname
+  220       format (2i10,3i8,4x,a8,6x,a1,6x,a5)
          end if
       end do
+c
+c     list the reference, current value and u, A in degrees
+c
+      header = .true.
+      do ii = 1, npyr
+         i = ipyr(ii)
+         if (debug .or. verbose) then
+            call pyrunit (i,e,dl)
+            call pyrqval (pyrmeas(i),e,qv,g,.false.,dst)
+            if (header) then
+               header = .false.
+               write (iout,250)
+  250          format (/,' Pyramid Site Measures :',
+     &                 //,6x,'Atom',4x,'Measure',3x,'Reference',
+     &                    10x,'Value',14x,'u',/)
+            end if
+            qr = pyrqref(i)
+            uv = qv / qr
+            if (pyrmeas(i) .eq. 'A') then
+               qr = qr * radian
+               qv = qv * radian
+            end if
+            write (iout,260)  i,pyrmeas(i),qr,qv,uv
+  260       format (i10,7x,a1,3f15.8)
+         end if
+      end do
+c
+c     check that each site measure is defined at the input geometry
+c
+      if (npyr .ne. 0)  call pyrchk
 c
 c     perform deallocation of some local arrays
 c
   230 continue
       deallocate (ptyp)
       deallocate (pvr)
+      deallocate (pmeas)
       deallocate (etyp)
       deallocate (eamp)
       deallocate (ecomp)

@@ -13,12 +13,26 @@ c     ##################################################################
 c
 c
 c     a "pyramid" site carries a local multipole that varies with
-c     the pyramidality u = V/Vref of a three-coordinate center, where
-c     V = e1.(e2 x e3) with unit vectors from the center to the three
-c     triple atoms; in the site frame the multipole is
-c     M(u) = E + u*O + (1-u**2)*C, with E and O the even and odd parts
-c     of the parameter value at u = 1, and C the optional even
-c     correction from "pyramid-even" keywords
+c     the pyramidality u = q/qref of a three-coordinate center, where
+c     q is one of three measures of the unit vectors e1, e2 and e3
+c     from the center to the three triple atoms, chosen per type:
+c
+c       V   volume  V = e1.(e2 x e3)
+c       H   height  H = V/|N|, N = e1 x e2 + e2 x e3 + e3 x e1, the
+c           distance of the center from the plane of the three unit
+c           vector tips, or sine of the POAV pyramidalization angle
+c       A   angle   A = (2/3) atan2(V,-D), D = 1 + e1.e2 + e2.e3
+c           + e3.e1, the mean of the three improper torsions at the
+c           center measured from planar
+c
+c     all three are odd under mirroring, unchanged by reordering the
+c     triple up to that sign, and zero at planar; H and A grow with
+c     folding to the end, while V peaks at 90 degree bond angles
+c
+c     in the site frame the multipole is M(u) = E + u*O + (1-u**2)*C,
+c     with E and O the even and odd parts of the parameter value at
+c     u = 1, and C the optional even correction from "pyramid-even"
+c     keywords
 c
 c     the plane frame has z normal to the plane of the triple and
 c     odd parts dz, Qxz and Qyz; the bond frame has z along the bond
@@ -31,7 +45,9 @@ c     npyr      total number of pyramid multipole sites
 c     ipyr      atom number of each pyramid multipole site
 c     pyrcen    center atom of the site at each atom (0 = not a site)
 c     pyrtri    ordered triple atoms whose plane defines the frame
-c     pyrvref   reference V value giving u = 1 at each site
+c     pyrqref   reference measure value giving u = 1 at each site
+c               (radians for the A measure)
+c     pyrmeas   pyramidality measure of each site (V, H or A)
 c     pyrc      even correction multipoles at each site (local frame)
 c     pyrbnd    flag for a neighbor site using the bond frame
 c     pyrsc     scale factor for the even correction (mutation)
@@ -59,7 +75,7 @@ c
       integer, allocatable :: pyrcen(:)
       integer, allocatable :: pyrtri(:,:)
       integer, allocatable :: pyrsym(:)
-      real*8, allocatable :: pyrvref(:)
+      real*8, allocatable :: pyrqref(:)
       real*8, allocatable :: pyrc(:,:)
       real*8, allocatable :: pyrsc(:)
       real*8, allocatable :: pyrudel(:)
@@ -67,6 +83,7 @@ c
       real*8, allocatable :: pyrdmr(:,:)
       real*8, allocatable :: pyrdedu(:)
       real*8, allocatable :: pyrdsv(:,:)
+      character*1, allocatable :: pyrmeas(:)
       character*8, allocatable :: pyraxo(:)
       logical, allocatable :: pyrbnd(:)
       logical pyrsave

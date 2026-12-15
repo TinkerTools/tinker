@@ -22,6 +22,11 @@ c     keys cover vacuum, PME, neighbor lists, replicas, the vacuum
 c     cell dipole boundary, HIPPO-style terms, group scaling and
 c     mutation with lambda derivatives
 c
+c     the tests of the energy and its derivatives run with each
+c     pyramidality measure V, H and A; for H and A "pyrmkey" rewrites
+c     the PYRAMID lines of the fixture key with the reference of a
+c     symmetric center of the same V
+c
 c     the cluster fixture holds two methylamines (Z-Bisect N with N-H
 c     hydrogen sites, one near the reference geometry and one nearly
 c     planar), an ammonia past planar (3-Fold N, axial symmetry) and a
@@ -43,64 +48,77 @@ c
 c
       subroutine test_pyramid
       implicit none
+      integer im
+      character*1 meas,mlist(3)
+      data mlist  / 'V', 'H', 'A' /
 c
 c
-      call test_pyramid_grad ('vac','clus',.true.)
-      call test_pyramid_grad ('pme','clus',.false.)
-      call test_pyramid_grad ('list','clus',.false.)
-      call test_pyramid_grad ('hippo','clus',.false.)
-      call test_pyramid_grad ('lmda','clus',.true.)
-      call test_pyramid_grad ('hippo_lmda','clus',.false.)
-      call test_pyramid_grad ('vac','chiral',.true.)
-      call test_pyramid_grad ('lmda_list','clus',.false.)
-      call test_pyramid_grad ('lmda_rep','clus',.false.)
-      call test_pyramid_grad ('grp','clus',.true.)
-      call test_pyramid_grad ('hippo_grp','clus',.false.)
-      call test_pyramid_grad ('cflux_lmda','clus',.false.)
-      call test_pyramid_grad ('hippo_lmda_st','clus',.false.)
-      call test_pyramid_grad ('exf','clus',.true.)
-      call test_pyramid_grad ('lmda_exf','clus',.true.)
-      call test_pyramid_grad ('ammonia','ammonia',.true.)
-      call test_pyramid_grad ('bond','clus',.true.)
-      call test_pyramid_grad ('bond_pme','clus',.false.)
-      call test_pyramid_grad ('bond_hippo','clus',.false.)
-      call test_pyramid_grad ('bond_lmda','clus',.true.)
-      call test_pyramid_grad ('ammonia_bond','ammonia',.true.)
-      call test_pyramid_dedu ('vac')
-      call test_pyramid_dedu ('pme')
-      call test_pyramid_dedu ('hippo')
-      call test_pyramid_dedu ('lmda')
-      call test_pyramid_dedu ('hippo_lmda')
-      call test_pyramid_dedu ('lmda_list')
-      call test_pyramid_dedu ('cflux_lmda')
-      call test_pyramid_dedu ('grp')
-      call test_pyramid_dedu ('exf')
-      call test_pyramid_dedu ('lmda_exf')
-      call test_pyramid_dedu ('bond')
-      call test_pyramid_dedu ('bond_hippo')
-      call test_pyramid_bond
-      call test_pyramid_perm ('vac')
-      call test_pyramid_perm ('bond')
-      call test_pyramid_ammonia ('ammonia')
-      call test_pyramid_ammonia ('ammonia_bond')
-      call test_pyramid_mirror ('vac')
-      call test_pyramid_mirror ('hippo')
-      call test_pyramid_mirror ('bond')
-      call test_pyramid_mirror ('bond_hippo')
+c     tests of the energy and its derivatives with each measure
+c
+      do im = 1, 3
+         meas = mlist(im)
+         call test_pyramid_grad ('vac','clus',.true.,meas)
+         call test_pyramid_grad ('pme','clus',.false.,meas)
+         call test_pyramid_grad ('list','clus',.false.,meas)
+         call test_pyramid_grad ('hippo','clus',.false.,meas)
+         call test_pyramid_grad ('lmda','clus',.true.,meas)
+         call test_pyramid_grad ('hippo_lmda','clus',.false.,meas)
+         call test_pyramid_grad ('vac','chiral',.true.,meas)
+         call test_pyramid_grad ('lmda_list','clus',.false.,meas)
+         call test_pyramid_grad ('lmda_rep','clus',.false.,meas)
+         call test_pyramid_grad ('grp','clus',.true.,meas)
+         call test_pyramid_grad ('hippo_grp','clus',.false.,meas)
+         call test_pyramid_grad ('cflux_lmda','clus',.false.,meas)
+         call test_pyramid_grad ('hippo_lmda_st','clus',.false.,meas)
+         call test_pyramid_grad ('exf','clus',.true.,meas)
+         call test_pyramid_grad ('lmda_exf','clus',.true.,meas)
+         call test_pyramid_grad ('ammonia','ammonia',.true.,meas)
+         call test_pyramid_grad ('bond','clus',.true.,meas)
+         call test_pyramid_grad ('bond_pme','clus',.false.,meas)
+         call test_pyramid_grad ('bond_hippo','clus',.false.,meas)
+         call test_pyramid_grad ('bond_lmda','clus',.true.,meas)
+         call test_pyramid_grad ('ammonia_bond','ammonia',.true.,meas)
+         call test_pyramid_dedu ('vac',meas)
+         call test_pyramid_dedu ('pme',meas)
+         call test_pyramid_dedu ('hippo',meas)
+         call test_pyramid_dedu ('lmda',meas)
+         call test_pyramid_dedu ('hippo_lmda',meas)
+         call test_pyramid_dedu ('lmda_list',meas)
+         call test_pyramid_dedu ('cflux_lmda',meas)
+         call test_pyramid_dedu ('grp',meas)
+         call test_pyramid_dedu ('exf',meas)
+         call test_pyramid_dedu ('lmda_exf',meas)
+         call test_pyramid_dedu ('bond',meas)
+         call test_pyramid_dedu ('bond_hippo',meas)
+         call test_pyramid_bond (meas)
+         call test_pyramid_perm ('vac',meas)
+         call test_pyramid_perm ('bond',meas)
+         call test_pyramid_ammonia ('ammonia',meas)
+         call test_pyramid_ammonia ('ammonia_bond',meas)
+         call test_pyramid_mirror ('vac',meas)
+         call test_pyramid_mirror ('hippo',meas)
+         call test_pyramid_mirror ('bond',meas)
+         call test_pyramid_mirror ('bond_hippo',meas)
+         call test_pyramid_frame (meas)
+         call test_pyramid_rot (meas)
+         call test_pyramid_scan (meas)
+         call test_pyramid_lmda ('lmda','Dual',meas)
+         call test_pyramid_lmda ('hippo_lmda','Dual',meas)
+         call test_pyramid_lmda ('lmda_list','Dual',meas)
+         call test_pyramid_lmda ('lmda_rep','Dual',meas)
+         call test_pyramid_lmda ('cflux_lmda','Dual',meas)
+         call test_pyramid_lmda ('hippo_lmda_st','Single',meas)
+         call test_pyramid_lmda ('lmda_exf','Dual',meas)
+         call test_pyramid_lmda ('bond_lmda','Dual',meas)
+         call test_pyramid_vir ('hippo_lmda',meas)
+         call test_pyramid_vir ('cflux_lmda',meas)
+      end do
+c
+c     measure values, keywords and invalid input
+c
+      call test_pyramid_meas
+      call test_pyramid_fold
       call test_pyramid_prm
-      call test_pyramid_frame
-      call test_pyramid_rot
-      call test_pyramid_scan
-      call test_pyramid_lmda ('lmda','Dual')
-      call test_pyramid_lmda ('hippo_lmda','Dual')
-      call test_pyramid_lmda ('lmda_list','Dual')
-      call test_pyramid_lmda ('lmda_rep','Dual')
-      call test_pyramid_lmda ('cflux_lmda','Dual')
-      call test_pyramid_lmda ('hippo_lmda_st','Single')
-      call test_pyramid_lmda ('lmda_exf','Dual')
-      call test_pyramid_lmda ('bond_lmda','Dual')
-      call test_pyramid_vir ('hippo_lmda')
-      call test_pyramid_vir ('cflux_lmda')
       call test_pyramid_refuse ('bad_sym','Breaks the Symmetry')
       call test_pyramid_refuse ('bad_mpole','Breaks the Symmetry')
       call test_pyramid_refuse ('bad_frame','a Bisector Frame')
@@ -118,6 +136,16 @@ c
       call test_pyramid_refuse ('bad_plane_nopyr','PLANE Requires')
       call test_pyramid_refuse ('bad_frame_nopyr','FRAME Requires')
       call test_pyramid_refuse ('bad_frame_word','FRAME Needs')
+      call test_pyramid_refuse ('bad_meas','Must Be V, H or A')
+      call test_pyramid_refuse ('bad_comma','Atom Type and a Ref')
+      call test_pyramid_refuse ('bad_trail','Text after the Meas')
+      call test_pyramid_refuse ('bad_href','Reference Outside')
+      call test_pyramid_refuse ('bad_aref','Reference Outside')
+      call test_pyramid_refxyz ('tshape.xyz','tshape',
+     &                          'Degenerate Triple')
+      call test_pyramid_refxyz ('halfplane.xyz','halfplane',
+     &                          'Degenerate Triple')
+      call test_pyramid_archive
       call test_pyramid_off
       return
       end
@@ -135,7 +163,7 @@ c     finite differences of the energy, and for a free system also the
 c     virial built from positions and gradient
 c
 c
-      subroutine test_pyramid_grad (key,base,dovir)
+      subroutine test_pyramid_grad (key,base,dovir,meas)
       use atoms
       use virial
       implicit none
@@ -149,13 +177,15 @@ c
       real*8, allocatable :: numg(:,:)
       logical skiptest,dovir
       character*(*) key,base
+      character*1 meas
       character*72 cname
 c
 c
       cname = 'test_pyramid_grad_'//trim(key)//'_'//trim(base)
+      cname = trim(cname)//'_'//meas
       if (skiptest(cname,'pyramid amoeba',3))  return
       call pushdir ('file/pyramid')
-      call loadfix (base,trim(key)//'.key')
+      call pyrload (base,trim(key)//'.key',meas)
       allocate (derivs(3,n))
       allocate (numg(3,n))
       call gradient (e,derivs)
@@ -227,7 +257,7 @@ c     energy terms, with central finite differences of the energy in
 c     the testing offset added to u
 c
 c
-      subroutine test_pyramid_dedu (key)
+      subroutine test_pyramid_dedu (key,meas)
       use atoms
       use pyramid
       implicit none
@@ -237,13 +267,15 @@ c
       real*8, allocatable :: derivs(:,:)
       logical skiptest
       character*(*) key
+      character*1 meas
       character*72 cname
 c
 c
       cname = 'test_pyramid_dedu_'//trim(key)
+      cname = trim(cname)//'_'//meas
       if (skiptest(cname,'pyramid amoeba',3))  return
       call pushdir ('file/pyramid')
-      call loadfix ('clus',trim(key)//'.key')
+      call pyrload ('clus',trim(key)//'.key',meas)
       call assert_int (npyr,13,trim(cname)//' sites')
       allocate (derivs(3,n))
       do i = 1, n
@@ -283,7 +315,7 @@ c     in the pyramid triples, leaves the energy and gradient unchanged
 c     with the keyfile "key"
 c
 c
-      subroutine test_pyramid_perm (key)
+      subroutine test_pyramid_perm (key,meas)
       use atoms
       implicit none
       integer i,j,k
@@ -294,21 +326,23 @@ c
       real*8, allocatable :: gm(:,:)
       logical skiptest
       character*(*) key
+      character*1 meas
       character*72 cname
       data map  / 1, 2, 3, 4, 5, 7, 6 /
 c
 c
       cname = 'test_pyramid_perm'
       if (key .ne. 'vac')  cname = trim(cname)//'_'//trim(key)
+      cname = trim(cname)//'_'//meas
       if (skiptest(cname,'pyramid amoeba',1))  return
       call pushdir ('file/pyramid')
-      call loadfix ('clus',trim(key)//'.key')
+      call pyrload ('clus',trim(key)//'.key',meas)
       allocate (g1(3,n))
       allocate (g2(3,n))
       allocate (gm(3,n))
       call gradient (e1,g1)
       call final
-      call loadfix ('clus_perm',trim(key)//'.key')
+      call pyrload ('clus_perm',trim(key)//'.key',meas)
       call gradient (e2,g2)
       do i = 1, n
          k = i
@@ -350,7 +384,7 @@ c     checked to confirm that each copy makes the intended change;
 c     "key" is the keyfile, which also names the test
 c
 c
-      subroutine test_pyramid_ammonia (key)
+      subroutine test_pyramid_ammonia (key,meas)
       use atoms
       use pyramid
       implicit none
@@ -371,6 +405,7 @@ c
       character*1 tag
       character*3 sym(3)
       character*(*) key
+      character*1 meas
       character*72 cname,pname
       data ic  / 1, 5, 9 /
       data sym  / 'AAA', 'ABB', 'ABC' /
@@ -382,9 +417,10 @@ c
 c
 c
       cname = 'test_pyramid_'//trim(key)
+      cname = trim(cname)//'_'//meas
       if (skiptest(cname,'pyramid amoeba',1))  return
       call pushdir ('file/pyramid')
-      call loadfix ('ammonia',trim(key)//'.key')
+      call pyrload ('ammonia',trim(key)//'.key',meas)
       call assert_int (n,12,trim(cname)//' atoms')
       call assert_int (npyr,12,trim(cname)//' sites')
       allocate (g1(3,n))
@@ -403,7 +439,7 @@ c
       do ip = 1, 2
          write (tag,'(i1)')  ip
          pname = trim(cname)//' perm'//tag
-         call loadfix ('ammonia_perm'//tag,trim(key)//'.key')
+         call pyrload ('ammonia_perm'//tag,trim(key)//'.key',meas)
          call assert_int (n,12,trim(pname)//' atoms')
          call gradient (e2,g2)
          do i = 1, n
@@ -451,7 +487,7 @@ c     match central differences of the axes for every coordinate of
 c     the triple and center atoms
 c
 c
-      subroutine test_pyramid_bond
+      subroutine test_pyramid_bond (meas)
       use atoms
       use pyramid
       implicit none
@@ -468,13 +504,15 @@ c
       real*8 dtmp(3,3,3,4)
       real*8 dudr(3,4)
       logical skiptest
+      character*1 meas
       character*72 cname
 c
 c
       cname = 'test_pyramid_bond'
+      cname = trim(cname)//'_'//meas
       if (skiptest(cname,'pyramid amoeba',1))  return
       call pushdir ('file/pyramid')
-      call loadfix ('clus','bond.key')
+      call pyrload ('clus','bond.key',meas)
       nb = 0
       worst = 0.0d0
       eps = 1.0d-6
@@ -577,7 +615,7 @@ c     the chiral Z-then-X center in exactly one of the two loads, so
 c     equal local multipoles there show that kpyramid undid the flip
 c
 c
-      subroutine test_pyramid_mirror (key)
+      subroutine test_pyramid_mirror (key,meas)
       use atoms
       use mpole
       implicit none
@@ -588,13 +626,15 @@ c
       real*8, allocatable :: g2(:,:)
       logical skiptest
       character*(*) key
+      character*1 meas
       character*72 cname
 c
 c
       cname = 'test_pyramid_mirror_'//trim(key)
+      cname = trim(cname)//'_'//meas
       if (skiptest(cname,'pyramid amoeba',1))  return
       call pushdir ('file/pyramid')
-      call loadfix ('clus',trim(key)//'.key')
+      call pyrload ('clus',trim(key)//'.key',meas)
       allocate (g1(3,n))
       allocate (g2(3,n))
       ic = 0
@@ -606,7 +646,7 @@ c
       end do
       call gradient (e1,g1)
       call final
-      call loadfix ('clus_mirror',trim(key)//'.key')
+      call pyrload ('clus_mirror',trim(key)//'.key',meas)
       call assert_array1 (pole(1,ic),p1,13,1.0d-14,trim(cname)//
      &                    ' chiral center')
       call gradient (e2,g2)
@@ -625,6 +665,197 @@ c
 c
 c     ###############################################################
 c     ##                                                           ##
+c     ##  subroutine test_pyramid_meas  --  measure values and du  ##
+c     ##                                                           ##
+c     ###############################################################
+c
+c
+c     "test_pyramid_meas" sets each pyramidality measure at every site
+c     of the cluster with a unit reference, so u equals the measure,
+c     and checks the four centers against values found independently
+c     from the coordinates, with H as the distance of the center from
+c     the plane of the unit vector tips and A as the mean of the three
+c     improper torsions computed one by one; every neighbor site must
+c     see the |u| of its center, and the analytic derivatives of u
+c     must match central differences for each atom of every site
+c
+c
+      subroutine test_pyramid_meas
+      use atoms
+      use math
+      use pyramid
+      implicit none
+      integer i,ii,k,s,q,im
+      integer iat(4),cen(4)
+      real*8 u,uc,up,um,eps,save
+      real*8 worst,wperm,fac
+      real*8 qval(4,3)
+      real*8 a(3,3)
+      real*8 dadr(3,3,3,4)
+      real*8 dudr(3,4),dtmp(3,4)
+      logical skiptest
+      character*1 meas,mlist(3)
+      character*72 cname
+      data mlist  / 'V', 'H', 'A' /
+      data cen  / 2, 9, 15, 20 /
+      data qval  / -0.7879338948d0, -0.1175668915d0,
+     &             -0.5763871768d0, -0.6986568977d0,
+     &             -0.3442429134d0, -0.0453670763d0,
+     &             -0.2349065624d0, -0.2945957114d0,
+     &             -61.6474586126d0, -8.9944283590d0,
+     &             -44.3064482525d0, -54.0950272590d0 /
+c
+c
+      cname = 'test_pyramid_meas'
+      if (skiptest(cname,'pyramid amoeba',1))  return
+      call pushdir ('file/pyramid')
+      call loadfix ('clus','vac.key')
+      eps = 1.0d-6
+      do im = 1, 3
+         meas = mlist(im)
+         do ii = 1, npyr
+            i = ipyr(ii)
+            pyrmeas(i) = meas
+            pyrqref(i) = 1.0d0
+         end do
+c
+c     measure values at the centers, A in degrees
+c
+         fac = 1.0d0
+         if (meas .eq. 'A')  fac = radian
+         do k = 1, 4
+            call pyrgeom (cen(k),a,u,0,dadr,dudr)
+            call assert_real (fac*u,qval(k,im),1.0d-9,trim(cname)//
+     &                        ' '//meas//' value')
+         end do
+c
+c     neighbor sites against their center, and du/dr numerically
+c
+         wperm = 0.0d0
+         worst = 0.0d0
+         do ii = 1, npyr
+            i = ipyr(ii)
+            call pyrgeom (pyrcen(i),a,uc,0,dadr,dudr)
+            call pyrgeom (i,a,u,1,dadr,dudr)
+            wperm = max(wperm,abs(abs(u)-abs(uc)))
+            do s = 1, 3
+               iat(s) = pyrtri(s,i)
+            end do
+            iat(4) = pyrcen(i)
+            do s = 1, 4
+               k = iat(s)
+               do q = 1, 3
+                  if (q .eq. 1)  save = x(k)
+                  if (q .eq. 2)  save = y(k)
+                  if (q .eq. 3)  save = z(k)
+                  if (q .eq. 1)  x(k) = save + eps
+                  if (q .eq. 2)  y(k) = save + eps
+                  if (q .eq. 3)  z(k) = save + eps
+                  call pyrgeom (i,a,up,0,dadr,dtmp)
+                  if (q .eq. 1)  x(k) = save - eps
+                  if (q .eq. 2)  y(k) = save - eps
+                  if (q .eq. 3)  z(k) = save - eps
+                  call pyrgeom (i,a,um,0,dadr,dtmp)
+                  if (q .eq. 1)  x(k) = save
+                  if (q .eq. 2)  y(k) = save
+                  if (q .eq. 3)  z(k) = save
+                  worst = max(worst,abs((up-um)/(2.0d0*eps)
+     &                                     -dudr(q,s)))
+               end do
+            end do
+         end do
+         call assert_real (wperm,0.0d0,1.0d-12,trim(cname)//' '//
+     &                     meas//' neighbor sites')
+         call assert_real (worst,0.0d0,1.0d-8,trim(cname)//' '//
+     &                     meas//' du/dr')
+      end do
+      call popdir
+      call final
+      return
+      end
+c
+c
+c     ################################################################
+c     ##                                                            ##
+c     ##  subroutine test_pyramid_fold  --  monotonic deep folding  ##
+c     ##                                                            ##
+c     ################################################################
+c
+c
+c     "test_pyramid_fold" places the hydrogens of the cluster ammonia
+c     symmetrically about an axis through its N at a tilt beta from
+c     the axis, from 90 degrees (planar) down to 20 degrees, so the
+c     bond angle falls from 120 to 34 degrees; |u| must grow at every
+c     step with the H and A measures, but not with V, which peaks at
+c     a 90 degree bond angle, and |H| must equal cos(beta)
+c
+c
+      subroutine test_pyramid_fold
+      use atoms
+      use math
+      use pyramid
+      implicit none
+      integer k,l,im,ic,ia
+      integer nstep,ndown
+      real*8 u,uold,beta,phi
+      real*8 rb,worst
+      real*8 a(3,3)
+      real*8 dadr(3,3,3,4)
+      real*8 dudr(3,4)
+      logical skiptest
+      character*1 meas,mlist(3)
+      character*72 cname
+      data mlist  / 'V', 'H', 'A' /
+c
+c
+      cname = 'test_pyramid_fold'
+      if (skiptest(cname,'pyramid amoeba',1))  return
+      call pushdir ('file/pyramid')
+      call loadfix ('clus','vac.key')
+      ic = 15
+      call assert_int (pyrcen(ic),ic,trim(cname)//' center')
+      rb = 1.01d0
+      nstep = 70
+      worst = 0.0d0
+      do im = 1, 3
+         meas = mlist(im)
+         pyrmeas(ic) = meas
+         pyrqref(ic) = 1.0d0
+         ndown = 0
+         uold = 0.0d0
+         do k = 0, nstep
+            beta = (90.0d0-dble(k)) / radian
+            do l = 1, 3
+               ia = pyrtri(l,ic)
+               phi = dble(l-1) * 2.0d0 * pi / 3.0d0
+               x(ia) = x(ic) + rb*sin(beta)*cos(phi)
+               y(ia) = y(ic) + rb*sin(beta)*sin(phi)
+               z(ia) = z(ic) + rb*cos(beta)
+            end do
+            call pyrgeom (ic,a,u,0,dadr,dudr)
+            if (k.gt.0 .and. abs(u).le.uold)  ndown = ndown + 1
+            uold = abs(u)
+            if (meas .eq. 'H')
+     &         worst = max(worst,abs(abs(u)-cos(beta)))
+         end do
+         if (meas .eq. 'V') then
+            call assert_logical (ndown.gt.0,.true.,trim(cname)//
+     &                           ' V not monotonic')
+         else
+            call assert_int (ndown,0,trim(cname)//' '//meas//
+     &                       ' monotonic')
+         end if
+      end do
+      call assert_real (worst,0.0d0,1.0d-12,trim(cname)//
+     &                  ' H equals cos(beta)')
+      call popdir
+      call final
+      return
+      end
+c
+c
+c     ###############################################################
+c     ##                                                           ##
 c     ##  subroutine test_pyramid_prm  --  keywords in parameters  ##
 c     ##                                                           ##
 c     ###############################################################
@@ -632,16 +863,21 @@ c
 c
 c     "test_pyramid_prm" checks that pyramid keywords placed in the
 c     parameter file instead of the keyfile give the same sites and
-c     energy, and that a keyfile line overrides a parameter file one
+c     energy, and that a keyfile line overrides a parameter file one;
+c     a later PYRAMID line sets the measure of its type, which the
+c     neighbor sites follow, an omitted letter means V, and an
+c     explicit V gives the same energy
 c
 c
       subroutine test_pyramid_prm
+      use math
       use pyramid
       implicit none
-      integer np
+      integer np,pyrbad
       real*8 energy,e1,e2
       logical skiptest
       character*72 cname
+      character*240 tkey
 c
 c
       cname = 'test_pyramid_prm'
@@ -657,8 +893,34 @@ c
       call assert_real (e2,e1,1.0d-10,trim(cname)//' energy')
       call final
       call loadfix ('clus','prmkw_over.key')
-      call assert_real (pyrvref(2),0.8d0,1.0d-12,trim(cname)//
+      call assert_real (pyrqref(2),0.8d0,1.0d-12,trim(cname)//
      &                  ' keyfile override')
+      call final
+c
+c     measure letters on later PYRAMID lines
+c
+      call loadfix_keyadd ('clus','vac.key','pyramid  402  0.35  H')
+      call assert_int (pyrbad(402,'H',0.35d0),0,trim(cname)//
+     &                 ' H override')
+      call assert_int (pyrbad(411,'V',0.84491834d0),0,trim(cname)//
+     &                 ' other type kept')
+      call final
+      call loadfix_keyadd ('clus','vac.key','pyramid  411  45.5  a')
+      call assert_int (pyrbad(411,'A',45.5d0/radian),0,trim(cname)//
+     &                 ' A override')
+      call final
+      call loadfix_keyadd ('clus','vac.key',
+     &                     'pyramid  402  0.78793392  V')
+      e2 = energy ()
+      call assert_real (e2,e1,1.0d-10,trim(cname)//' explicit V')
+      call final
+      call pyrmkey ('vac.key','H',tkey)
+      call loadfix_keyadd ('clus',tkey,'pyramid  402  0.78793392')
+      call pyrrmkey ('H')
+      call assert_int (pyrbad(402,'V',0.78793392d0),0,trim(cname)//
+     &                 ' omitted letter')
+      call assert_int (pyrbad(422,'H',0.3439744057d0),0,trim(cname)//
+     &                 ' H key kept')
       call popdir
       call final
       return
@@ -678,7 +940,7 @@ c     contradicting "pyramid-frame", "pyramid-bond" and "pyramid-plane"
 c     lines wins
 c
 c
-      subroutine test_pyramid_frame
+      subroutine test_pyramid_frame (meas)
       use atoms
       use pyramid
       implicit none
@@ -686,19 +948,21 @@ c
       real*8 energy,e1,e2
       logical skiptest
       logical, allocatable :: bsave(:)
+      character*1 meas
       character*72 cname
 c
 c
       cname = 'test_pyramid_frame'
+      cname = trim(cname)//'_'//meas
       if (skiptest(cname,'pyramid amoeba',1))  return
       call pushdir ('file/pyramid')
 c
 c     per-type plane frame lines against the plane frame default
 c
-      call loadfix ('clus','vac.key')
+      call pyrload ('clus','vac.key',meas)
       e1 = energy ()
       call final
-      call loadfix ('clus','frame_type.key')
+      call pyrload ('clus','frame_type.key',meas)
       e2 = energy ()
       nbad = 0
       do i = 1, n
@@ -710,14 +974,14 @@ c
 c
 c     contradicting lines in the order that must give the bond key
 c
-      call loadfix ('clus','bond.key')
+      call pyrload ('clus','bond.key',meas)
       e1 = energy ()
       allocate (bsave(n))
       do i = 1, n
          bsave(i) = pyrbnd(i)
       end do
       call final
-      call loadfix ('clus','frame_order.key')
+      call pyrload ('clus','frame_order.key',meas)
       e2 = energy ()
       nbad = 0
       do i = 1, n
@@ -743,20 +1007,22 @@ c     "test_pyramid_rot" checks that a rigid rotation of the free
 c     cluster leaves the energy unchanged
 c
 c
-      subroutine test_pyramid_rot
+      subroutine test_pyramid_rot (meas)
       use atoms
       implicit none
       integer i
       real*8 energy,e1,e2
       real*8 c,s,xi,yi,zi
       logical skiptest
+      character*1 meas
       character*72 cname
 c
 c
       cname = 'test_pyramid_rot'
+      cname = trim(cname)//'_'//meas
       if (skiptest(cname,'pyramid amoeba',1))  return
       call pushdir ('file/pyramid')
-      call loadfix ('clus','vac.key')
+      call pyrload ('clus','vac.key',meas)
       e1 = energy ()
       c = cos(0.7d0)
       s = sin(0.7d0)
@@ -789,7 +1055,7 @@ c     to the mirror side, and checks that the energy is smooth with no
 c     frame flip: the second difference of the energy stays small
 c
 c
-      subroutine test_pyramid_scan
+      subroutine test_pyramid_scan (meas)
       use atoms
       implicit none
       integer k,nstep
@@ -800,13 +1066,15 @@ c
       real*8 d2,d2max
       real*8 e(0:200)
       logical skiptest
+      character*1 meas
       character*72 cname
 c
 c
       cname = 'test_pyramid_scan'
+      cname = trim(cname)//'_'//meas
       if (skiptest(cname,'pyramid amoeba',3))  return
       call pushdir ('file/pyramid')
-      call loadfix ('meth','vac.key')
+      call pyrload ('meth','vac.key',meas)
 c
 c     unit normal of the plane of the N neighbors (atoms 1, 6, 7)
 c
@@ -865,7 +1133,7 @@ c     program's numerical values; dual topology also has second and
 c     force lambda derivatives, which single topology prints as zero
 c
 c
-      subroutine test_pyramid_lmda (key,topo)
+      subroutine test_pyramid_lmda (key,topo,meas)
       implicit none
       integer ist,iout2,freeunit
       integer i,ia,ios
@@ -876,17 +1144,22 @@ c
       logical gota2,gotn2,dual
       character*(*) key,topo
       character*8 got
+      character*1 meas
       character*72 cname
       character*240 line
+      character*240 tkey
       character*512 args
 c
 c
       cname = 'test_pyramid_lmda_'//trim(key)
+      cname = trim(cname)//'_'//meas
       if (skiptest(cname,'pyramid amoeba lambda',3))  return
       call pushdir ('file/pyramid')
       call execute_command_line ('rm -f out.txt')
-      args = '-k '//trim(key)//'.key clus.xyz Y Y 1e-4'
+      call pyrmkey (trim(key)//'.key',meas,tkey)
+      args = '-k '//trim(tkey)//' clus.xyz Y Y 1e-4'
       call run_prog ('testlmda',trim(args),'out.txt',ist)
+      call pyrrmkey (meas)
       if (ist .eq. -1) then
          call popdir
          return
@@ -974,22 +1247,27 @@ c     the analytical virial against the program's numerical one from
 c     lattice strain; the tolerance covers the three printed decimals
 c
 c
-      subroutine test_pyramid_vir (key)
+      subroutine test_pyramid_vir (key,meas)
       implicit none
       integer ist
       real*8 vira(3,3),virn(3,3)
       logical skiptest,founda,foundn
       character*(*) key
+      character*1 meas
       character*72 cname
+      character*240 tkey
       character*512 args
 c
 c
       cname = 'test_pyramid_vir_'//trim(key)
+      cname = trim(cname)//'_'//meas
       if (skiptest(cname,'pyramid amoeba',3))  return
       call pushdir ('file/pyramid')
       call execute_command_line ('rm -f out.txt')
-      args = '-k '//trim(key)//'.key clus.xyz'
+      call pyrmkey (trim(key)//'.key',meas,tkey)
+      args = '-k '//trim(tkey)//' clus.xyz'
       call run_prog ('testvir',trim(args),'out.txt',ist)
+      call pyrrmkey (meas)
       if (ist .eq. -1) then
          call popdir
          return
@@ -1020,9 +1298,31 @@ c
 c
       subroutine test_pyramid_refuse (key,text)
       implicit none
+      character*(*) key,text
+c
+c
+      call test_pyramid_refxyz ('clus.xyz',key,text)
+      return
+      end
+c
+c
+c     ##################################################################
+c     ##                                                              ##
+c     ##  subroutine test_pyramid_refxyz  --  invalid input with xyz  ##
+c     ##                                                              ##
+c     ##################################################################
+c
+c
+c     "test_pyramid_refxyz" runs "analyze" on the coordinate file
+c     "xyzfile" with an invalid key and checks that it stops with the
+c     expected message
+c
+c
+      subroutine test_pyramid_refxyz (xyzfile,key,text)
+      implicit none
       integer ist,iout2,freeunit
       logical skiptest,found
-      character*(*) key,text
+      character*(*) xyzfile,key,text
       character*72 cname
       character*240 line
 c
@@ -1031,8 +1331,8 @@ c
       if (skiptest(cname,'pyramid amoeba',5))  return
       call pushdir ('file/pyramid')
       call execute_command_line ('rm -f out.txt')
-      call run_prog ('analyze','clus.xyz -k '//trim(key)//'.key E',
-     &               'out.txt',ist)
+      call run_prog ('analyze',trim(xyzfile)//' -k '//trim(key)//
+     &               '.key E','out.txt',ist)
       if (ist .eq. -1) then
          call popdir
          return
@@ -1049,6 +1349,61 @@ c
       close (unit=iout2)
       call execute_command_line ('rm -f out.txt')
       call assert_logical (found,.true.,trim(cname)//' message')
+      call popdir
+      return
+      end
+c
+c
+c     ################################################################
+c     ##                                                            ##
+c     ##  subroutine test_pyramid_archive  --  check at each frame  ##
+c     ##                                                            ##
+c     ################################################################
+c
+c
+c     "test_pyramid_archive" runs "analyze" on an archive whose first
+c     frame is a pyramidal ammonia and whose second is T-shaped, with
+c     the A measure, and checks that the first frame passes setup and
+c     the stop comes at the second, from the check made before each
+c     multipole rotation
+c
+c
+      subroutine test_pyramid_archive
+      implicit none
+      integer ist,iout2,freeunit
+      integer nline,lframe,lstop
+      logical skiptest
+      character*72 cname
+      character*240 line
+c
+c
+      cname = 'test_pyramid_archive'
+      if (skiptest(cname,'pyramid amoeba',5))  return
+      call pushdir ('file/pyramid')
+      call execute_command_line ('rm -f out.txt')
+      call run_prog ('analyze','tshape.arc -k tshape.key E',
+     &               'out.txt',ist)
+      if (ist .eq. -1) then
+         call popdir
+         return
+      end if
+      nline = 0
+      lframe = 0
+      lstop = 0
+      iout2 = freeunit ()
+      open (unit=iout2,file='out.txt',status='old')
+      do while (.true.)
+         read (iout2,10,end=20)  line
+   10    format (a240)
+         nline = nline + 1
+         if (index(line,'Archive Structure') .ne. 0)  lframe = nline
+         if (index(line,'Degenerate Triple') .ne. 0)  lstop = nline
+      end do
+   20 continue
+      close (unit=iout2)
+      call execute_command_line ('rm -f out.txt')
+      call assert_logical (lframe.gt.0 .and. lstop.gt.lframe,.true.,
+     &                     trim(cname)//' stop at second frame')
       call popdir
       return
       end
@@ -1099,5 +1454,174 @@ c
       call assert_logical (gote.and..not.gotp,.true.,trim(cname)//
      &                     ' energy')
       call popdir
+      return
+      end
+c
+c
+c     ################################################################
+c     ##                                                            ##
+c     ##  subroutine pyrmkey  --  keyfile with a pyramidal measure  ##
+c     ##                                                            ##
+c     ################################################################
+c
+c
+c     "pyrmkey" names a keyfile like "key" whose PYRAMID lines use the
+c     measure "meas": "key" itself for V, and otherwise a temporary
+c     copy where each "pyramid type vref" line takes the H or A value
+c     of a symmetric center with V = vref, so a fixture site keeps
+c     about the same u; the fixture lines must hold V values with no
+c     measure letter; "pyrrmkey" deletes the copy
+c
+c
+      subroutine pyrmkey (key,meas,tkey)
+      use iounit
+      use math
+      implicit none
+      integer ikey,itmp,freeunit
+      integer next,it,k
+      real*8 vr,h,c,d,ref
+      character*1 meas
+      character*20 keyword,word
+      character*240 record
+      character*(*) key,tkey
+c
+c
+      if (meas .eq. 'V') then
+         tkey = key
+         return
+      end if
+      tkey = 'tinkertest-pyrmeas.key'
+      ikey = freeunit ()
+      open (unit=ikey,file=key,status='old')
+      itmp = freeunit ()
+      open (unit=itmp,file=tkey,status='replace')
+      do while (.true.)
+         read (ikey,10,end=40)  record
+   10    format (a240)
+         next = 1
+         call gettext (record,keyword,next)
+         call upcase (keyword)
+         if (keyword .eq. 'PYRAMID') then
+            read (record(next:240),*)  it,vr
+            call gettext (record,word,next)
+            call gettext (record,word,next)
+            word = ' '
+            call gettext (record,word,next)
+            if (word .ne. ' ') then
+               write (iout,15)  trim(record)
+   15          format (/,' PYRMKEY  --  Fixture PYRAMID Line Already',
+     &                    ' Has a Measure :  ',a)
+               call fatal
+            end if
+c
+c     solve V = c h (1-h**2), c = 3 sqrt(3)/2, by Newton steps that
+c     rise to the root below h = 1/sqrt(3), then D = (9 h**2 - 1)/2
+c
+            c = 1.5d0 * sqrt(3.0d0)
+            h = vr / c
+            do k = 1, 50
+               h = h - (c*h*(1.0d0-h*h)-vr)/(c*(1.0d0-3.0d0*h*h))
+            end do
+            if (meas .eq. 'H') then
+               ref = h
+            else
+               d = 0.5d0 * (9.0d0*h*h-1.0d0)
+               ref = (2.0d0/3.0d0) * atan2(vr,-d) * radian
+            end if
+            write (itmp,20)  it,ref,meas
+   20       format ('pyramid',i8,f16.10,2x,a1)
+         else
+            write (itmp,30)  trim(record)
+   30       format (a)
+         end if
+      end do
+   40 continue
+      close (unit=ikey)
+      close (unit=itmp)
+      return
+      end
+c
+c
+c     #######################################################
+c     ##                                                   ##
+c     ##  subroutine pyrrmkey  --  delete measure keyfile  ##
+c     ##                                                   ##
+c     #######################################################
+c
+c
+c     "pyrrmkey" deletes the temporary keyfile of "pyrmkey" for the
+c     measure "meas", which is none for V
+c
+c
+      subroutine pyrrmkey (meas)
+      implicit none
+      integer itmp,freeunit
+      character*1 meas
+c
+c
+      if (meas .eq. 'V')  return
+      itmp = freeunit ()
+      open (unit=itmp,file='tinkertest-pyrmeas.key',status='old')
+      close (unit=itmp,status='delete')
+      return
+      end
+c
+c
+c     ###########################################################
+c     ##                                                       ##
+c     ##  subroutine pyrload  --  load fixture with a measure  ##
+c     ##                                                       ##
+c     ###########################################################
+c
+c
+c     "pyrload" reads coordinates "base" with keyfile "key" changed
+c     by "pyrmkey" to the pyramidality measure "meas"
+c
+c
+      subroutine pyrload (base,key,meas)
+      implicit none
+      character*1 meas
+      character*240 tkey
+      character*(*) base,key
+c
+c
+      call pyrmkey (key,meas,tkey)
+      call loadfix (base,tkey)
+      call pyrrmkey (meas)
+      return
+      end
+c
+c
+c     #######################################################
+c     ##                                                   ##
+c     ##  function pyrbad  --  sites off a type's measure  ##
+c     ##                                                   ##
+c     #######################################################
+c
+c
+c     "pyrbad" counts the pyramid sites whose center has atom type
+c     "it" but whose measure or reference differs from "meas" and
+c     "ref", or returns -1 if no site has a center of that type
+c
+c
+      function pyrbad (it,meas,ref)
+      use atoms
+      use pyramid
+      implicit none
+      integer pyrbad,it,i,ii,nfound
+      real*8 ref
+      character*1 meas
+c
+c
+      pyrbad = 0
+      nfound = 0
+      do ii = 1, npyr
+         i = ipyr(ii)
+         if (type(pyrcen(i)) .ne. it)  cycle
+         nfound = nfound + 1
+         if (pyrmeas(i).ne.meas .or. abs(pyrqref(i)-ref).gt.1.0d-12)
+     &      pyrbad = pyrbad + 1
+      end do
+      if (nfound .eq. 0)  pyrbad = -1
       return
       end
