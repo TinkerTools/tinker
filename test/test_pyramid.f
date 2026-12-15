@@ -19,8 +19,11 @@ c     of the center's neighbors at centers, and by default in the bond
 c     frame along the bond to the center at neighbor sites
 c
 c     keys cover vacuum, PME, neighbor lists, replicas, the vacuum
-c     cell dipole boundary, HIPPO-style terms, group scaling and
-c     mutation with lambda derivatives
+c     cell dipole boundary, HIPPO-style terms, AMOEBA+ terms (GORDON2
+c     penetration and Thole-d polarization), group scaling and
+c     mutation with lambda derivatives; "bond_list" is the bond frame
+c     under PME with a neighbor list, and "lmda_list_st" the list key
+c     with single topology polarization
 c
 c     the tests of the energy and its derivatives run with each
 c     pyramidality measure V, H and A; for H and A "pyrmkey" rewrites
@@ -63,8 +66,12 @@ c
          call test_pyramid_grad ('hippo','clus',.false.,meas)
          call test_pyramid_grad ('lmda','clus',.true.,meas)
          call test_pyramid_grad ('hippo_lmda','clus',.false.,meas)
+         call test_pyramid_grad ('aplus','clus',.true.,meas)
+         call test_pyramid_grad ('aplus_pme','clus',.false.,meas)
+         call test_pyramid_grad ('aplus_lmda','clus',.false.,meas)
          call test_pyramid_grad ('vac','chiral',.true.,meas)
          call test_pyramid_grad ('lmda_list','clus',.false.,meas)
+         call test_pyramid_grad ('lmda_list_st','clus',.false.,meas)
          call test_pyramid_grad ('lmda_rep','clus',.false.,meas)
          call test_pyramid_grad ('grp','clus',.true.,meas)
          call test_pyramid_grad ('hippo_grp','clus',.false.,meas)
@@ -75,7 +82,9 @@ c
          call test_pyramid_grad ('ammonia','ammonia',.true.,meas)
          call test_pyramid_grad ('bond','clus',.true.,meas)
          call test_pyramid_grad ('bond_pme','clus',.false.,meas)
+         call test_pyramid_grad ('bond_list','clus',.false.,meas)
          call test_pyramid_grad ('bond_hippo','clus',.false.,meas)
+         call test_pyramid_grad ('bond_aplus','clus',.true.,meas)
          call test_pyramid_grad ('bond_lmda','clus',.true.,meas)
          call test_pyramid_grad ('ammonia_bond','ammonia',.true.,meas)
          call test_pyramid_dedu ('vac',meas)
@@ -83,6 +92,8 @@ c
          call test_pyramid_dedu ('hippo',meas)
          call test_pyramid_dedu ('lmda',meas)
          call test_pyramid_dedu ('hippo_lmda',meas)
+         call test_pyramid_dedu ('aplus',meas)
+         call test_pyramid_dedu ('aplus_lmda',meas)
          call test_pyramid_dedu ('lmda_list',meas)
          call test_pyramid_dedu ('cflux_lmda',meas)
          call test_pyramid_dedu ('grp',meas)
@@ -90,6 +101,7 @@ c
          call test_pyramid_dedu ('lmda_exf',meas)
          call test_pyramid_dedu ('bond',meas)
          call test_pyramid_dedu ('bond_hippo',meas)
+         call test_pyramid_dedu ('bond_aplus',meas)
          call test_pyramid_bond (meas)
          call test_pyramid_perm ('vac',meas)
          call test_pyramid_perm ('bond',meas)
@@ -97,6 +109,7 @@ c
          call test_pyramid_ammonia ('ammonia_bond',meas)
          call test_pyramid_mirror ('vac',meas)
          call test_pyramid_mirror ('hippo',meas)
+         call test_pyramid_mirror ('aplus',meas)
          call test_pyramid_mirror ('bond',meas)
          call test_pyramid_mirror ('bond_hippo',meas)
          call test_pyramid_frame (meas)
@@ -104,7 +117,9 @@ c
          call test_pyramid_scan (meas)
          call test_pyramid_lmda ('lmda','Dual',meas)
          call test_pyramid_lmda ('hippo_lmda','Dual',meas)
+         call test_pyramid_lmda ('aplus_lmda','Dual',meas)
          call test_pyramid_lmda ('lmda_list','Dual',meas)
+         call test_pyramid_lmda ('lmda_list_st','Single',meas)
          call test_pyramid_lmda ('lmda_rep','Dual',meas)
          call test_pyramid_lmda ('cflux_lmda','Dual',meas)
          call test_pyramid_lmda ('hippo_lmda_st','Single',meas)
@@ -112,6 +127,7 @@ c
          call test_pyramid_lmda ('bond_lmda','Dual',meas)
          call test_pyramid_vir ('hippo_lmda',meas)
          call test_pyramid_vir ('cflux_lmda',meas)
+         call test_pyramid_vir ('aplus_lmda',meas)
       end do
 c
 c     measure values, keywords and invalid input
