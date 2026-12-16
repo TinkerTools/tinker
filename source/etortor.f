@@ -28,10 +28,8 @@ c
       use usage
       implicit none
       integer i,k,itortor
-      integer pos1,pos2
       integer ia,ib,ic,id,ie
-      integer nlo,nhi,nt
-      integer xlo,ylo
+      real*8 dedang1,dedang2
       real*8 e,fgrp,sign
       real*8 angle1,angle2
       real*8 value1,value2
@@ -40,8 +38,6 @@ c
       real*8 xu,yu,zu,ru2
       real*8 xv,yv,zv,rv2
       real*8 rtru,rurv
-      real*8 x1l,x1u
-      real*8 y1l,y1u
       real*8 xia,yia,zia
       real*8 xib,yib,zib
       real*8 xic,yic,zic
@@ -51,8 +47,6 @@ c
       real*8 xdc,ydc,zdc
       real*8 xcb,ycb,zcb
       real*8 xed,yed,zed
-      real*8 ftt(4),ft12(4)
-      real*8 ft1(4),ft2(4)
       logical proceed
 c
 c
@@ -74,7 +68,7 @@ c
       do itortor = 1, ntortor
          i = itt(1,itortor)
          k = itt(2,itortor)
-         if (itt(3,itortor) .eq. 1) then
+         if (itt(3,itortor) .gt. 0) then
             ia = ibitor(1,i)
             ib = ibitor(2,i)
             ic = ibitor(3,i)
@@ -159,58 +153,18 @@ c
                if (sign .lt. 0.0d0)  angle2 = -angle2
                value2 = angle2
 c
-c     check for inverted chirality at the central atom
+c     check for inverted chirality at the central atom, except
+c     for an atom-specific grid, which uses the angles as written
 c
-               call chkttor (ib,ic,id,sign,value1,value2)
+               sign = 1.0d0
+               if (abs(itt(3,itortor)) .ne. 2)
+     &            call chkttor (ib,ic,id,sign,value1,value2)
 c
 c     use bicubic interpolation to compute spline values
 c
-               nlo = 1
-               nhi = tnx(k)
-               do while (nhi-nlo .gt. 1)
-                  nt = (nhi+nlo) / 2
-                  if (ttx(nt,k) .gt. value1) then
-                     nhi = nt
-                  else
-                     nlo = nt
-                  end if
-               end do
-               xlo = nlo
-               nlo = 1
-               nhi = tny(k)
-               do while (nhi-nlo .gt. 1)
-                  nt = (nhi + nlo)/2
-                  if (tty(nt,k) .gt. value2) then
-                     nhi = nt
-                  else
-                     nlo = nt
-                  end if
-               end do
-               ylo = nlo
-               x1l = ttx(xlo,k)
-               x1u = ttx(xlo+1,k)
-               y1l = tty(ylo,k)
-               y1u = tty(ylo+1,k)
-               pos2 = ylo*tnx(k) + xlo
-               pos1 = pos2 - tnx(k)
-               ftt(1) = tbf(pos1,k)
-               ftt(2) = tbf(pos1+1,k)
-               ftt(3) = tbf(pos2+1,k)
-               ftt(4) = tbf(pos2,k)
-               ft1(1) = tbx(pos1,k)
-               ft1(2) = tbx(pos1+1,k)
-               ft1(3) = tbx(pos2+1,k)
-               ft1(4) = tbx(pos2,k)
-               ft2(1) = tby(pos1,k)
-               ft2(2) = tby(pos1+1,k)
-               ft2(3) = tby(pos2+1,k)
-               ft2(4) = tby(pos2,k)
-               ft12(1) = tbxy(pos1,k)
-               ft12(2) = tbxy(pos1+1,k)
-               ft12(3) = tbxy(pos2+1,k)
-               ft12(4) = tbxy(pos2,k)
-               call bcuint (ftt,ft1,ft2,ft12,x1l,x1u,
-     &                      y1l,y1u,value1,value2,e)
+               call ttval (tnx(k),tny(k),ttx(1,k),tty(1,k),tbf(1,k),
+     &                     tbx(1,k),tby(1,k),tbxy(1,k),value1,value2,
+     &                     e,dedang1,dedang2)
                e = ttorunit * e
 c
 c     scale the interaction based on its group membership

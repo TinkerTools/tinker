@@ -82,12 +82,12 @@ c
          call fatal
       end if
 c
-c     the torsional bias has no Hessian terms
+c     the torsional and torsion-torsion bias have no Hessian terms
 c
       if (use_tbias) then
          write (iout,6)
-    6    format (/,' HESSIAN  --  Torsion Bias Is Not Available',
-     &              ' for the Hessian')
+    6    format (/,' HESSIAN  --  Torsion and Tortor Bias Are not',
+     &              ' Available for the Hessian')
          call fatal
       end if
 c

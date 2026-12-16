@@ -1328,6 +1328,10 @@ c
          write (iout,165)  ntbias
   165    format (' Biased Torsions',18x,i15)
       end if
+      if (use_tbias .and. ntgbias.ne.0) then
+         write (iout,166)  ntgbias
+  166    format (' Biased Torsion-Torsions',10x,i15)
+      end if
       if (use_vdw .and. nvdw.ne.0) then
          write (iout,170)  nvdw
   170    format (' Van der Waals Sites',14x,i15)
@@ -1761,6 +1765,36 @@ c
      &                              nint(phase(k)),fold(k),k=1,j)
   566             format (i6,3x,4i6,4x,6(f8.3,i4,'/',i1))
                end if
+            end if
+         end do
+c
+c     parameters used for torsion-torsion bias grids
+c
+         header = .true.
+         do i = 1, ntgbias
+            ia = itgbias(1,i)
+            ib = itgbias(2,i)
+            ic = itgbias(3,i)
+            id = itgbias(4,i)
+            ie = itgbias(5,i)
+            if (active(ia) .or. active(ib) .or. active(ic) .or.
+     &                active(id) .or. active(ie)) then
+               if (header) then
+                  header = .false.
+                  write (iout,567)
+  567             format (/,' Torsion-Torsion Bias Parameters :',
+     &                    //,20x,'Atom Numbers',15x,'Spline Grid',
+     &                       6x,'From',/)
+               end if
+               j = itgbias(6,i)
+               if (itgbias(7,i) .eq. 1) then
+                  write (iout,568)  i,ia,ib,ic,id,ie,tgnx(j),
+     &                              tgny(j),'Classes'
+               else
+                  write (iout,568)  i,ia,ib,ic,id,ie,tgnx(j),
+     &                              tgny(j),'Atoms'
+               end if
+  568          format (i6,3x,5i6,7x,2i6,7x,a)
             end if
          end do
       end if

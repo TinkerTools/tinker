@@ -235,7 +235,7 @@ POTENTIAL FUNCTION PARAMETER KEYWORDS
    * -
      - VDW14
      - VDWPAIR
-     -
+     - TORTORS-BIAS
 
 VALENCE GEOMETRY POTENTIAL KEYWORDS
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -3427,7 +3427,7 @@ TAU-TEMPERATURE [real]
 .. _KEY-TBIASTERM:
 
 TBIASTERM [NONE / ONLY]
-   Controls use of the torsional bias potential energy term set by TORSION-BIAS keywords. In the absence of a modifying option, this keyword turns on use of the potential. The NONE option turns off use of this potential energy term. The ONLY option turns off all potential energy terms except for this one.
+   Controls use of the torsional bias potential energy term set by TORSION-BIAS and TORTORS-BIAS keywords. In the absence of a modifying option, this keyword turns on use of the potential. The NONE option turns off use of this potential energy term. The ONLY option turns off all potential energy terms except for this one.
 
 .. index:: TCG-GUESS
 .. _KEY-TCG-GUESS:
@@ -3508,7 +3508,13 @@ TORSIONUNIT [real]
 .. _KEY-TORTORS:
 
 TORTORS [7 integers, then multiple lines of up to 3 real triples]
-   Provides the values for a single torsion-torsion parameter. The first five integer modifiers give the atom class numbers for the atoms involved in the two adjacent torsional angles to be defined. The last two integer modifiers contain the number of data grid points along each axis of the torsion-torsion map. For example, this value will be 13 for a 30 degree torsional angle spacing, i.e., 360/30 = 12, but 13 values are required since data values for both -180 and +180 degrees must be supplied. The subsequent lines contain triples of real numbers with the values in degrees of the two torsional angles and the target energy value in kcal/mole. One to three such triples can be present on each input line until all triples have been provided, i.e., 13 x 13 = 169 triples for a 30 degree grid in each torsion.
+   Provides the values for a single torsion-torsion parameter. The first five integer modifiers give the atom class numbers for the atoms involved in the two adjacent torsional angles to be defined. The last two integer modifiers contain the number of data grid points along each axis of the torsion-torsion map. For example, this value will be 13 for a 30 degree torsional angle spacing, i.e., 360/30 = 12, but 13 values are required since data values for both -180 and +180 degrees must be supplied. The subsequent lines contain triples of real numbers with the values in degrees of the two torsional angles and the target energy value in kcal/mole. One to three such triples can be present on each input line until all triples have been provided, i.e., 13 x 13 = 169 triples for a 30 degree grid in each torsion. In the keyfile, five negative integer modifiers instead give the atom numbers of a single bitorsion, in either order, and its grid replaces any parameter for the atom classes of that bitorsion, or adds one where there was none; the angles are used as written, without the check for the chirality at the central atom that inverts both angles of a class parameter, so the grid axes follow the order of the atoms given. An atom-specific grid must cover -180 to 180 degrees in both angles. Atoms that are not a bitorsion, a second line for the same atoms, or an atom-specific line in a parameter file stop the calculation. Any TORTORS grid that is incomplete or not the regular grid of its stated size also stops the calculation.
+
+.. index:: TORTORS-BIAS
+.. _KEY-TORTORS-BIAS:
+
+TORTORS-BIAS [7 integers, then multiple lines of up to 3 real triples]
+   Adds a biasing grid to every bitorsion whose atom classes match the first five integer modifiers, in either order, as part of the torsional bias energy term set by TORSION-BIAS and controlled by TBIASTERM. The grid size and the following lines of angle, angle and energy triples take the same form as the TORTORS keyword, the grid is interpolated in the same way, scaled by the TORTORUNIT factor, and a class line inverts both angles at a central atom of opposite chirality just as TORTORS does, so a bias grid equals the change made by adding it to the matching TORTORS grid when its atom classes are given in the same order as the TORTORS line; for a line given in reverse order the same bias needs the grid transposed, and also inverted where the chirality check applies, since that check depends on the order of the atoms. A line and the same atom classes in reverse order count as the same line, and a second line stops the calculation; a keyfile line for atom classes that matches no bitorsion gives a warning. Five negative integer modifiers instead give the atom numbers of a single bitorsion, in either order; such a line may only appear in the keyfile, it replaces any bias from a class line on that bitorsion, and its grid is used with the angles in the order of the atoms given, without the chirality check, so a grid of zeros removes the bias from that bitorsion alone. A line mixing negative and positive modifiers, an incomplete grid, a grid that is not the regular grid of its stated size or does not cover -180 to 180 degrees in both angles, a second line for the same atoms, or atoms that are not a bitorsion stop the calculation. Like TORSION-BIAS, the bias is never scaled by lambda, its energy is part of the bias B sampled in the .bias file and used for the correction c = -kT ln <exp(B/kT)> by dynamics and ANALYZELMDA, and it is not available for the Hessian or with potential energy smoothing.
 
 .. index:: TORTORTERM
 .. _KEY-TORTORTERM:

@@ -145,7 +145,7 @@ c
       do itortor = 1, ntortor
          j = itt(1,itortor)
          k = itt(2,itortor)
-         if (itt(3,itortor) .eq. 1) then
+         if (itt(3,itortor) .gt. 0) then
             ia = ibitor(1,j)
             ib = ibitor(2,j)
             ic = ibitor(3,j)
@@ -232,9 +232,12 @@ c
                if (sign .lt. 0.0d0)  angle2 = -angle2
                value2 = angle2
 c
-c     check for inverted chirality at the central atom
+c     check for inverted chirality at the central atom, except
+c     for an atom-specific grid, which uses the angles as written
 c
-               call chkttor (ib,ic,id,sign,value1,value2)
+               sign = 1.0d0
+               if (abs(itt(3,itortor)) .ne. 2)
+     &            call chkttor (ib,ic,id,sign,value1,value2)
 c
 c     use bicubic interpolation to compute spline values
 c

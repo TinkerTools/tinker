@@ -15,6 +15,12 @@ c
 c     "ktortor" assigns torsion-torsion parameters to adjacent
 c     torsion pairs and processes any new or changed values
 c
+c     five negative numbers on a keyfile "tortors" line give the
+c     atoms of one bitorsion, in either order; the grid replaces
+c     any class parameter on that bitorsion, or adds one, and is
+c     used with the angles as written, without the chirality check
+c     at the central atom, so "itt(3)" is 2 or -2 for such a grid
+c
 c
       subroutine ktortor
       use atomid
@@ -29,28 +35,18 @@ c
       implicit none
       integer i,j,k,m
       integer ia,ib,ic,id,ie
-      integer ita,itb,itc,itd,ite
-      integer size,next,ntt
-      integer nx,ny,nxy
-      integer tkey(maxtgrd2)
-      real*8 eps
+      integer next,ntt
+      integer nx,ny,nxy,natm
+      integer nx0,ny0,last
+      integer imin,imax,nline
+      integer iat(5)
+      integer, allocatable :: tatm(:,:)
       real*8 tx(maxtgrd2)
       real*8 ty(maxtgrd2)
       real*8 tf(maxtgrd2)
-      real*8 tind(maxtgrd2)
-      real*8 bs(0:maxtgrd)
-      real*8 cs(0:maxtgrd)
-      real*8 ds(0:maxtgrd)
-      real*8 tmp1(0:maxtgrd)
-      real*8 tmp2(0:maxtgrd)
-      real*8 tmp3(0:maxtgrd)
-      real*8 tmp4(0:maxtgrd)
-      real*8 tmp5(0:maxtgrd)
-      real*8 tmp6(0:maxtgrd)
-      real*8 tmp7(0:maxtgrd)
-      logical header,cyclic
+      logical header,isatom
+      logical done,regular
       character*3 ttag
-      character*4 pa,pb,pc,pd,pe
       character*20 blank,pt
       character*20 pt1,pt2
       character*20 keyword
@@ -60,8 +56,18 @@ c
 c
 c     process keywords containing torsion-torsion parameters
 c
+      nline = 0
+      do i = 1, nkey
+         next = 1
+         record = keyline(i)
+         call gettext (record,keyword,next)
+         call upcase (keyword)
+         if (keyword(1:8) .eq. 'TORTORS ')  nline = nline + 1
+      end do
+      allocate (tatm(6,max(1,nline)))
       blank = '                    '
       header = .true.
+      natm = 0
       do i = 1, nkey
          next = 1
          record = keyline(i)
@@ -77,37 +83,44 @@ c
             ny = 0
             nxy = 0
             ttag = '   '
+            isatom = .false.
             do j = 1, maxtgrd2
                tx(j) = 0.0d0
                ty(j) = 0.0d0
                tf(j) = 0.0d0
             end do
             string = record(next:240)
-            read (string,*,err=40,end=40)  ia,ib,ic,id,ie,nx,ny
-            nxy = nx * ny
+            read (string,*,err=10,end=10)  ia,ib,ic,id,ie,nx,ny
             call getword (record,ttag,next)
-            m = i
-            j = 0
-            dowhile (j .lt. nxy)
-               m = m + 1
-               record = keyline(m)
-               read (record,*,err=10,end=10)  tx(j+1),ty(j+1),tf(j+1),
-     &                                        tx(j+2),ty(j+2),tf(j+2),
-     &                                        tx(j+3),ty(j+3),tf(j+3)
-               j = j + 3
-               goto 30
-   10          continue
-               read (record,*,err=20,end=20)  tx(j+1),ty(j+1),tf(j+1),
-     &                                        tx(j+2),ty(j+2),tf(j+2)
-               j = j + 2
-               goto 30
-   20          continue
-               read (record,*,err=40,end=40)  tx(j+1),ty(j+1),tf(j+1)
-               j = j + 1
-   30          continue
-            end do
-   40       continue
-            if (.not. silent) then
+   10       continue
+c
+c     five negative numbers give the atoms of one bitorsion
+c
+            imin = min(ia,ib,ic,id,ie)
+            imax = max(ia,ib,ic,id,ie)
+            isatom = (imin .lt. 0)
+            if ((imin.le.0 .and. imax.ge.0) .or. nx.lt.2 .or.
+     &          ny.lt.2 .or. nx.gt.maxtgrd .or. ny.gt.maxtgrd) then
+               write (iout,20)  record(1:60)
+   20          format (/,' KTORTOR  --  TORTORS Needs Five Atom',
+     &                    ' Classes or Five Negative Atom Numbers',
+     &                    ' and a Grid Size :  ',a)
+               call fatal
+            end if
+            if (isatom)  ttag = 'Atm'
+            nx0 = nx
+            ny0 = ny
+            nxy = nx * ny
+            call ttread (nkey,keyline,i,nxy,tx,ty,tf,last,done)
+            if (.not. done) then
+               write (iout,30)  record(1:60)
+   30          format (/,' KTORTOR  --  Incomplete TORTORS Grid :  ',a)
+               call fatal
+            end if
+            call ttsort (nxy,tx,ty,tf,nx,ny,regular)
+            call ttcheck ('KTORTOR',record,nx0,ny0,nx,ny,tx,ty,
+     &                    regular,isatom)
+            if (.not.silent .and. .not.isatom) then
                if (header) then
                   header = .false.
                   write (iout,50)
@@ -115,50 +128,84 @@ c
      &                    //,5x,'Atom Classes',12x,'Grid-1',
      &                       6x,'Grid-2',6x,'Tier',/)
                end if
-               write (iout,60)  ia,ib,ic,id,ie,nx,ny,ttag
+               write (iout,60)  ia,ib,ic,id,ie,nx0,ny0,ttag
    60          format (1x,5i4,5x,i8,4x,i8,8x,a3)
             end if
-            size = 4
-            call numeral (ia,pa,size)
-            call numeral (ib,pb,size)
-            call numeral (ic,pc,size)
-            call numeral (id,pd,size)
-            call numeral (ie,pe,size)
-            pt = pa//pb//pc//pd//pe
+            if (isatom) then
+               ia = -ia
+               ib = -ib
+               ic = -ic
+               id = -id
+               ie = -ie
+               do j = 1, natm
+                  if ((ia.eq.tatm(1,j) .and. ib.eq.tatm(2,j) .and.
+     &                 ic.eq.tatm(3,j) .and. id.eq.tatm(4,j) .and.
+     &                 ie.eq.tatm(5,j)) .or.
+     &                (ie.eq.tatm(1,j) .and. id.eq.tatm(2,j) .and.
+     &                 ic.eq.tatm(3,j) .and. ib.eq.tatm(4,j) .and.
+     &                 ia.eq.tatm(5,j))) then
+                     write (iout,65)  record(1:60)
+   65                format (/,' KTORTOR  --  More than One TORTORS',
+     &                          ' Line for :  ',a)
+                     call fatal
+                  end if
+               end do
+               natm = natm + 1
+               tatm(1,natm) = ia
+               tatm(2,natm) = ib
+               tatm(3,natm) = ic
+               tatm(4,natm) = id
+               tatm(5,natm) = ie
+               write (pt,70)  natm
+   70          format ('ATOM',i16)
+            else
+               iat(1) = ia
+               iat(2) = ib
+               iat(3) = ic
+               iat(4) = id
+               iat(5) = ie
+               call ttkey (iat,pt,pt2)
+            end if
             do j = 1, maxntt
                if (ktt(j).eq.blank .or. ktt(j).eq.pt) then
                   ktt(j) = pt
                   ttier(j) = ttag
                   do k = 1, nxy
-                     tind(k) = 360.0d0*ty(k) + tx(k)
-                     tkey(k) = k
+                     tbf(k,j) = tf(k)
                   end do
-                  call sort2 (nxy,tind,tkey)
-                  do k = 1, nxy
-                     tbf(k,j) = tf(tkey(k))
-                  end do
-                  nx = nxy
-                  call sort9 (nx,tx)
                   tnx(j) = nx
                   do k = 1, nx
                      ttx(k,j) = tx(k)
                   end do
-                  ny = nxy
-                  call sort9 (ny,ty)
                   tny(j) = ny
                   do k = 1, ny
                      tty(k,j) = ty(k)
                   end do
+                  if (isatom)  tatm(6,natm) = j
                   goto 80
                end if
             end do
-            write (iout,70)
-   70       format (/,' KTORTOR  --  Too many Torsion-Torsion',
+            write (iout,78)
+   78       format (/,' KTORTOR  --  Too many Torsion-Torsion',
      &                 ' Parameters')
+            if (isatom)  call fatal
             abort = .true.
    80       continue
          end if
       end do
+c
+c     print the keyfile lines that give atoms
+c
+      if (.not.silent .and. natm.gt.0) then
+         write (iout,85)
+   85    format (/,' Additional Torsion-Torsion Specific Parameters :',
+     &           //,14x,'Atoms',20x,'Grid-1',6x,'Grid-2',/)
+         do j = 1, natm
+            k = tatm(6,j)
+            write (iout,90)  (tatm(m,j),m=1,5),tnx(k),tny(k)
+   90       format (1x,5i6,i8,4x,i8)
+         end do
+      end if
 c
 c     determine the total number of forcefield parameters
 c
@@ -172,129 +219,23 @@ c
       if (allocated(itt))  deallocate (itt)
       allocate (itt(3,nbitor))
 c
-c     check whether each torsion-torsion parameter is periodic;
-c     assumes the "tbf" array is sorted with both indices in
-c     increasing order and the first index changing most rapidly
+c     check whether each torsion-torsion parameter is periodic,
+c     then spline fit its derivatives
 c
       do i = 1, ntt
-         cyclic = .true.
-         eps = 0.000001d0
-         nx = tnx(i) - 1
-         ny = tny(i) - 1
-         if (abs(abs(ttx(1,i)-ttx(tnx(i),i))-360.0d0) .gt. eps)
-     &      cyclic = .false.
-         if (abs(abs(tty(1,i)-tty(tny(i),i))-360.0d0) .gt. eps)
-     &      cyclic = .false.
-         if (cyclic) then
-            do j = 1, tny(i)
-               k = (j-1)*tnx(i) + 1
-               if (abs(tbf(k,i)-tbf(k+nx,i)) .gt. eps) then
-                  write (iout,90)  tbf(k,i),tbf(k+nx,i)
-   90             format (/,' KTORTOR  --  Warning, Unequal Tor-Tor',
-     &                        ' Values',3x,2f12.5)
-                  abort = .true.
-               end if
-            end do
-            k = ny * tnx(i)
-            do j = 1, tnx(i)
-               if (abs(tbf(j,i)-tbf(j+k,i)) .gt. eps) then
-                  write (iout,100)  tbf(j,i),tbf(j+k,i)
-  100             format (/,' KTORTOR  --  Warning, Unequal Tor-Tor',
-     &                        ' Values',3x,2f12.5)
-                  abort = .true.
-               end if
-            end do
-         end if
-c
-c     spline fit the derivatives about the first torsion
-c
-         do j = 1, tnx(i)
-            tmp1(j-1) = ttx(j,i)
-         end do
-         m = 0
-         do j = 1, tny(i)
-            do k = 1, tnx(i)
-               tmp2(k-1) = tbf(m+k,i)
-            end do
-            if (cyclic) then
-               call cspline (nx,tmp1,tmp2,bs,cs,ds,tmp3,
-     &                         tmp4,tmp5,tmp6,tmp7)
-            else
-               call nspline (nx,tmp1,tmp2,bs,cs,tmp3,
-     &                         tmp4,tmp5,tmp6,tmp7)
-            end if
-            do k = 1, tnx(i)
-               tbx(m+k,i) = bs(k-1)
-            end do
-            m = m + tnx(i)
-         end do
-c
-c     spline fit the derivatives about the second torsion
-c
-         do j = 1, tny(i)
-            tmp1(j-1) = tty(j,i)
-         end do
-         m = 1
-         do j = 1, tnx(i)
-            do k = 1, tny(i)
-               tmp2(k-1) = tbf(m+(k-1)*tnx(i),i)
-            end do
-            if (cyclic) then
-               call cspline (ny,tmp1,tmp2,bs,cs,ds,tmp3,
-     &                         tmp4,tmp5,tmp6,tmp7)
-            else
-               call nspline (ny,tmp1,tmp2,bs,cs,tmp3,
-     &                         tmp4,tmp5,tmp6,tmp7)
-            end if
-            do k = 1, tny(i)
-               tby(m+(k-1)*tnx(i),i) = bs(k-1)
-            end do
-            m = m + 1
-         end do
-c
-c     spline fit the cross derivatives about both torsions
-c
-         m = 1
-         do j = 1, tnx(i)
-            do k = 1, tny(i)
-               tmp2(k-1) = tbx(m+(k-1)*tnx(i),i)
-            end do
-            if (cyclic) then
-               call cspline (ny,tmp1,tmp2,bs,cs,ds,tmp3,
-     &                          tmp4,tmp5,tmp6,tmp7)
-            else
-               call nspline (ny,tmp1,tmp2,bs,cs,tmp3,
-     &                         tmp4,tmp5,tmp6,tmp7)
-            end if
-            do k = 1, tny(i)
-               tbxy(m+(k-1)*tnx(i),i) = bs(k-1)
-            end do
-            m = m + 1
-         end do
+         call ttfit ('KTORTOR',tnx(i),tny(i),ttx(1,i),tty(1,i),
+     &               tbf(1,i),tbx(1,i),tby(1,i),tbxy(1,i))
       end do
 c
 c     assign torsion-torsion parameters for each bitorsion
 c
       ntortor = 0
       do i = 1, nbitor
-         ia = ibitor(1,i)
-         ib = ibitor(2,i)
          ic = ibitor(3,i)
-         id = ibitor(4,i)
-         ie = ibitor(5,i)
-         ita = class(ia)
-         itb = class(ib)
-         itc = class(ic)
-         itd = class(id)
-         ite = class(ie)
-         size = 4
-         call numeral (ita,pa,size)
-         call numeral (itb,pb,size)
-         call numeral (itc,pc,size)
-         call numeral (itd,pd,size)
-         call numeral (ite,pe,size)
-         pt1 = pa//pb//pc//pd//pe
-         pt2 = pe//pd//pc//pb//pa
+         do m = 1, 5
+            iat(m) = class(ibitor(m,i))
+         end do
+         call ttkey (iat,pt1,pt2)
 c
 c     assign tier-specific parameters for this torsion-torsion
 c
@@ -337,6 +278,30 @@ c
          end do
   110    continue
       end do
+c
+c     a line giving the atoms of a bitorsion replaces any class
+c     parameter on that bitorsion, or adds one, and uses the angles
+c     as written, without the chirality check
+c
+      do j = 1, natm
+         call bitorfind (tatm(1,j),i,m)
+         if (i .eq. 0) then
+            write (iout,120)  (-tatm(k,j),k=1,5)
+  120       format (/,' KTORTOR  --  TORTORS Atoms Match no',
+     &                 ' Bitorsion :',5i7)
+            call fatal
+         end if
+         do k = 1, ntortor
+            if (itt(1,k) .eq. i)  goto 130
+         end do
+         ntortor = ntortor + 1
+         k = ntortor
+  130    continue
+         itt(1,k) = i
+         itt(2,k) = tatm(6,j)
+         itt(3,k) = 2 * m
+      end do
+      deallocate (tatm)
 c
 c     turn off the torsion-torsion potential if it is not used
 c

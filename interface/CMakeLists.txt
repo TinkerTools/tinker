@@ -564,6 +564,7 @@ add_library (tinkerObjF OBJECT
 ../source/torsions.f
 ../source/trimtext.f
 ../source/tritors.f
+../source/ttgrid.f
 ../source/unionball.f
 ../source/uniquetyp.f
 ../source/unitcell.f

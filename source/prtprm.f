@@ -758,6 +758,7 @@ c
      &           ///,19x,'Classes',16x,'NX',7x,'NY',6x,'Tier')
          do i = 1, maxntt
             if (ktt(i) .eq. blank20)  goto 990
+            if (ktt(i)(1:4) .eq. 'ATOM')  cycle
             k1 = number(ktt(i)(1:4))
             k2 = number(ktt(i)(5:8))
             k3 = number(ktt(i)(9:12))

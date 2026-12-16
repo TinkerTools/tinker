@@ -30,7 +30,8 @@ c
       use virial
       use warp
       implicit none
-      integer i,ia,ib,ic,id
+      integer i,k,m
+      integer ia,ib,ic,id,ie,ig
       real*8 e,eps,rcb
       real*8 dedphi,fgrp
       real*8 v1,v2,v3,v4,v5,v6
@@ -65,7 +66,9 @@ c
       real*8 dedxid,dedyid,dedzid
       real*8 vxx,vyy,vzz
       real*8 vyx,vzx,vzy
-      logical proceed
+      real*8 angle1,angle2
+      real*8 dtg(3,5),vtg(6)
+      logical proceed,done,chiral
 c
 c
 c     the bias has no potential smoothing version
@@ -85,7 +88,7 @@ c
          detb(2,i) = 0.0d0
          detb(3,i) = 0.0d0
       end do
-      if (ntbias .eq. 0)  return
+      if (ntbias+ntgbias .eq. 0)  return
 c
 c     set tolerance for minimum distance and angle values
 c
@@ -293,5 +296,58 @@ c     OpenMP directives for the major loop structure
 c
 !$OMP END DO
 !$OMP END PARALLEL
+c
+c     add the energy of each torsion-torsion bias grid
+c
+      do i = 1, ntgbias
+         ia = itgbias(1,i)
+         ib = itgbias(2,i)
+         ic = itgbias(3,i)
+         id = itgbias(4,i)
+         ie = itgbias(5,i)
+         proceed = .true.
+         if (use_group)  call groups (proceed,fgrp,ia,ib,ic,id,ie,0)
+         if (proceed)  proceed = (use(ia) .or. use(ib) .or. use(ic)
+     &                               .or. use(id) .or. use(ie))
+         if (proceed) then
+            ig = itgbias(6,i)
+            chiral = (itgbias(7,i) .eq. 1)
+            call ttbitor (ia,ib,ic,id,ie,chiral,tgnx(ig),tgny(ig),
+     &                    tgx(1,ig),tgy(1,ig),tgf(1,ig),tgfx(1,ig),
+     &                    tgfy(1,ig),tgfxy(1,ig),e,dtg,vtg,angle1,
+     &                    angle2,done)
+         else
+            done = .false.
+         end if
+         if (done) then
+            if (use_group) then
+               e = e * fgrp
+               do m = 1, 5
+                  dtg(1,m) = dtg(1,m) * fgrp
+                  dtg(2,m) = dtg(2,m) * fgrp
+                  dtg(3,m) = dtg(3,m) * fgrp
+               end do
+               do m = 1, 6
+                  vtg(m) = vtg(m) * fgrp
+               end do
+            end if
+            etb = etb + e
+            do m = 1, 5
+               k = itgbias(m,i)
+               detb(1,k) = detb(1,k) + dtg(1,m)
+               detb(2,k) = detb(2,k) + dtg(2,m)
+               detb(3,k) = detb(3,k) + dtg(3,m)
+            end do
+            vir(1,1) = vir(1,1) + vtg(1)
+            vir(2,1) = vir(2,1) + vtg(2)
+            vir(3,1) = vir(3,1) + vtg(3)
+            vir(1,2) = vir(1,2) + vtg(2)
+            vir(2,2) = vir(2,2) + vtg(4)
+            vir(3,2) = vir(3,2) + vtg(5)
+            vir(1,3) = vir(1,3) + vtg(3)
+            vir(2,3) = vir(2,3) + vtg(5)
+            vir(3,3) = vir(3,3) + vtg(6)
+         end if
+      end do
       return
       end

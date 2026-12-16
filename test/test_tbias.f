@@ -20,7 +20,9 @@ c     the term is checked on the trpcage torsion fixture, where the
 c     classes 3 1 2 3 match three torsions; a bias of X on the 2-fold
 c     term at 180 degrees must equal raising the 2-fold amplitude of
 c     the torsion parameter by X, and the bias must not follow a
-c     lambda that scales the torsions about a rotatable bond
+c     lambda that scales the torsions about a rotatable bond; the
+c     "tortors-bias" grids of the same term are checked against the
+c     same grids given as torsion-torsion parameters
 c
 c
       subroutine test_tbias
@@ -30,7 +32,7 @@ c
       parameter (tname='test_tbias')
 c
 c
-      if (skipgroup(tname,'tbias'))  return
+      if (skipgroup(tname,'tbias tortor'))  return
       if (.not. skiptest(tname//'_equiv','tbias',1))
      &   call test_tbias_equiv
       if (.not. skiptest(tname//'_atoms','tbias',1))
@@ -59,6 +61,18 @@ c
      &   call test_tbias_analyze
       if (.not. skiptest(tname//'_arc','tbias lambda',3))
      &   call test_tbias_arc
+      if (.not. skiptest(tname//'_ttread','tbias tortor',1))
+     &   call test_tbias_ttread
+      if (.not. skiptest(tname//'_ttequiv','tbias tortor',1))
+     &   call test_tbias_ttequiv
+      if (.not. skiptest(tname//'_ttatom','tbias tortor',1))
+     &   call test_tbias_ttatom
+      if (.not. skiptest(tname//'_ttgrad','tbias tortor',1))
+     &   call test_tbias_ttgrad
+      if (.not. skiptest(tname//'_ttheader','tbias tortor',2))
+     &   call test_tbias_ttheader
+      if (.not. skiptest(tname//'_ttrefuse','tbias tortor',3))
+     &   call test_tbias_ttrefuse
       return
       end
 c
@@ -1164,8 +1178,8 @@ c
       call tbias_newkey ('tbiasterm','torsion-bias 3 1 2 3 2.0 180.0 2',
      &                   ' ')
       call run_prog ('testhess','trpcage Y N','out.txt',ist)
-      call fephas ('out.txt','Torsion Bias Is Not Available for the'//
-     &             ' Hessian',found)
+      call fephas ('out.txt','Torsion and Tortor Bias Are not'//
+     &             ' Available for the Hessian',found)
       call assert_logical (found,.true.,tname//' Hessian refused')
 c
 c     potential energy smoothing
@@ -1561,6 +1575,785 @@ c
 c
 c     ###########################################################
 c     ##                                                       ##
+c     ##  subroutine test_tbias_ttread  --  grid line reading  ##
+c     ##                                                       ##
+c     ###########################################################
+c
+c
+c     "test_tbias_ttread" checks that grid points are read from up
+c     to three triples per line without reading past the last point,
+c     with the last line read returned, and that an unreadable line
+c     or a list that ends first leaves the grid incomplete
+c
+c
+      subroutine test_tbias_ttread
+      implicit none
+      integer k,last
+      real*8 tx(6),ty(6),tf(6)
+      logical done
+      character*240 line(4)
+      character*(*) tname
+      parameter (tname='test_tbias_ttread')
+c
+c
+      line(1) = 'tortors 1 2 3 4 5 2 2'
+      line(2) = '1 2 3  4 5 6  7 8 9'
+      line(3) = '10 11 12  13 14 15  16 17 18'
+      line(4) = 'tbiasterm'
+c
+c     four points from lines holding three triples each
+c
+      do k = 1, 6
+         tx(k) = -999.0d0
+      end do
+      call ttread (4,line,1,4,tx,ty,tf,last,done)
+      call assert_logical (done,.true.,tname//' four points done')
+      call assert_int (last,3,tname//' four points last line')
+      call assert_real (tx(4),10.0d0,0.0d0,tname//' fourth point')
+      call assert_real (tf(4),12.0d0,0.0d0,tname//' fourth value')
+      call assert_real (tx(5),-999.0d0,0.0d0,tname//' no extra point')
+c
+c     three points from the first line alone
+c
+      call ttread (4,line,1,3,tx,ty,tf,last,done)
+      call assert_logical (done,.true.,tname//' three points done')
+      call assert_int (last,2,tname//' three points last line')
+c
+c     an unreadable line, and a list that ends before the grid
+c
+      call ttread (4,line,2,4,tx,ty,tf,last,done)
+      call assert_logical (done,.false.,tname//' unreadable line')
+      call ttread (3,line,1,9,tx,ty,tf,last,done)
+      call assert_logical (done,.false.,tname//' list ends first')
+      return
+      end
+c
+c
+c     ################################################################
+c     ##                                                            ##
+c     ##  subroutine test_tbias_ttequiv  --  grid bias as a tortor  ##
+c     ##                                                            ##
+c     ################################################################
+c
+c
+c     "test_tbias_ttequiv" checks that a "tortors-bias" grid for the
+c     classes of a torsion-torsion parameter gives the energy,
+c     gradient and virial of the same grid given as that parameter,
+c     with and without group weights, that analysis counts the
+c     biased bitorsions and partitions their energy, and that the
+c     line written in reverse order with the grid transposed gives
+c     the same energy where the chirality check flips with the order
+c
+c
+      subroutine test_tbias_ttequiv
+      use action
+      use analyz
+      use atoms
+      use energi
+      use potent
+      use tbias
+      use virial
+      implicit none
+      integer i,j,k,nadd,nref
+      integer kind
+      real*8 e,energy,eps
+      real*8 eref,ebias,asum
+      real*8 sf,sr,v1,v2
+      real*8 vref(3,3)
+      real*8, allocatable :: gref(:,:)
+      real*8, allocatable :: derivs(:,:)
+      logical flips,same
+      character*30 cls,rcls
+      character*80 add(400)
+      character*(*) tname
+      parameter (tname='test_tbias_ttequiv')
+c
+c
+      eps = 1.0d-10
+      call pushdir ('file/torsion')
+      call tbias_ttcls (cls,rcls,nref)
+c
+c     the grid given as the torsion-torsion parameter
+c
+      nadd = 1
+      add(1) = 'tortorterm only'
+      call tbias_grid ('tortors '//cls//' 13 13',1,nadd,add)
+      call tbias_load (nadd,add)
+      allocate (gref(3,n))
+      allocate (derivs(3,n))
+      e = energy ()
+      eref = ett
+      call gradient (e,gref)
+      do i = 1, 3
+         do j = 1, 3
+            vref(j,i) = vir(j,i)
+         end do
+      end do
+c
+c     a parameter of zeros with the grid as a bias
+c
+      nadd = 2
+      add(1) = 'tortorterm only'
+      add(2) = 'tbiasterm'
+      call tbias_grid ('tortors '//cls//' 13 13',0,nadd,add)
+      call tbias_grid ('tortors-bias '//cls//' 13 13',1,nadd,add)
+      call tbias_load (nadd,add)
+      call assert_int (ntbias,0,tname//' no torsion bias')
+      call assert_int (ntgbias,nref,tname//' count')
+      e = energy ()
+      ebias = etb
+      call assert_logical (abs(etb).gt.1.0d-3,.true.,
+     &                     tname//' bias is nonzero')
+      call assert_real (ett+etb,eref,eps,tname//' energy')
+      call gradient (e,derivs)
+      call assert_grad (derivs,gref,n,eps,tname//' gradient')
+      call assert_grad (vir,vref,3,eps,tname//' virial')
+      call analysis (e)
+      call assert_int (netb,nref,tname//' analysis count')
+      call assert_real (etb,ebias,eps,tname//' analysis energy')
+      asum = 0.0d0
+      do i = 1, n
+         asum = asum + aetb(i)
+      end do
+      call assert_real (asum,ebias,eps,tname//' analysis partition')
+c
+c     a grid of zeros as the bias turns the term off
+c
+      nadd = 1
+      add(1) = 'tbiasterm only'
+      call tbias_grid ('tortors-bias '//cls//' 13 13',0,nadd,add)
+      call tbias_load (nadd,add)
+      call assert_int (ntgbias,0,tname//' zero grid count')
+      call assert_logical (use_tbias,.false.,tname//' zero grid off')
+c
+c     the reverse line with the transposed grid; the chirality
+c     check uses the other order of the central atoms, so the grid
+c     is also inverted where the check flips with the order
+c
+      nadd = 1
+      add(1) = 'tbiasterm only'
+      call tbias_grid ('tortors-bias '//cls//' 13 13',1,nadd,add)
+      call tbias_load (nadd,add)
+      flips = .true.
+      same = .true.
+      do k = 1, ntgbias
+         call chkttor (itgbias(2,k),itgbias(3,k),itgbias(4,k),
+     &                 sf,v1,v2)
+         call chkttor (itgbias(4,k),itgbias(3,k),itgbias(2,k),
+     &                 sr,v1,v2)
+         if (sf .eq. sr)  flips = .false.
+         if (sf.ne.1.0d0 .or. sr.ne.1.0d0)  same = .false.
+      end do
+      call assert_logical (flips.or.same,.true.,
+     &                     tname//' chirality is uniform')
+      kind = 3
+      if (flips)  kind = 4
+      nadd = 1
+      call tbias_grid ('tortors-bias '//rcls//' 13 13',kind,nadd,add)
+      call tbias_load (nadd,add)
+      call assert_int (ntgbias,nref,tname//' reverse count')
+      e = energy ()
+      call assert_real (etb,ebias,eps,tname//' reverse energy')
+c
+c     group weights scale the bias like the parameter it adds to
+c
+      nadd = 6
+      add(1) = 'tortorterm only'
+      add(2) = 'group 1 -1 152'
+      add(3) = 'group 2 -153 304'
+      add(4) = 'group-select 1 1 0.5'
+      add(5) = 'group-select 2 2 0.3'
+      add(6) = 'group-select 1 2 0.25'
+      call tbias_grid ('tortors '//cls//' 13 13',1,nadd,add)
+      call tbias_load (nadd,add)
+      e = energy ()
+      eref = ett
+      call gradient (e,gref)
+      nadd = 7
+      add(7) = 'tbiasterm'
+      call tbias_grid ('tortors '//cls//' 13 13',0,nadd,add)
+      call tbias_grid ('tortors-bias '//cls//' 13 13',1,nadd,add)
+      call tbias_load (nadd,add)
+      e = energy ()
+      call assert_logical (abs(etb-ebias).gt.1.0d-3,.true.,
+     &                     tname//' group weight applied')
+      call assert_real (ett+etb,eref,eps,tname//' group energy')
+      call gradient (e,derivs)
+      call assert_grad (derivs,gref,n,eps,tname//' group gradient')
+      deallocate (gref)
+      deallocate (derivs)
+      call popdir
+      call final
+      return
+      end
+c
+c
+c     #############################################################
+c     ##                                                         ##
+c     ##  subroutine test_tbias_ttatom  --  grid on given atoms  ##
+c     ##                                                         ##
+c     #############################################################
+c
+c
+c     "test_tbias_ttatom" checks that a "tortors-bias" line giving
+c     the atoms of one bitorsion replaces the class bias on it and
+c     uses the angles as written, without the chirality check, in
+c     either order of the atoms, that a grid of zeros removes the
+c     bias from that bitorsion, and that the line is kept for the
+c     bias file header with its atoms as negative numbers
+c
+c
+      subroutine test_tbias_ttatom
+      use atoms
+      use energi
+      use tbias
+      implicit none
+      integer i,k,m,nadd
+      integer nref,nterm
+      integer kind,rkind
+      integer ia(5)
+      real*8 e,energy,eps
+      real*8 eclass,eatom
+      real*8 sf,v1,v2
+      real*8, allocatable :: gref(:,:)
+      real*8, allocatable :: derivs(:,:)
+      logical found
+      character*30 cls,rcls
+      character*30 atm,ratm
+      character*80 add(400)
+      character*240 term
+      character*(*) tname
+      parameter (tname='test_tbias_ttatom')
+c
+c
+      eps = 1.0d-10
+      call pushdir ('file/torsion')
+      call tbias_ttcls (cls,rcls,nref)
+c
+c     the class bias, and the atoms of its first bitorsion
+c
+      nadd = 1
+      add(1) = 'tbiasterm only'
+      call tbias_grid ('tortors-bias '//cls//' 13 13',1,nadd,add)
+      call tbias_load (nadd,add)
+      allocate (gref(3,n))
+      allocate (derivs(3,n))
+      e = energy ()
+      eclass = etb
+      call gradient (e,gref)
+      do m = 1, 5
+         ia(m) = itgbias(m,1)
+      end do
+      write (atm,'(5i6)')  (-ia(m),m=1,5)
+      write (ratm,'(5i6)')  (-ia(6-m),m=1,5)
+c
+c     the raw grid that equals the class grid on that bitorsion
+c
+      call chkttor (ia(2),ia(3),ia(4),sf,v1,v2)
+      kind = 1
+      rkind = 3
+      if (sf .lt. 0.0d0) then
+         kind = 2
+         rkind = 4
+      end if
+c
+c     the atom line replaces the class bias on its bitorsion
+c
+      nadd = 1
+      call tbias_grid ('tortors-bias '//cls//' 13 13',1,nadd,add)
+      call tbias_grid ('tortors-bias '//atm//' 13 13',kind,nadd,add)
+      call tbias_load (nadd,add)
+      call assert_int (ntgbias,nref,tname//' replace count')
+      found = .false.
+      do k = 1, ntgbias
+         if (itgbias(1,k).eq.ia(1) .and. itgbias(5,k).eq.ia(5)) then
+            found = (itgbias(7,k) .eq. 2)
+         end if
+      end do
+      call assert_logical (found,.true.,tname//' atom grid is raw')
+      e = energy ()
+      call assert_real (etb,eclass,eps,tname//' replace energy')
+      call gradient (e,derivs)
+      call assert_grad (derivs,gref,n,eps,tname//' replace gradient')
+c
+c     both lines are kept for the header of a bias file
+c
+      write (term,'(a,5i7)')  ' Tortor Bias Term',(-ia(m),m=1,5)
+      nterm = 0
+      found = .false.
+      do i = 1, ntbterm
+         if (index(tbterm(i),' Tortor Bias Term') .eq. 1) then
+            nterm = nterm + 1
+            if (index(tbterm(i),trim(term)) .eq. 1)  found = .true.
+         end if
+      end do
+      call assert_int (nterm,2,tname//' header lines')
+      call assert_logical (found,.true.,tname//' header atoms')
+c
+c     the atoms in reverse order with the grid transposed
+c
+      nadd = 1
+      call tbias_grid ('tortors-bias '//cls//' 13 13',1,nadd,add)
+      call tbias_grid ('tortors-bias '//ratm//' 13 13',rkind,nadd,
+     &                 add)
+      call tbias_load (nadd,add)
+      e = energy ()
+      call assert_real (etb,eclass,eps,tname//' reverse energy')
+c
+c     the atom line alone, then a grid of zeros on those atoms
+c
+      nadd = 1
+      call tbias_grid ('tortors-bias '//atm//' 13 13',kind,nadd,add)
+      call tbias_load (nadd,add)
+      call assert_int (ntgbias,1,tname//' atom count')
+      e = energy ()
+      eatom = etb
+      nadd = 1
+      call tbias_grid ('tortors-bias '//cls//' 13 13',1,nadd,add)
+      call tbias_grid ('tortors-bias '//atm//' 13 13',0,nadd,add)
+      call tbias_load (nadd,add)
+      call assert_int (ntgbias,nref-1,tname//' zero count')
+      e = energy ()
+      call assert_real (etb,eclass-eatom,eps,tname//' zero energy')
+      found = .false.
+      do k = 1, ntgbias
+         if (itgbias(1,k).eq.ia(1) .and. itgbias(5,k).eq.ia(5))
+     &      found = .true.
+      end do
+      call assert_logical (found,.false.,tname//' zero removes it')
+      deallocate (gref)
+      deallocate (derivs)
+      call popdir
+      call final
+      return
+      end
+c
+c
+c     ################################################################
+c     ##                                                            ##
+c     ##  subroutine test_tbias_ttgrad  --  grid finite difference  ##
+c     ##                                                            ##
+c     ################################################################
+c
+c
+c     "test_tbias_ttgrad" compares the gradient of class and atom
+c     grid biases, along with a torsion bias, with central finite
+c     differences of the bias energy, and the virial with the sum
+c     of coordinates times gradient
+c
+c
+      subroutine test_tbias_ttgrad
+      use atoms
+      use bitor
+      use deriv
+      use energi
+      use tbias
+      use virial
+      implicit none
+      integer i,j,k,m,nadd
+      integer nref,ib
+      real*8 e,energy,h,old
+      real*8 eplus,eminus,fd,dmax
+      real*8 vsum(3,3)
+      real*8 pos(3)
+      real*8, allocatable :: derivs(:,:)
+      real*8, allocatable :: g(:,:)
+      logical used
+      character*30 cls,rcls,atm
+      character*80 add(400)
+      character*(*) tname
+      parameter (tname='test_tbias_ttgrad')
+c
+c
+      call pushdir ('file/torsion')
+      call tbias_ttcls (cls,rcls,nref)
+c
+c     find a bitorsion without the class of the grid
+c
+      nadd = 1
+      add(1) = 'tbiasterm only'
+      call tbias_grid ('tortors-bias '//cls//' 13 13',1,nadd,add)
+      call tbias_load (nadd,add)
+      ib = 0
+      do i = 1, nbitor
+         used = .false.
+         do k = 1, ntgbias
+            if (itgbias(3,k) .eq. ibitor(3,i))  used = .true.
+         end do
+         if (.not. used) then
+            ib = i
+            exit
+         end if
+      end do
+      call assert_logical (ib.gt.0,.true.,tname//' free bitorsion')
+      write (atm,'(5i6)')  (-ibitor(m,ib),m=1,5)
+      nadd = 2
+      add(1) = 'tbiasterm only'
+      add(2) = 'torsion-bias 3 1 2 3 1.3 30.0 1 0.7 -45.0 3'
+      call tbias_grid ('tortors-bias '//cls//' 13 13',1,nadd,add)
+      call tbias_grid ('tortors-bias '//atm//' 13 13',2,nadd,add)
+      call tbias_load (nadd,add)
+      call assert_int (ntgbias,nref+1,tname//' count')
+      allocate (derivs(3,n))
+      allocate (g(3,n))
+      e = energy ()
+      call assert_real (esum,etb,1.0d-12,tname//' only the bias')
+      call gradient (e,derivs)
+      do i = 1, n
+         do j = 1, 3
+            g(j,i) = detb(j,i)
+         end do
+      end do
+c
+c     central differences over the atoms of every biased bitorsion
+c
+      h = 1.0d-5
+      dmax = 0.0d0
+      do k = 1, ntgbias
+         do m = 1, 5
+            i = itgbias(m,k)
+            do j = 1, 3
+               if (j .eq. 1)  old = x(i)
+               if (j .eq. 2)  old = y(i)
+               if (j .eq. 3)  old = z(i)
+               if (j .eq. 1)  x(i) = old + h
+               if (j .eq. 2)  y(i) = old + h
+               if (j .eq. 3)  z(i) = old + h
+               eplus = energy ()
+               if (j .eq. 1)  x(i) = old - h
+               if (j .eq. 2)  y(i) = old - h
+               if (j .eq. 3)  z(i) = old - h
+               eminus = energy ()
+               if (j .eq. 1)  x(i) = old
+               if (j .eq. 2)  y(i) = old
+               if (j .eq. 3)  z(i) = old
+               fd = (eplus-eminus) / (2.0d0*h)
+               dmax = max(dmax,abs(fd-g(j,i)))
+            end do
+         end do
+      end do
+      call assert_real (dmax,0.0d0,1.0d-6,tname//' finite difference')
+c
+c     the virial of a term with no lattice dependence
+c
+      do i = 1, 3
+         do j = 1, 3
+            vsum(j,i) = 0.0d0
+         end do
+      end do
+      do k = 1, n
+         pos(1) = x(k)
+         pos(2) = y(k)
+         pos(3) = z(k)
+         do i = 1, 3
+            do j = 1, 3
+               vsum(j,i) = vsum(j,i) + pos(j)*g(i,k)
+            end do
+         end do
+      end do
+      call assert_grad (vir,vsum,3,1.0d-10,tname//' virial')
+      deallocate (derivs)
+      deallocate (g)
+      call popdir
+      call final
+      return
+      end
+c
+c
+c     ############################################################
+c     ##                                                        ##
+c     ##  subroutine test_tbias_ttheader  --  grid bias header  ##
+c     ##                                                        ##
+c     ############################################################
+c
+c
+c     "test_tbias_ttheader" checks that a bias file header written
+c     with grid biases matches the same grids, and not a grid with
+c     one changed value, with changes that keep the sum and the
+c     index-weighted sum of its values, or a missing atom line
+c
+c
+      subroutine test_tbias_ttheader
+      use bitor
+      use tbias
+      implicit none
+      integer m,nadd,nref,ibias
+      integer freeunit
+      logical tbiasmatch
+      character*30 cls,rcls,atm
+      character*80 add(400)
+      character*(*) tname
+      parameter (tname='test_tbias_ttheader')
+c
+c
+      call tbias_scratch ('tbias_ttheader')
+      call tbias_ttcls (cls,rcls,nref)
+      write (atm,'(5i6)')  (-ibitor(m,1),m=1,5)
+c
+c     write the header of a bias file for a class and atom grid
+c
+      nadd = 1
+      add(1) = 'tbiasterm only'
+      call tbias_grid ('tortors-bias '//cls//' 13 13',1,nadd,add)
+      call tbias_grid ('tortors-bias '//atm//' 13 13',2,nadd,add)
+      call tbias_load (nadd,add)
+      ibias = freeunit ()
+      open (unit=ibias,file='head.bias',status='replace')
+      call tbiashead (ibias,298.0d0,100,0.002d0,'NONE',0.0d0)
+      close (unit=ibias)
+      call assert_logical (tbiasmatch('head.bias'),.true.,
+     &                     tname//' same grids match')
+c
+c     one value inside the atom grid changed
+c
+      add(nadd-84) = add(nadd-84)(1:16)//'     0.250000000000'
+      call tbias_load (nadd,add)
+      call assert_logical (tbiasmatch('head.bias'),.false.,
+     &                     tname//' changed value differs')
+c
+c     three interior values changed so that the sum of the values
+c     and their sum weighted by grid index stay the same
+c
+      nadd = 1
+      call tbias_grid ('tortors-bias '//cls//' 13 13',1,nadd,add)
+      call tbias_grid ('tortors-bias '//atm//' 13 13',2,nadd,add)
+      call tbias_bump (add(nadd-169+83),0.01d0)
+      call tbias_bump (add(nadd-169+85),-0.02d0)
+      call tbias_bump (add(nadd-169+87),0.01d0)
+      call tbias_load (nadd,add)
+      call assert_logical (tbiasmatch('head.bias'),.false.,
+     &                     tname//' balanced change differs')
+c
+c     the atom grid left out
+c
+      nadd = 1
+      call tbias_grid ('tortors-bias '//cls//' 13 13',1,nadd,add)
+      call tbias_load (nadd,add)
+      call assert_logical (tbiasmatch('head.bias'),.false.,
+     &                     tname//' missing grid differs')
+      call popdir
+      call tnist_clean ('tbias_ttheader')
+      call final
+      return
+      end
+c
+c
+c     ###############################################################
+c     ##                                                           ##
+c     ##  subroutine test_tbias_ttrefuse  --  refused grid biases  ##
+c     ##                                                           ##
+c     ###############################################################
+c
+c
+c     "test_tbias_ttrefuse" checks that grid bias lines for the same
+c     classes or atoms are refused, that atoms which are not a
+c     bitorsion, atom lines in the parameter file, for the bias or
+c     for "tortors", incomplete grids, grids that are not regular or
+c     not their stated size, and bias grids that do not cover all
+c     angles are refused, and that a class line matching nothing is
+c     reported and leaves the term off
+c
+c
+      subroutine test_tbias_ttrefuse
+      implicit none
+      integer nadd,nref,ist
+      logical found
+      character*30 cls,rcls,atm
+      character*80 add(400)
+      character*(*) tname
+      parameter (tname='test_tbias_ttrefuse')
+c
+c
+      call tbias_scratch ('tbias_ttrefuse')
+      call tbias_ttcls (cls,rcls,nref)
+      call final
+c
+c     two lines for the same classes in opposite orders
+c
+      nadd = 1
+      add(1) = 'tbiasterm'
+      call tbias_grid ('tortors-bias '//cls//' 13 13',1,nadd,add)
+      call tbias_grid ('tortors-bias '//rcls//' 13 13',3,nadd,add)
+      call tbias_putkey (nadd,add)
+      call run_prog ('analyze','trpcage E','out.txt',ist)
+      if (ist .eq. -1)  goto 10
+      call fephas ('out.txt','More than One TORTORS-BIAS',found)
+      call assert_logical (found,.true.,tname//' duplicate refused')
+c
+c     two lines for the same atoms in opposite orders
+c
+      nadd = 1
+      write (atm,'(5i6)')  -1,-2,-5,-7,-8
+      call tbias_grid ('tortors-bias '//atm//' 13 13',1,nadd,add)
+      write (atm,'(5i6)')  -8,-7,-5,-2,-1
+      call tbias_grid ('tortors-bias '//atm//' 13 13',3,nadd,add)
+      call tbias_putkey (nadd,add)
+      call run_prog ('analyze','trpcage E','out.txt',ist)
+      call fephas ('out.txt','More than One TORTORS-BIAS',found)
+      call assert_logical (found,.true.,
+     &                     tname//' atom duplicate refused')
+c
+c     atoms that are not a bitorsion
+c
+      nadd = 1
+      write (atm,'(5i6)')  -1,-2,-3,-4,-400
+      call tbias_grid ('tortors-bias '//atm//' 13 13',1,nadd,add)
+      call tbias_putkey (nadd,add)
+      call run_prog ('analyze','trpcage E','out.txt',ist)
+      call fephas ('out.txt','TORTORS-BIAS Atoms Match no Bitorsion',
+     &             found)
+      call assert_logical (found,.true.,tname//' atom no match refused')
+c
+c     atom numbers mixed with atom classes
+c
+      nadd = 1
+      call tbias_grid ('tortors-bias -1 2 5 7 8 13 13',1,nadd,add)
+      call tbias_putkey (nadd,add)
+      call run_prog ('analyze','trpcage E','out.txt',ist)
+      call fephas ('out.txt','Five Negative Atom Numbers',found)
+      call assert_logical (found,.true.,tname//' mixed signs refused')
+c
+c     a grid that ends before all of its points are given
+c
+      nadd = 1
+      call tbias_grid ('tortors-bias '//cls//' 13 13',1,nadd,add)
+      call tbias_putkey (nadd-1,add)
+      call run_prog ('analyze','trpcage E','out.txt',ist)
+      call fephas ('out.txt','Incomplete TORTORS-BIAS Grid',found)
+      call assert_logical (found,.true.,tname//' incomplete refused')
+c
+c     a grid of the stated number of points in a single row
+c
+      nadd = 1
+      call tbias_gridpts ('tortors-bias '//cls//' 13 13',169,1,
+     &                    -180.0d0,2.0d0,0.0d0,0.0d0,nadd,add)
+      call tbias_putkey (nadd,add)
+      call run_prog ('analyze','trpcage E','out.txt',ist)
+      call fephas ('out.txt','Grid Is not Regular or not the Stated'//
+     &             ' Size',found)
+      call assert_logical (found,.true.,tname//' one row refused')
+c
+c     a grid with one point given twice and another left out
+c
+      nadd = 1
+      call tbias_grid ('tortors-bias '//cls//' 13 13',1,nadd,add)
+      add(4) = add(3)
+      call tbias_putkey (nadd,add)
+      call run_prog ('analyze','trpcage E','out.txt',ist)
+      call fephas ('out.txt','Grid Is not Regular or not the Stated'//
+     &             ' Size',found)
+      call assert_logical (found,.true.,
+     &                     tname//' repeated point refused')
+c
+c     a grid that covers only -90 to 90 degrees
+c
+      nadd = 1
+      call tbias_gridpts ('tortors-bias '//cls//' 7 7',7,7,-90.0d0,
+     &                    30.0d0,-90.0d0,30.0d0,nadd,add)
+      call tbias_putkey (nadd,add)
+      call run_prog ('analyze','trpcage E','out.txt',ist)
+      call fephas ('out.txt','Does not Span -180 to 180',found)
+      call assert_logical (found,.true.,tname//' partial span refused')
+c
+c     a torsion-torsion parameter line without its grid size, and a
+c     parameter grid with a point given twice
+c
+      nadd = 2
+      add(1) = 'tortorterm'
+      add(2) = 'tortors '//cls//' 13'
+      call tbias_putkey (nadd,add)
+      call run_prog ('analyze','trpcage E','out.txt',ist)
+      call fephas ('out.txt','TORTORS Needs Five Atom Classes',found)
+      call assert_logical (found,.true.,tname//' tortors size refused')
+      nadd = 1
+      add(1) = 'tortorterm'
+      call tbias_grid ('tortors '//cls//' 13 13',1,nadd,add)
+      add(4) = add(3)
+      call tbias_putkey (nadd,add)
+      call run_prog ('analyze','trpcage E','out.txt',ist)
+      call fephas ('out.txt','KTORTOR  --  Torsion-Torsion Grid Is'//
+     &             ' not Regular',found)
+      call assert_logical (found,.true.,
+     &                     tname//' tortors repeated point refused')
+      add(1) = 'tbiasterm'
+c
+c     a class line that matches no bitorsion leaves the term off
+c
+      nadd = 1
+      call tbias_grid ('tortors-bias 99 98 97 96 95 13 13',1,nadd,
+     &                 add)
+      call tbias_putkey (nadd,add)
+      call run_prog ('analyze','trpcage E','out.txt',ist)
+      call assert_int (ist,0,tname//' no match status')
+      call fephas ('out.txt','Matches no Bitorsion',found)
+      call assert_logical (found,.true.,tname//' no match warning')
+      call fephas ('out.txt',' Torsion Bias  ',found)
+      call assert_logical (found,.false.,tname//' no match term off')
+c
+c     atoms given in the parameter file
+c
+      nadd = 1
+      add(1) = 'tbiasterm'
+      call tbias_putkey (nadd,add)
+      call execute_command_line ('cp ../commit_6fe8e913/'//
+     &        'amoebapro13.prm tbprm.prm ; sed -i '//
+     &        '"s#^parameters.*#parameters tbprm#" trpcage.key')
+      nadd = 0
+      write (atm,'(5i6)')  -1,-2,-5,-7,-8
+      call tbias_grid ('tortors-bias '//atm//' 13 13',1,nadd,add)
+      call tbias_putprm ('tbprm.prm',nadd,add)
+      call run_prog ('analyze','trpcage E','out.txt',ist)
+      call fephas ('out.txt','Atom-Specific TORTORS-BIAS Only in'//
+     &             ' the Keyfile',found)
+      call assert_logical (found,.true.,tname//' atom prm refused')
+c
+c     an atom-specific torsion-torsion parameter in the parameter
+c     file
+c
+      call execute_command_line ('cp ../commit_6fe8e913/'//
+     &        'amoebapro13.prm tbprm.prm')
+      nadd = 0
+      call tbias_grid ('tortors '//atm//' 13 13',1,nadd,add)
+      call tbias_putprm ('tbprm.prm',nadd,add)
+      call run_prog ('analyze','trpcage E','out.txt',ist)
+      call fephas ('out.txt','Atom-Specific TORTORS Only in the'//
+     &             ' Keyfile',found)
+      call assert_logical (found,.true.,tname//' tortors prm refused')
+c
+c     a parameter line mixing atom numbers with atom classes
+c
+      call execute_command_line ('cp ../commit_6fe8e913/'//
+     &        'amoebapro13.prm tbprm.prm')
+      nadd = 0
+      call tbias_grid ('tortors 3 -1 2 3 1 13 13',1,nadd,add)
+      call tbias_putprm ('tbprm.prm',nadd,add)
+      call run_prog ('analyze','trpcage E','out.txt',ist)
+      call fephas ('out.txt','READPRM  --  TORTORS Needs Five Atom'//
+     &             ' Classes',found)
+      call assert_logical (found,.true.,tname//' mixed prm refused')
+c
+c     an atom bias line in the parameter file is refused as such,
+c     before its incomplete grid is read
+c
+      call execute_command_line ('cp ../commit_6fe8e913/'//
+     &        'amoebapro13.prm tbprm.prm')
+      nadd = 0
+      call tbias_grid ('tortors-bias '//atm//' 13 13',1,nadd,add)
+      call tbias_putprm ('tbprm.prm',nadd-10,add)
+      call run_prog ('analyze','trpcage E','out.txt',ist)
+      call fephas ('out.txt','Atom-Specific TORTORS-BIAS Only in'//
+     &             ' the Keyfile',found)
+      call assert_logical (found,.true.,
+     &                     tname//' atom prm refused first')
+   10 continue
+      call popdir
+      call tnist_clean ('tbias_ttrefuse')
+      return
+      end
+c
+c
+c     ###########################################################
+c     ##                                                       ##
 c     ##  subroutine tbias_load  --  trpcage with added lines  ##
 c     ##                                                       ##
 c     ###########################################################
@@ -1789,5 +2582,261 @@ c
       goto 20
    30 continue
       close (unit=unit)
+      return
+      end
+c
+c
+c     #################################################################
+c     ##                                                             ##
+c     ##  subroutine tbias_ttcls  --  classes of the tortor fixture  ##
+c     ##                                                             ##
+c     #################################################################
+c
+c
+c     "tbias_ttcls" finds the atom classes of the first bitorsion
+c     with a torsion-torsion parameter in the trpcage fixture, in
+c     the order of that parameter and in reverse, and the number of
+c     bitorsions with those classes
+c
+c
+      subroutine tbias_ttcls (cls,rcls,nref)
+      use atomid
+      use bitor
+      use tortor
+      implicit none
+      integer i,k,m,nref
+      integer ic(5),jc(5)
+      logical fwd,rev
+      character*(*) cls,rcls
+      character*80 add(1)
+c
+c
+c     load the fixture with only the torsion-torsion term
+c
+      add(1) = 'tortorterm only'
+      call tbias_load (1,add)
+      i = itt(1,1)
+      do m = 1, 5
+         if (itt(3,1) .gt. 0) then
+            ic(m) = class(ibitor(m,i))
+         else
+            ic(m) = class(ibitor(6-m,i))
+         end if
+      end do
+      write (cls,'(5i5)')  (ic(m),m=1,5)
+      write (rcls,'(5i5)')  (ic(6-m),m=1,5)
+c
+c     count the bitorsions with these classes in either order
+c
+      nref = 0
+      do k = 1, nbitor
+         do m = 1, 5
+            jc(m) = class(ibitor(m,k))
+         end do
+         fwd = .true.
+         rev = .true.
+         do m = 1, 5
+            if (jc(m) .ne. ic(m))  fwd = .false.
+            if (jc(m) .ne. ic(6-m))  rev = .false.
+         end do
+         if (fwd .or. rev)  nref = nref + 1
+      end do
+      return
+      end
+c
+c
+c     ############################################################
+c     ##                                                        ##
+c     ##  subroutine tbias_grid  --  lines of a test bias grid  ##
+c     ##                                                        ##
+c     ############################################################
+c
+c
+c     "tbias_grid" adds a keyword line and the 13 by 13 grid of a
+c     smooth periodic function at 30 degree spacing to a list of
+c     lines; kind 0 is zero, 1 is f(x,y), 2 is f(-x,-y), 3 is the
+c     transpose f(y,x) and 4 is f(-y,-x)
+c
+c
+      subroutine tbias_grid (head,kind,nadd,add)
+      implicit none
+      integer i,j,kind,nadd
+      real*8 xd,yd,tbias_ttfn
+      character*(*) head
+      character*(*) add(*)
+c
+c
+c     add the keyword line, then the grid with x changing fastest
+c
+      nadd = nadd + 1
+      add(nadd) = head
+      do j = 1, 13
+         do i = 1, 13
+            xd = -180.0d0 + 30.0d0*dble(i-1)
+            yd = -180.0d0 + 30.0d0*dble(j-1)
+            nadd = nadd + 1
+            write (add(nadd),10)  xd,yd,tbias_ttfn(kind,xd,yd)
+   10       format (2f8.1,f19.12)
+         end do
+      end do
+      return
+      end
+c
+c
+c     ##########################################################
+c     ##                                                      ##
+c     ##  function tbias_ttfn  --  test grid function values  ##
+c     ##                                                      ##
+c     ##########################################################
+c
+c
+c     "tbias_ttfn" gives the value of the test grid function of the
+c     given kind at two angles in degrees, wrapped so that the edges
+c     of a periodic grid hold equal values
+c
+c
+      function tbias_ttfn (kind,xd,yd)
+      use math
+      implicit none
+      integer kind
+      real*8 tbias_ttfn
+      real*8 xd,yd,u,v,a,b
+c
+c
+c     choose the arguments for the kind, then wrap them
+c
+      tbias_ttfn = 0.0d0
+      if (kind .eq. 0)  return
+      u = xd
+      v = yd
+      if (kind .eq. 2) then
+         u = -xd
+         v = -yd
+      else if (kind .eq. 3) then
+         u = yd
+         v = xd
+      else if (kind .eq. 4) then
+         u = -yd
+         v = -xd
+      end if
+      if (u .ge. 180.0d0)  u = u - 360.0d0
+      if (v .ge. 180.0d0)  v = v - 360.0d0
+      a = u / radian
+      b = v / radian
+      tbias_ttfn = 1.5d0*cos(a)*cos(b) + 0.8d0*sin(a+b)
+     &                + 0.4d0*cos(2.0d0*a-b) + 0.3d0*sin(a)
+      return
+      end
+c
+c
+c     ###########################################################
+c     ##                                                       ##
+c     ##  subroutine tbias_putkey  --  trpcage key with lines  ##
+c     ##                                                       ##
+c     ###########################################################
+c
+c
+c     "tbias_putkey" rewrites "trpcage.key" in a scratch directory
+c     as the fixture keyfile with the given lines added
+c
+c
+      subroutine tbias_putkey (nadd,add)
+      implicit none
+      integer nadd
+      character*(*) add(*)
+c
+c
+      call execute_command_line ('cp ../torsion/trpcage.key .')
+      call tbias_putprm ('trpcage.key',nadd,add)
+      return
+      end
+c
+c
+c     ###########################################################
+c     ##                                                       ##
+c     ##  subroutine tbias_putprm  --  append lines to a file  ##
+c     ##                                                       ##
+c     ###########################################################
+c
+c
+c     "tbias_putprm" appends the given lines to an existing file
+c
+c
+      subroutine tbias_putprm (fname,nadd,add)
+      implicit none
+      integer i,nadd
+      integer unit,freeunit
+      character*(*) fname
+      character*(*) add(*)
+c
+c
+      unit = freeunit ()
+      open (unit=unit,file=fname,status='old',position='append')
+      do i = 1, nadd
+         write (unit,10)  trim(add(i))
+   10    format (a)
+      end do
+      close (unit=unit)
+      return
+      end
+c
+c
+c     ############################################################
+c     ##                                                        ##
+c     ##  subroutine tbias_gridpts  --  lines of a chosen grid  ##
+c     ##                                                        ##
+c     ############################################################
+c
+c
+c     "tbias_gridpts" adds a keyword line and an "nx" by "ny" grid of
+c     the kind 1 test function, starting at the given angles with
+c     the given spacings, to a list of lines
+c
+c
+      subroutine tbias_gridpts (head,nx,ny,x0,dx,y0,dy,nadd,add)
+      implicit none
+      integer i,j,nx,ny,nadd
+      real*8 x0,dx,y0,dy
+      real*8 xd,yd,tbias_ttfn
+      character*(*) head
+      character*(*) add(*)
+c
+c
+c     add the keyword line, then the grid with x changing fastest
+c
+      nadd = nadd + 1
+      add(nadd) = head
+      do j = 1, ny
+         do i = 1, nx
+            xd = x0 + dx*dble(i-1)
+            yd = y0 + dy*dble(j-1)
+            nadd = nadd + 1
+            write (add(nadd),10)  xd,yd,tbias_ttfn(1,xd,yd)
+   10       format (2f8.1,f19.12)
+         end do
+      end do
+      return
+      end
+c
+c
+c     ########################################################
+c     ##                                                    ##
+c     ##  subroutine tbias_bump  --  change one grid value  ##
+c     ##                                                    ##
+c     ########################################################
+c
+c
+c     "tbias_bump" adds an amount to the value on a grid line
+c
+c
+      subroutine tbias_bump (line,d)
+      implicit none
+      real*8 d,xd,yd,f
+      character*(*) line
+c
+c
+      read (line,*)  xd,yd,f
+      write (line,10)  xd,yd,f+d
+   10 format (2f8.1,f19.12)
       return
       end

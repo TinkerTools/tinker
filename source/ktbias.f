@@ -22,6 +22,8 @@ c
 c     TORSION-BIAS   [cla]  [clb]  [clc]  [cld]  [V1  ph1  n1  ...]
 c     TORSION-BIAS   [-ia]  [-ib]  [-ic]  [-id]  [V1  ph1  n1  ...]
 c     TORSION-BIAS-INTERVAL  [steps]
+c     TORTORS-BIAS   [cla]  [clb]  [clc]  [cld]  [cle]  [nx]  [ny]
+c     TORTORS-BIAS   [-ia]  [-ib]  [-ic]  [-id]  [-ie]  [nx]  [ny]
 c
 c     a bias has the form and units of a "torsion" parameter, with up
 c     to six Fourier terms, and is added on top of the torsional
@@ -32,7 +34,8 @@ c     only in the keyfile, and replace any bias from atom classes on
 c     that angle, so zero amplitudes remove it; the bias is never
 c     scaled by lambda, so a bias on mutated atoms holds at every
 c     lambda value; keyfile lines are listed, with a warning for a
-c     class line that matches no torsional angle
+c     class line that matches no torsional angle; "tortors-bias"
+c     grids are read by "kttbias" and belong to the same term
 c
 c
       subroutine ktbias
@@ -80,7 +83,17 @@ c
       if (allocated(tbias5))  deallocate (tbias5)
       if (allocated(tbias6))  deallocate (tbias6)
       if (allocated(tbterm))  deallocate (tbterm)
+      if (allocated(itgbias))  deallocate (itgbias)
+      if (allocated(tgnx))  deallocate (tgnx)
+      if (allocated(tgny))  deallocate (tgny)
+      if (allocated(tgx))  deallocate (tgx)
+      if (allocated(tgy))  deallocate (tgy)
+      if (allocated(tgf))  deallocate (tgf)
+      if (allocated(tgfx))  deallocate (tgfx)
+      if (allocated(tgfy))  deallocate (tgfy)
+      if (allocated(tgfxy))  deallocate (tgfxy)
       ntbias = 0
+      ntgbias = 0
       ntbterm = 0
       tbiasrun = .false.
       tbiasint = 100
@@ -423,9 +436,13 @@ c
          tbias6(4,i) = sin(angle)
       end do
 c
+c     assign any torsion-torsion bias grids to the bitorsions
+c
+      call kttbias (np)
+c
 c     turn off the torsional bias term if it is not used
 c
-      if (ntbias .eq. 0)  use_tbias = .false.
+      if (ntbias+ntgbias .eq. 0)  use_tbias = .false.
       return
       end
 c
@@ -466,5 +483,402 @@ c
       else
          pt = pd//pc//pb//pa
       end if
+      return
+      end
+c
+c
+c     ###########################################################
+c     ##                                                       ##
+c     ##  subroutine kttbias  --  tortor bias term assignment  ##
+c     ##                                                       ##
+c     ###########################################################
+c
+c
+c     "kttbias" reads the "tortors-bias" keywords and assigns a
+c     bias grid to each bitorsion whose atom classes match a line,
+c     or whose atoms a line gives
+c
+c     keywords:
+c
+c     TORTORS-BIAS   [cla]  [clb]  [clc]  [cld]  [cle]  [nx]  [ny]
+c     TORTORS-BIAS   [-ia]  [-ib]  [-ic]  [-id]  [-ie]  [nx]  [ny]
+c
+c     each is followed by nx*ny lines of angle, angle and value as
+c     for a "tortors" parameter, and the grid is added on top of the
+c     torsion-torsion potential; atom classes are matched in either
+c     order, a line and its reverse count as the same line, and the
+c     chirality at the central atom is checked as for "tortors";
+c     five negative numbers give the atoms of one bitorsion, in
+c     either order, only in the keyfile, and the grid replaces any
+c     class bias on that bitorsion and is used with the angles in
+c     the order written, without the chirality check; a grid of
+c     zeros removes a bias, and the bias is never scaled by lambda;
+c     a grid must be the regular grid of its stated size and cover
+c     -180 to 180 degrees in both angles
+c
+c
+      subroutine kttbias (np)
+      use atomid
+      use bitor
+      use inform
+      use iounit
+      use keys
+      use ktrtor
+      use params
+      use tbias
+      implicit none
+      integer i,j,k,m
+      integer np,nrec,nl
+      integer next,nlist
+      integer nx,ny,nxy
+      integer nx0,ny0,last
+      integer imin,imax,ibt,dir
+      integer nclass
+      integer hash
+      integer ia(5)
+      integer, allocatable :: lmat(:)
+      integer, allocatable :: lmap(:)
+      integer, allocatable :: lmor(:)
+      integer, allocatable :: latm(:,:)
+      real*8 fsum
+      real*8 tx(maxtgrd2)
+      real*8 ty(maxtgrd2)
+      real*8 tf(maxtgrd2)
+      logical header,isatom,done
+      logical same,rev,regular
+      logical, allocatable :: lkf(:)
+      logical, allocatable :: lhit(:)
+      logical, allocatable :: latom(:)
+      logical, allocatable :: lzero(:)
+      character*20 pt1,pt2
+      character*20, allocatable :: lkey(:)
+      character*24 keyword
+      character*240 record
+      character*240 string
+      character*240 term
+      character*240, allocatable :: lrec(:)
+      character*240, allocatable :: tbtmp(:)
+c
+c
+c     count the bias grid lines in the parameter file and keyfile
+c
+      nrec = np + nkey
+      nl = 0
+      do i = 1, nrec
+         next = 1
+         if (i .le. np) then
+            record = prmline(i)
+         else
+            record = keyline(i-np)
+         end if
+         call gettext (record,keyword,next)
+         call upcase (keyword)
+         if (keyword(1:13) .eq. 'TORTORS-BIAS ')  nl = nl + 1
+      end do
+      if (nl .eq. 0)  return
+c
+c     perform dynamic allocation of some global and local arrays
+c
+      allocate (tgnx(nl))
+      allocate (tgny(nl))
+      allocate (tgx(maxtgrd,nl))
+      allocate (tgy(maxtgrd,nl))
+      allocate (tgf(maxtgrd2,nl))
+      allocate (tgfx(maxtgrd2,nl))
+      allocate (tgfy(maxtgrd2,nl))
+      allocate (tgfxy(maxtgrd2,nl))
+      allocate (lkey(nl))
+      allocate (lrec(nl))
+      allocate (lmat(nl))
+      allocate (lkf(nl))
+      allocate (lhit(nl))
+      allocate (latom(nl))
+      allocate (lzero(nl))
+      allocate (latm(5,nl))
+c
+c     read each bias line and the grid that follows it
+c
+      nl = 0
+      do i = 1, nrec
+         next = 1
+         if (i .le. np) then
+            record = prmline(i)
+         else
+            record = keyline(i-np)
+         end if
+         call gettext (record,keyword,next)
+         call upcase (keyword)
+         string = record(next:240)
+         if (keyword(1:13) .eq. 'TORTORS-BIAS ') then
+            do j = 1, 5
+               ia(j) = 0
+            end do
+            nx = 0
+            ny = 0
+            read (string,*,err=10,end=10)  (ia(j),j=1,5),nx,ny
+   10       continue
+            imin = min(ia(1),ia(2),ia(3),ia(4),ia(5))
+            imax = max(ia(1),ia(2),ia(3),ia(4),ia(5))
+            if ((imin.le.0 .and. imax.ge.0) .or.
+     &          nx.lt.2 .or. ny.lt.2 .or.
+     &          nx.gt.maxtgrd .or. ny.gt.maxtgrd) then
+               write (iout,20)  record(1:60)
+   20          format (/,' KTBIAS  --  TORTORS-BIAS Needs Five Atom',
+     &                    ' Classes or Five Negative Atom Numbers',
+     &                    ' and a Grid Size :  ',a)
+               call fatal
+            end if
+c
+c     five negative numbers give the atoms of a bitorsion
+c
+            isatom = (ia(1) .lt. 0)
+            if (isatom .and. i.le.np) then
+               write (iout,30)  record(1:60)
+   30          format (/,' KTBIAS  --  Atom-Specific TORTORS-BIAS',
+     &                    ' Only in the Keyfile :  ',a)
+               call fatal
+            end if
+            nx0 = nx
+            ny0 = ny
+            nxy = nx * ny
+            if (i .le. np) then
+               call ttread (np,prmline,i,nxy,tx,ty,tf,last,done)
+            else
+               call ttread (nkey,keyline,i-np,nxy,tx,ty,tf,last,done)
+            end if
+            if (.not. done) then
+               write (iout,40)  record(1:60)
+   40          format (/,' KTBIAS  --  Incomplete TORTORS-BIAS',
+     &                    ' Grid :  ',a)
+               call fatal
+            end if
+            call ttsort (nxy,tx,ty,tf,nx,ny,regular)
+            call ttcheck ('KTBIAS',record,nx0,ny0,nx,ny,tx,ty,
+     &                    regular,.true.)
+            if (isatom) then
+               do j = 1, 5
+                  ia(j) = -ia(j)
+               end do
+            end if
+            pt1 = ' '
+            pt2 = ' '
+            if (.not. isatom)  call ttkey (ia,pt1,pt2)
+            do j = 1, nl
+               if (isatom .neqv. latom(j))  goto 70
+               if (isatom) then
+                  same = .true.
+                  rev = .true.
+                  do k = 1, 5
+                     if (ia(k) .ne. latm(k,j))  same = .false.
+                     if (ia(k) .ne. latm(6-k,j))  rev = .false.
+                  end do
+                  if (.not.same .and. .not.rev)  goto 70
+               else if (lkey(j).ne.pt1 .and. lkey(j).ne.pt2) then
+                  goto 70
+               end if
+               write (iout,60)  record(1:60)
+   60          format (/,' KTBIAS  --  More than One TORTORS-BIAS',
+     &                    ' Line for :  ',a)
+               call fatal
+   70          continue
+            end do
+c
+c     store the grid of the line with its spline derivatives
+c
+            nl = nl + 1
+            lkey(nl) = pt1
+            lrec(nl) = record
+            lmat(nl) = 0
+            lhit(nl) = .false.
+            lkf(nl) = (i .gt. np)
+            latom(nl) = isatom
+            lzero(nl) = .true.
+            do j = 1, 5
+               latm(j,nl) = ia(j)
+            end do
+            tgnx(nl) = nx
+            tgny(nl) = ny
+            do k = 1, nx
+               tgx(k,nl) = tx(k)
+            end do
+            do k = 1, ny
+               tgy(k,nl) = ty(k)
+            end do
+            do k = 1, nxy
+               tgf(k,nl) = tf(k)
+               if (tf(k) .ne. 0.0d0)  lzero(nl) = .false.
+            end do
+            call ttfit ('KTBIAS',nx,ny,tgx(1,nl),tgy(1,nl),tgf(1,nl),
+     &                  tgfx(1,nl),tgfy(1,nl),tgfxy(1,nl))
+         end if
+      end do
+c
+c     find the line whose atom classes match each bitorsion, and
+c     whether the bitorsion runs in the order of the line
+c
+      allocate (lmap(max(1,nbitor)))
+      allocate (lmor(max(1,nbitor)))
+      do i = 1, nbitor
+         lmap(i) = 0
+         lmor(i) = 0
+      end do
+      nclass = 0
+      do j = 1, nl
+         if (.not. latom(j))  nclass = nclass + 1
+      end do
+      do i = 1, nbitor
+         if (nclass .eq. 0)  exit
+         do j = 1, 5
+            ia(j) = class(ibitor(j,i))
+         end do
+         call ttkey (ia,pt1,pt2)
+         do j = 1, nl
+            if (latom(j))  goto 80
+            if (lkey(j) .eq. pt1) then
+               lmor(i) = 1
+            else if (lkey(j) .eq. pt2) then
+               lmor(i) = -1
+            else
+               goto 80
+            end if
+            lmap(i) = j
+            lmat(j) = lmat(j) + 1
+            lhit(j) = .true.
+            goto 90
+   80       continue
+         end do
+   90    continue
+      end do
+c
+c     a line giving the atoms of a bitorsion replaces any line
+c     matching its atom classes, and must match a bitorsion
+c
+      do j = 1, nl
+         if (latom(j)) then
+            call bitorfind (latm(1,j),ibt,dir)
+            if (ibt .eq. 0) then
+               write (iout,100)  lrec(j)(1:60)
+  100          format (/,' KTBIAS  --  TORTORS-BIAS Atoms Match no',
+     &                    ' Bitorsion :  ',a)
+               call fatal
+            end if
+            if (lmap(ibt) .gt. 0)  lmat(lmap(ibt)) = lmat(lmap(ibt)) - 1
+            lmap(ibt) = j
+            lmor(ibt) = 2 * dir
+            lmat(j) = lmat(j) + 1
+         end if
+      end do
+c
+c     assign the grid of its line to each bitorsion, with the atoms
+c     in the order of the line, leaving out any grid of zeros
+c
+      allocate (itgbias(7,max(1,nbitor)))
+      do i = 1, nbitor
+         j = lmap(i)
+         if (j .eq. 0)  goto 120
+         if (lzero(j))  goto 120
+         ntgbias = ntgbias + 1
+         k = ntgbias
+         do m = 1, 5
+            if (lmor(i) .gt. 0) then
+               itgbias(m,k) = ibitor(m,i)
+            else
+               itgbias(m,k) = ibitor(6-m,i)
+            end if
+         end do
+         itgbias(6,k) = j
+         itgbias(7,k) = abs(lmor(i))
+  120    continue
+      end do
+c
+c     print keyfile class lines and warn of any that match nothing
+c
+      header = .true.
+      do j = 1, nl
+         if (.not.lkf(j) .or. latom(j))  goto 150
+         if (.not. silent) then
+            if (header) then
+               header = .false.
+               write (iout,130)
+  130          format (/,' Additional Torsion-Torsion Bias',
+     &                    ' Parameters :',
+     &                 //,5x,'Atom Classes',12x,'Grid-1',
+     &                    6x,'Grid-2',/)
+            end if
+            write (iout,140)  (latm(k,j),k=1,5),tgnx(j),tgny(j)
+  140       format (1x,5i4,5x,i8,4x,i8)
+         end if
+         if (.not. lhit(j)) then
+            write (iout,145)  lrec(j)(1:60)
+  145       format (/,' KTBIAS  --  Warning, TORTORS-BIAS Line',
+     &                 ' Matches no Bitorsion :  ',a)
+         end if
+  150    continue
+      end do
+c
+c     print the keyfile lines that give atoms
+c
+      header = .true.
+      do j = 1, nl
+         if (latom(j) .and. .not.silent) then
+            if (header) then
+               header = .false.
+               write (iout,160)
+  160          format (/,' Additional Torsion-Torsion Bias Specific',
+     &                    ' Parameters :',
+     &                 //,14x,'Atoms',20x,'Grid-1',
+     &                    6x,'Grid-2',/)
+            end if
+            write (iout,170)  (latm(k,j),k=1,5),tgnx(j),tgny(j)
+  170       format (1x,5i6,i8,4x,i8)
+         end if
+      end do
+c
+c     keep each line that sets the bias of a bitorsion as it is
+c     written in the header of a bias file, with atoms as negative
+c     numbers, the grid size, the sum of the grid values and a hash
+c     of the grid
+c
+      nlist = ntbterm
+      do j = 1, nl
+         if (lmat(j) .gt. 0)  nlist = nlist + 1
+      end do
+      allocate (tbtmp(max(1,nlist)))
+      do j = 1, ntbterm
+         tbtmp(j) = tbterm(j)
+      end do
+      call move_alloc (tbtmp,tbterm)
+      do j = 1, nl
+         if (lmat(j) .gt. 0) then
+            m = 1
+            if (latom(j))  m = -1
+            call ttsum (tgnx(j),tgny(j),tgx(1,j),tgy(1,j),tgf(1,j),
+     &                  fsum,hash)
+            write (term,180)  (m*latm(k,j),k=1,5),tgnx(j),tgny(j),
+     &                        fsum,hash
+  180       format (' Tortor Bias Term',5i7,2i4,f16.6,i12)
+            k = ntbterm
+            do while (k .ge. 1)
+               if (tbterm(k) .le. term)  exit
+               tbterm(k+1) = tbterm(k)
+               k = k - 1
+            end do
+            tbterm(k+1) = term
+            ntbterm = ntbterm + 1
+         end if
+      end do
+c
+c     perform deallocation of some local arrays
+c
+      deallocate (lkey)
+      deallocate (lrec)
+      deallocate (lmat)
+      deallocate (lkf)
+      deallocate (lhit)
+      deallocate (latom)
+      deallocate (lzero)
+      deallocate (latm)
+      deallocate (lmap)
+      deallocate (lmor)
       return
       end

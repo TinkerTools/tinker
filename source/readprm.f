@@ -71,11 +71,12 @@ c
       integer npi,npi5,npi4
       integer cls,atn,lig
       integer nx,ny,nxy
+      integer nx0,ny0,last
+      integer iat(5)
       integer bt,at,sbt,tt
       integer ilpr
       integer ft(6)
       integer pg(maxval)
-      integer tkey(maxtgrd2)
       real*8 wght,rd
       real*8 ep,rdn
       real*8 spr,apr,epr
@@ -109,15 +110,16 @@ c
       real*8 tx(maxtgrd2)
       real*8 ty(maxtgrd2)
       real*8 tf(maxtgrd2)
-      real*8 tind(maxtgrd2)
       logical header,swap
+      logical done,regular
       character*1 da1
       character*3 ttag
       character*4 pa,pb,pc
-      character*4 pd,pe
+      character*4 pd
       character*8 axt
       character*20 keyword
       character*20 text
+      character*20 ptrev
       character*240 record
       character*240 string
 c
@@ -953,53 +955,50 @@ c
                tf(i) = 0.0d0
             end do
             string = record(next:240)
-            read (string,*,err=340,end=340)  ia,ib,ic,id,ie,nx,ny
-            nxy = nx * ny
+            read (string,*,err=310,end=310)  ia,ib,ic,id,ie,nx,ny
             call getword (record,ttag,next)
-            i = 0
-            dowhile (i .lt. nxy)
-               iprm = iprm + 1
-               record = prmline(iprm)
-               read (record,*,err=310,end=310)  tx(i+1),ty(i+1),tf(i+1),
-     &                                          tx(i+2),ty(i+2),tf(i+2),
-     &                                          tx(i+3),ty(i+3),tf(i+3)
-               i = i + 3
-               goto 330
-  310          continue
-               read (record,*,err=320,end=320)  tx(i+1),ty(i+1),tf(i+1),
-     &                                          tx(i+2),ty(i+2),tf(i+2)
-               i = i + 2
-               goto 330
-  320          continue
-               read (record,*,err=340,end=340)  tx(i+1),ty(i+1),tf(i+1)
-               i = i + 1
-  330          continue
-            end do
-  340       continue
-            call numeral (ia,pa,size)
-            call numeral (ib,pb,size)
-            call numeral (ic,pc,size)
-            call numeral (id,pd,size)
-            call numeral (ie,pe,size)
+  310       continue
+            if (max(ia,ib,ic,id,ie) .lt. 0) then
+               write (iout,320)  record(1:60)
+  320          format (/,' READPRM  --  Atom-Specific TORTORS',
+     &                    ' Only in the Keyfile :  ',a)
+               call fatal
+            end if
+            if (min(ia,ib,ic,id,ie).le.0 .or. nx.lt.2 .or. ny.lt.2
+     &             .or. nx.gt.maxtgrd .or. ny.gt.maxtgrd) then
+               write (iout,330)  record(1:60)
+  330          format (/,' READPRM  --  TORTORS Needs Five Atom',
+     &                    ' Classes and a Grid Size :  ',a)
+               call fatal
+            end if
+            nx0 = nx
+            ny0 = ny
+            nxy = nx * ny
+            call ttread (nprm,prmline,iprm,nxy,tx,ty,tf,last,done)
+            if (.not. done) then
+               write (iout,340)  record(1:60)
+  340          format (/,' READPRM  --  Incomplete TORTORS Grid :  ',a)
+               call fatal
+            end if
+            iprm = last
+            call ttsort (nxy,tx,ty,tf,nx,ny,regular)
+            call ttcheck ('READPRM',record,nx0,ny0,nx,ny,tx,ty,
+     &                    regular,.false.)
+            iat(1) = ia
+            iat(2) = ib
+            iat(3) = ic
+            iat(4) = id
+            iat(5) = ie
             ntt = ntt + 1
-            ktt(ntt) = pa//pb//pc//pd//pe
+            call ttkey (iat,ktt(ntt),ptrev)
             ttier(ntt) = ttag
             do i = 1, nxy
-               tind(i) = 360.0d0*ty(i) + tx(i)
-               tkey(i) = i
+               tbf(i,ntt) = tf(i)
             end do
-            call sort2 (nxy,tind,tkey)
-            do i = 1, nxy
-               tbf(i,ntt) = tf(tkey(i))
-            end do
-            nx = nxy
-            call sort9 (nx,tx)
             tnx(ntt) = nx
             do i = 1, nx
                ttx(i,ntt) = tx(i)
             end do
-            ny = nxy
-            call sort9 (ny,ty)
             tny(ntt) = ny
             do i = 1, ny
                tty(i,ntt) = ty(i)

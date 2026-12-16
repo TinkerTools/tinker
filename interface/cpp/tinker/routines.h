@@ -2402,6 +2402,8 @@ void tbiaskey_(int* ia, int* ib, int* ic, int* id, char* pt, tinker_fchar_len_t 
 inline void tinker_f_tbiaskey(int* ia, int* ib, int* ic, int* id, tinker_fchars pt) {
     return tbiaskey_(ia, ib, ic, id, pt.string, pt.capacity);
 }
+void kttbias_(int* np);
+#define tinker_f_kttbias kttbias_
 
 // ktors.f
 void ktors_();
@@ -3356,6 +3358,36 @@ inline void tinker_f_lowcase(tinker_fchars string) {
 // tritors.f
 void tritors_();
 #define tinker_f_tritors tritors_
+
+// ttgrid.f
+void ttread_(int* nline, char* line, int* i, int* nxy, double* tx, double* ty, double* tf, int* last, int* done, tinker_fchar_len_t line_cap);
+inline void tinker_f_ttread(int* nline, tinker_fchars line, int* i, int* nxy, double* tx, double* ty, double* tf, int* last, int* done) {
+    return ttread_(nline, line.string, i, nxy, tx, ty, tf, last, done, line.capacity);
+}
+void ttsort_(int* nxy, double* tx, double* ty, double* tf, int* nx, int* ny, int* regular);
+#define tinker_f_ttsort ttsort_
+void ttfind_(int* n, double* list, double* value, int* pos);
+#define tinker_f_ttfind ttfind_
+void ttcheck_(char* rname, char* record, int* nx0, int* ny0, int* nx, int* ny, double* gx, double* gy, int* regular, int* span, tinker_fchar_len_t rname_cap, tinker_fchar_len_t record_cap);
+inline void tinker_f_ttcheck(tinker_fchars rname, tinker_fchars record, int* nx0, int* ny0, int* nx, int* ny, double* gx, double* gy, int* regular, int* span) {
+    return ttcheck_(rname.string, record.string, nx0, ny0, nx, ny, gx, gy, regular, span, rname.capacity, record.capacity);
+}
+void ttfit_(char* rname, int* nx, int* ny, double* gx, double* gy, double* gf, double* gfx, double* gfy, double* gfxy, tinker_fchar_len_t rname_cap);
+inline void tinker_f_ttfit(tinker_fchars rname, int* nx, int* ny, double* gx, double* gy, double* gf, double* gfx, double* gfy, double* gfxy) {
+    return ttfit_(rname.string, nx, ny, gx, gy, gf, gfx, gfy, gfxy, rname.capacity);
+}
+void ttval_(int* nx, int* ny, double* gx, double* gy, double* gf, double* gfx, double* gfy, double* gfxy, double* value1, double* value2, double* e, double* dedv1, double* dedv2);
+#define tinker_f_ttval ttval_
+void ttbitor_(int* ia, int* ib, int* ic, int* id, int* ie, int* chiral, int* nx, int* ny, double* gx, double* gy, double* gf, double* gfx, double* gfy, double* gfxy, double* e, double* ded, double* vt, double* angle1, double* angle2, int* done);
+#define tinker_f_ttbitor ttbitor_
+void bitorfind_(int* iat, int* ibt, int* dir);
+#define tinker_f_bitorfind bitorfind_
+void ttsum_(int* nx, int* ny, double* gx, double* gy, double* gf, double* fsum, int* hash);
+#define tinker_f_ttsum ttsum_
+void ttkey_(int* ia, char* pt1, char* pt2, tinker_fchar_len_t pt1_cap, tinker_fchar_len_t pt2_cap);
+inline void tinker_f_ttkey(int* ia, tinker_fchars pt1, tinker_fchars pt2) {
+    return ttkey_(ia, pt1.string, pt2.string, pt1.capacity, pt2.capacity);
+}
 
 // unionball.f
 void unionball_(int* n, double* x, double* y, double* z, double* rad, double* weight, double* probe, int* doderiv, int* dovol, double* surf, double* vol, double* asurf, double* avol, double* dsurf, double* dvol);

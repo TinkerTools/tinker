@@ -32,7 +32,8 @@ c
       use usage
       use warp
       implicit none
-      integer i,ia,ib,ic,id
+      integer i
+      integer ia,ib,ic,id,ie,ig
       real*8 e,eps,rcb
       real*8 angle,fgrp
       real*8 xt,yt,zt,rt2
@@ -55,8 +56,11 @@ c
       real*8 xba,yba,zba
       real*8 xdc,ydc,zdc
       real*8 xcb,ycb,zcb
-      logical proceed
+      real*8 angle1,angle2
+      real*8 dtg(3,5),vtg(6)
+      logical proceed,done,chiral
       logical header,huge
+      logical headtt
 c
 c
 c     the bias has no potential smoothing version
@@ -75,7 +79,7 @@ c
       do i = 1, n
          aetb(i) = 0.0d0
       end do
-      if (ntbias .eq. 0)  return
+      if (ntbias+ntgbias .eq. 0)  return
 c
 c     set tolerance for minimum distance and angle values
 c
@@ -243,5 +247,54 @@ c     OpenMP directives for the major loop structure
 c
 !$OMP END DO
 !$OMP END PARALLEL
+c
+c     add the energy of each torsion-torsion bias grid
+c
+      headtt = .true.
+      do i = 1, ntgbias
+         ia = itgbias(1,i)
+         ib = itgbias(2,i)
+         ic = itgbias(3,i)
+         id = itgbias(4,i)
+         ie = itgbias(5,i)
+         proceed = .true.
+         if (use_group)  call groups (proceed,fgrp,ia,ib,ic,id,ie,0)
+         if (proceed)  proceed = (use(ia) .or. use(ib) .or. use(ic)
+     &                               .or. use(id) .or. use(ie))
+         if (proceed) then
+            ig = itgbias(6,i)
+            chiral = (itgbias(7,i) .eq. 1)
+            call ttbitor (ia,ib,ic,id,ie,chiral,tgnx(ig),tgny(ig),
+     &                    tgx(1,ig),tgy(1,ig),tgf(1,ig),tgfx(1,ig),
+     &                    tgfy(1,ig),tgfxy(1,ig),e,dtg,vtg,angle1,
+     &                    angle2,done)
+         else
+            done = .false.
+         end if
+         if (done) then
+            if (use_group)  e = e * fgrp
+            netb = netb + 1
+            etb = etb + e
+            aetb(ib) = aetb(ib) + e/3.0d0
+            aetb(ic) = aetb(ic) + e/3.0d0
+            aetb(id) = aetb(id) + e/3.0d0
+c
+c     print a message if the energy of this interaction is large
+c
+            huge = (e .gt. 5.0d0)
+            if (debug .or. (verbose.and.huge)) then
+               if (headtt) then
+                  headtt = .false.
+                  write (iout,40)
+   40             format (/,' Individual Torsion-Torsion Bias',
+     &                       ' Interactions :',
+     &                    //,' Type',17x,'Atom Numbers',16x,'Angle1',
+     &                       4x,'Angle2',6x,'Energy',/)
+               end if
+               write (iout,50)  ia,ib,ic,id,ie,angle1,angle2,e
+   50          format (' TTorBias',5i7,2x,2f10.4,f12.4)
+            end if
+         end if
+      end do
       return
       end

@@ -205,8 +205,8 @@ c
       end if
       if (.not. tbiasmatch(tbiasfile)) then
          write (iout,40)  tbiasfile(1:trimtext(tbiasfile))
-   40    format (/,' TBIASOLD  --  Torsion Bias Terms Differ from',
-     &              ' those in the File :  ',a)
+   40    format (/,' TBIASOLD  --  Torsion and Tortor Bias Terms',
+     &              ' Differ from those in the File :  ',a)
          call fatal
       end if
 c
@@ -261,8 +261,9 @@ c     ##                                                         ##
 c     #############################################################
 c
 c
-c     "tbiasmatch" finds whether the torsional bias terms listed in
-c     the header of a bias file are those in use, in the same order
+c     "tbiasmatch" finds whether the torsional and torsion-torsion
+c     bias terms listed in the header of a bias file are those in
+c     use, in the same order
 c
 c
       function tbiasmatch (fname)
@@ -286,7 +287,8 @@ c
       read (ibias,20,err=30,end=30)  record
    20 format (a240)
       if (index(record,'Time (ps)') .ne. 0)  goto 30
-      if (index(record,'Torsion Bias Term') .ne. 0) then
+      if (index(record,'Torsion Bias Term').ne.0 .or.
+     &    index(record,'Tortor Bias Term').ne.0) then
          k = k + 1
          if (k .gt. ntbterm)  goto 40
          if (record .ne. tbterm(k))  goto 40

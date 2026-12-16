@@ -20,6 +20,16 @@ c     tbias3     3-fold bias amplitude, phase, cosine and sine
 c     tbias4     4-fold bias amplitude, phase, cosine and sine
 c     tbias5     5-fold bias amplitude, phase, cosine and sine
 c     tbias6     6-fold bias amplitude, phase, cosine and sine
+c     ntgbias    total number of biased bitorsions in the system
+c     itgbias    atoms, grid and grid kind of each biased bitorsion
+c     tgnx       number of columns in each bias grid
+c     tgny       number of rows in each bias grid
+c     tgx        angle values for first torsion of each bias grid
+c     tgy        angle values for second torsion of each bias grid
+c     tgf        function values at points on each bias grid
+c     tgfx       gradient over first torsion of each bias grid
+c     tgfy       gradient over second torsion of each bias grid
+c     tgfxy      cross derivative over both torsions of each grid
 c     ntbterm    number of bias parameter lines matching a torsion
 c     tbterm     bias parameter lines as written in a bias file
 c     tbiasint   number of dynamics steps between bias samples
@@ -42,12 +52,16 @@ c
       module tbias
       implicit none
       integer ntbias
+      integer ntgbias
       integer ntbterm
       integer tbiasint
       integer ntbsamp
       integer ntbbuf
       integer tbstep0
       integer, allocatable :: itbias(:,:)
+      integer, allocatable :: itgbias(:,:)
+      integer, allocatable :: tgnx(:)
+      integer, allocatable :: tgny(:)
       integer, allocatable :: tbstep(:)
       real*8 tbdt,tbkt
       real*8 tbtime0
@@ -58,6 +72,12 @@ c
       real*8, allocatable :: tbias4(:,:)
       real*8, allocatable :: tbias5(:,:)
       real*8, allocatable :: tbias6(:,:)
+      real*8, allocatable :: tgx(:,:)
+      real*8, allocatable :: tgy(:,:)
+      real*8, allocatable :: tgf(:,:)
+      real*8, allocatable :: tgfx(:,:)
+      real*8, allocatable :: tgfy(:,:)
+      real*8, allocatable :: tgfxy(:,:)
       real*8, allocatable :: tblmda(:)
       real*8, allocatable :: tbener(:)
       real*8, allocatable :: tbvost(:)

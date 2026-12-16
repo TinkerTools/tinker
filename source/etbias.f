@@ -28,7 +28,8 @@ c
       use usage
       use warp
       implicit none
-      integer i,ia,ib,ic,id
+      integer i
+      integer ia,ib,ic,id,ie,ig
       real*8 e,eps,rcb,fgrp
       real*8 xt,yt,zt,rt2
       real*8 xu,yu,zu,ru2
@@ -50,7 +51,9 @@ c
       real*8 xba,yba,zba
       real*8 xdc,ydc,zdc
       real*8 xcb,ycb,zcb
-      logical proceed
+      real*8 angle1,angle2
+      real*8 dtg(3,5),vtg(6)
+      logical proceed,done,chiral
 c
 c
 c     the bias has no potential smoothing version
@@ -65,7 +68,7 @@ c
 c     zero out the torsional bias energy
 c
       etb = 0.0d0
-      if (ntbias .eq. 0)  return
+      if (ntbias+ntgbias .eq. 0)  return
 c
 c     set tolerance for minimum distance and angle values
 c
@@ -198,5 +201,33 @@ c     OpenMP directives for the major loop structure
 c
 !$OMP END DO
 !$OMP END PARALLEL
+c
+c     add the energy of each torsion-torsion bias grid
+c
+      do i = 1, ntgbias
+         ia = itgbias(1,i)
+         ib = itgbias(2,i)
+         ic = itgbias(3,i)
+         id = itgbias(4,i)
+         ie = itgbias(5,i)
+         proceed = .true.
+         if (use_group)  call groups (proceed,fgrp,ia,ib,ic,id,ie,0)
+         if (proceed)  proceed = (use(ia) .or. use(ib) .or. use(ic)
+     &                               .or. use(id) .or. use(ie))
+         if (proceed) then
+            ig = itgbias(6,i)
+            chiral = (itgbias(7,i) .eq. 1)
+            call ttbitor (ia,ib,ic,id,ie,chiral,tgnx(ig),tgny(ig),
+     &                    tgx(1,ig),tgy(1,ig),tgf(1,ig),tgfx(1,ig),
+     &                    tgfy(1,ig),tgfxy(1,ig),e,dtg,vtg,angle1,
+     &                    angle2,done)
+         else
+            done = .false.
+         end if
+         if (done) then
+            if (use_group)  e = e * fgrp
+            etb = etb + e
+         end if
+      end do
       return
       end
