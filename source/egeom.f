@@ -18,7 +18,6 @@ c     spherical droplet restraints
 c
 c
       subroutine egeom
-      use atomid
       use atoms
       use bound
       use boxes
@@ -30,7 +29,7 @@ c
       use restrn
       use usage
       implicit none
-      integer i,j,k
+      integer i,k
       integer ia,ib,ic,id
       real*8 e,eps,fgrp
       real*8 dt,dt2
@@ -59,12 +58,7 @@ c
       real*8 df1,df2
       real*8 af1,af2
       real*8 tf1,tf2,t1,t2
-      real*8 xa,ya,za
-      real*8 xb,yb,zb
-      real*8 xk,yk,zk
-      real*8 gf1,gf2,weigh
-      real*8 weigha,weighb
-      real*8 mola,molb,molk
+      real*8 gf1,gf2
       real*8 cf1,cf2,vol
       real*8 c1,c2,c3
       real*8 xi,yi,zi,ri
@@ -299,61 +293,7 @@ c
       do i = 1, ngfix
          ia = igfix(1,i)
          ib = igfix(2,i)
-         xa = 0.0d0
-         ya = 0.0d0
-         za = 0.0d0
-         j = kgrp(igrp(1,ia))
-         xr = x(j)
-         yr = y(j)
-         zr = z(j)
-         mola = molcule(j)
-         do j = igrp(1,ia), igrp(2,ia)
-            k = kgrp(j)
-            weigh = mass(k)
-            xk = x(k) - xr
-            yk = y(k) - yr
-            zk = z(k) - zr
-            molk = molcule(k)
-            intermol = (molk .ne. mola)
-            if (use_bounds .and. intermol)  call image (xk,yk,zk)
-            xa = xa + xk*weigh
-            ya = ya + yk*weigh
-            za = za + zk*weigh
-         end do
-         weigha = max(1.0d0,grpmass(ia))
-         xa = xr + xa/weigha
-         ya = yr + ya/weigha
-         za = zr + za/weigha
-         xb = 0.0d0
-         yb = 0.0d0
-         zb = 0.0d0
-         j = kgrp(igrp(1,ib))
-         xr = x(j)
-         yr = y(j)
-         zr = z(j)
-         molb = molcule(j)
-         do j = igrp(1,ib), igrp(2,ib)
-            k = kgrp(j)
-            weigh = mass(k)
-            xk = x(k) - xr
-            yk = y(k) - yr
-            zk = z(k) - zr
-            molk = molcule(k)
-            intermol = (molk .ne. molb)
-            if (use_bounds .and. intermol)  call image (xk,yk,zk)
-            xb = xb + xk*weigh
-            yb = yb + yk*weigh
-            zb = zb + zk*weigh
-         end do
-         weighb = max(1.0d0,grpmass(ib))
-         xb = xr + xb/weighb
-         yb = yr + yb/weighb
-         zb = zr + zb/weighb
-         xr = xa - xb
-         yr = ya - yb
-         zr = za - zb
-         intermol = (mola .ne. molb)
-         if (use_bounds .and. intermol)  call image (xr,yr,zr)
+         call grpvec (ia,ib,xr,yr,zr,intermol)
          r = sqrt(xr*xr + yr*yr + zr*zr)
          force = gfix(1,i)
          gf1 = gfix(2,i)
@@ -471,5 +411,283 @@ c
          ycell2 = yorig2
          zcell2 = zorig2
       end if
+      return
+      end
+c
+c
+c     ##########################################################
+c     ##                                                      ##
+c     ##  subroutine grpmolc  --  whole-molecule mass center  ##
+c     ##                                                      ##
+c     ##########################################################
+c
+c
+c     "grpmolc" finds the mass-weighted center of all atoms of
+c     molecule "m", which is kept whole, so nothing is imaged
+c
+c
+      subroutine grpmolc (m,xm,ym,zm)
+      use atomid
+      use atoms
+      use molcul
+      implicit none
+      integer m,i,k
+      real*8 xm,ym,zm
+      real*8 weigh
+c
+c
+c     sum the mass-weighted positions of the molecule atoms
+c
+      xm = 0.0d0
+      ym = 0.0d0
+      zm = 0.0d0
+      do i = imol(1,m), imol(2,m)
+         k = kmol(i)
+         weigh = mass(k)
+         xm = xm + x(k)*weigh
+         ym = ym + y(k)*weigh
+         zm = zm + z(k)*weigh
+      end do
+      weigh = max(1.0d0,molmass(m))
+      xm = xm / weigh
+      ym = ym / weigh
+      zm = zm / weigh
+      return
+      end
+c
+c
+c     ############################################################
+c     ##                                                        ##
+c     ##  subroutine grpcent  --  center of a restrained group  ##
+c     ##                                                        ##
+c     ############################################################
+c
+c
+c     "grpcent" finds the mass-weighted center of group "ig" with
+c     each molecule placed whole; atoms in the molecule of the
+c     first atom of the group (the anchor molecule) are offsets
+c     from that atom and never imaged; any other molecule is moved
+c     by the lattice vector that puts its whole-molecule center
+c     at the copy nearest the center of the anchor molecule, so
+c     a group spanning molecules is never torn apart
+c
+c     the copy nearest a center is certain only well within half
+c     the box, so a molecule center placed farther than the radius
+c     inscribed in the box less 1 Ang is a fatal error
+c
+c     the center of the whole molecule, not of the group atoms in
+c     it, sets the shift, so all groups with one anchor molecule
+c     move a molecule by the same lattice vector; "grpvec" relies
+c     on this, since it does not image between such groups
+c
+c
+      subroutine grpcent (ig,xc,yc,zc)
+      use atomid
+      use atoms
+      use bound
+      use group
+      use iounit
+      use molcul
+      implicit none
+      integer ig,j,k,k1
+      integer m,ma,mlast
+      real*8 xc,yc,zc
+      real*8 weigh,r,rlim
+      real*8 xr,yr,zr
+      real*8 xk,yk,zk
+      real*8 xa,ya,za
+      real*8 xm,ym,zm
+      real*8 xd,yd,zd
+      real*8 xt,yt,zt
+      real*8 xl,yl,zl
+      logical anchor
+c
+c
+c     offsets of the group atoms from its first atom
+c
+      k1 = kgrp(igrp(1,ig))
+      xr = x(k1)
+      yr = y(k1)
+      zr = z(k1)
+      ma = molcule(k1)
+      mlast = ma
+      anchor = .false.
+      xt = 0.0d0
+      yt = 0.0d0
+      zt = 0.0d0
+      xc = 0.0d0
+      yc = 0.0d0
+      zc = 0.0d0
+      do j = igrp(1,ig), igrp(2,ig)
+         k = kgrp(j)
+         weigh = mass(k)
+         xk = x(k) - xr
+         yk = y(k) - yr
+         zk = z(k) - zr
+         m = molcule(k)
+c
+c     lattice shift that places another molecule whole
+c
+         if (use_bounds .and. m.ne.ma) then
+            if (m .ne. mlast) then
+               if (.not. anchor) then
+                  call grpmolc (ma,xa,ya,za)
+                  call boxlim (xl,yl,zl)
+                  rlim = min(xl,yl,zl) - 1.0d0
+                  anchor = .true.
+               end if
+               call grpmolc (m,xm,ym,zm)
+               xt = xm - xa
+               yt = ym - ya
+               zt = zm - za
+               xd = xt
+               yd = yt
+               zd = zt
+               call image (xd,yd,zd)
+               r = sqrt(xd*xd + yd*yd + zd*zd)
+               if (r .gt. rlim) then
+                  write (iout,10)  m,kmol(imol(1,m)),ig,r,rlim
+   10             format (/,' GRPCENT  --  Molecule',i8,' (Atom',i8,
+     &                       ') of Group',i6,' is',f10.4,
+     &                    /,' Ang from its Anchor Molecule, Past',
+     &                       ' the Group Placement Limit of',
+     &                       f10.4,' Ang')
+                  call fatal
+               end if
+               xt = xd - xt
+               yt = yd - yt
+               zt = zd - zt
+               mlast = m
+            end if
+            xk = xk + xt
+            yk = yk + yt
+            zk = zk + zt
+         end if
+         xc = xc + xk*weigh
+         yc = yc + yk*weigh
+         zc = zc + zk*weigh
+      end do
+      weigh = max(1.0d0,grpmass(ig))
+      xc = xr + xc/weigh
+      yc = yr + yc/weigh
+      zc = zr + zc/weigh
+      return
+      end
+c
+c
+c     ###############################################################
+c     ##                                                           ##
+c     ##  subroutine grpvec  --  vector between restrained groups  ##
+c     ##                                                           ##
+c     ###############################################################
+c
+c
+c     "grpvec" finds the vector from the center of group "ib" to
+c     that of group "ia" (both from "grpcent"), imaged if the first
+c     atoms of the two groups are in different molecules
+c
+c
+      subroutine grpvec (ia,ib,xr,yr,zr,intermol)
+      use bound
+      use group
+      use molcul
+      implicit none
+      integer ia,ib
+      real*8 xr,yr,zr
+      real*8 xa,ya,za
+      real*8 xb,yb,zb
+      logical intermol
+c
+c
+c     difference of the group centers, imaged between molecules
+c
+      call grpcent (ia,xa,ya,za)
+      call grpcent (ib,xb,yb,zb)
+      xr = xa - xb
+      yr = ya - yb
+      zr = za - zb
+      intermol = (molcule(kgrp(igrp(1,ia)))
+     &               .ne. molcule(kgrp(igrp(1,ib))))
+      if (use_bounds .and. intermol)  call image (xr,yr,zr)
+      return
+      end
+c
+c
+c     ###############################################################
+c     ##                                                           ##
+c     ##  subroutine grpchk  --  check restrained group molecules  ##
+c     ##                                                           ##
+c     ###############################################################
+c
+c
+c     "grpchk" checks at setup that every molecule with an atom in
+c     a restrained group is whole, with no bond longer than the
+c     radius inscribed in the periodic box; the placement limit is
+c     checked by "grpcent" each time a group is placed
+c
+c
+      subroutine grpchk
+      use atoms
+      use bound
+      use couple
+      use group
+      use iounit
+      use molcul
+      use restrn
+      implicit none
+      integer i,j,k,l,m
+      integer ig,jg,ik,il
+      real*8 r,rin
+      real*8 xr,yr,zr
+      real*8 xl,yl,zl
+      logical, allocatable :: done(:)
+c
+c
+c     only needed for group restraints in a periodic box
+c
+      if (.not.use_bounds .or. ngfix.eq.0)  return
+      call boxlim (xl,yl,zl)
+      rin = min(xl,yl,zl)
+c
+c     each molecule of a restrained group must be whole
+c
+      allocate (done(nmol))
+      do m = 1, nmol
+         done(m) = .false.
+      end do
+      do i = 1, ngfix
+         do jg = 1, 2
+            ig = igfix(jg,i)
+            do j = igrp(1,ig), igrp(2,ig)
+               m = molcule(kgrp(j))
+               if (.not. done(m)) then
+                  done(m) = .true.
+                  do ik = imol(1,m), imol(2,m)
+                     k = kmol(ik)
+                     do il = 1, n12(k)
+                        l = i12(il,k)
+                        if (l .lt. k)  goto 20
+                        xr = x(l) - x(k)
+                        yr = y(l) - y(k)
+                        zr = z(l) - z(k)
+                        r = sqrt(xr*xr + yr*yr + zr*zr)
+                        if (r .gt. rin) then
+                           write (iout,10)  k,l,m,ig,r
+   10                      format (/,' GRPCHK  --  Bond',2i8,
+     &                                ' of Molecule',i8,
+     &                                ' in Group',i6,' is',f10.4,
+     &                             /,' Ang; Molecules of',
+     &                                ' Restrained Groups',
+     &                                ' must be Whole')
+                           call fatal
+                        end if
+   20                   continue
+                     end do
+                  end do
+               end if
+            end do
+         end do
+      end do
+      deallocate (done)
       return
       end

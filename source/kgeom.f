@@ -17,18 +17,16 @@ c     to be included in the potential energy calculation
 c
 c
       subroutine kgeom
-      use atomid
       use atoms
       use bound
       use couple
-      use group
       use iounit
       use keys
       use molcul
       use potent
       use restrn
       implicit none
-      integer i,j,k,next
+      integer i,j,next
       integer ia,ib,ic,id
       real*8 p1,p2,p3,p4,p5
       real*8 d1,d2,d3
@@ -36,8 +34,7 @@ c
       real*8 t1,t2,t3
       real*8 g1,g2,g3
       real*8 xr,yr,zr
-      real*8 xcm,ycm,zcm
-      real*8 geometry,weigh
+      real*8 geometry
       real*8 xad,yad,zad
       real*8 xbd,ybd,zbd
       real*8 xcd,ycd,zcd
@@ -45,6 +42,7 @@ c
       real*8 vol,ratio
       logical exist,keep
       logical intermol
+      logical, allocatable :: gdef(:)
       character*1 letter
       character*20 keyword
       character*240 record
@@ -82,6 +80,7 @@ c
       if (.not. allocated(afix))  allocate (afix(3,maxfix))
       if (.not. allocated(tfix))  allocate (tfix(3,maxfix))
       if (.not. allocated(gfix))  allocate (gfix(3,maxfix))
+      allocate (gdef(maxfix))
 c
 c     search the keywords for restraint parameters
 c
@@ -322,40 +321,6 @@ c
   160       continue
             read (string,*,err=170,end=170)  ia,ib,g1,g2,g3
   170       continue
-            if (.not. exist) then
-               xcm = 0.0d0
-               ycm = 0.0d0
-               zcm = 0.0d0
-               do j = igrp(1,ia), igrp(2,ia)
-                  k = kgrp(j)
-                  weigh = mass(k)
-                  xcm = xcm + x(k)*weigh
-                  ycm = ycm + y(k)*weigh
-                  zcm = zcm + z(k)*weigh
-               end do
-               weigh = max(1.0d0,grpmass(ia))
-               xr = xcm / weigh
-               yr = ycm / weigh
-               zr = zcm / weigh
-               xcm = 0.0d0
-               ycm = 0.0d0
-               zcm = 0.0d0
-               do j = igrp(1,ib), igrp(2,ib)
-                  k = kgrp(j)
-                  weigh = mass(k)
-                  xcm = xcm + x(k)*weigh
-                  ycm = ycm + y(k)*weigh
-                  zcm = zcm + z(k)*weigh
-               end do
-               weigh = max(1.0d0,grpmass(ib))
-               xr = xr - xcm/weigh
-               yr = yr - ycm/weigh
-               zr = zr - zcm/weigh
-               intermol = (molcule(kgrp(igrp(1,ia))) .ne.
-     &                     molcule(kgrp(igrp(1,ib))))
-               if (use_bounds .and. intermol)  call image (xr,yr,zr)
-               g2 = sqrt(xr*xr + yr*yr + zr*zr)
-            end if
             if (g3 .eq. 0.0d0)  g3 = g2
             ngfix = ngfix + 1
             if (ngfix .gt. maxfix) then
@@ -364,6 +329,7 @@ c
      &                    ' Increase MAXFIX')
                call fatal
             end if
+            gdef(ngfix) = (.not. exist)
             igfix(1,ngfix) = ia
             igfix(2,ngfix) = ib
             gfix(1,ngfix) = g1
@@ -446,6 +412,22 @@ c
             if (rwall .gt. 0.0d0)  use_wall = .true.
          end if
       end do
+c
+c     check that the molecules of restrained groups are whole
+c
+      call grpchk
+c
+c     place each restrained group, which enforces the placement
+c     limit; groups with no distance range keep their start value
+c
+      do i = 1, ngfix
+         call grpvec (igfix(1,i),igfix(2,i),xr,yr,zr,intermol)
+         if (gdef(i)) then
+            gfix(2,i) = sqrt(xr*xr + yr*yr + zr*zr)
+            gfix(3,i) = gfix(2,i)
+         end if
+      end do
+      deallocate (gdef)
 c
 c     turn off the geometric restraint potential if it is not used
 c

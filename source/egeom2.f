@@ -74,13 +74,9 @@ c
       real*8 rt2,ru2,rtru,rcb
       real*8 df1,df2,af1,af2
       real*8 tf1,tf2,t1,t2
-      real*8 xa,ya,za
-      real*8 xb,yb,zb
-      real*8 xk,yk,zk
       real*8 gf1,gf2
-      real*8 weigh,ratio
+      real*8 ratio
       real*8 weigha,weighb
-      real*8 mola,molb,molk
       real*8 cf1,cf2,vol
       real*8 c1,c2,c3
       real*8 ddtdxia,ddtdyia,ddtdzia
@@ -1220,61 +1216,9 @@ c
                ib = ia
                ia = grplist(i)
             end if
-            xa = 0.0d0
-            ya = 0.0d0
-            za = 0.0d0
-            j = kgrp(igrp(1,ia))
-            xr = x(j)
-            yr = y(j)
-            zr = z(j)
-            mola = molcule(j)
-            do j = igrp(1,ia), igrp(2,ia)
-               k = kgrp(j)
-               weigh = mass(k)
-               xk = x(k) - xr
-               yk = y(k) - yr
-               zk = z(k) - zr
-               molk = molcule(k)
-               intermol = (molk .ne. mola)
-               if (use_bounds .and. intermol)  call image (xk,yk,zk)
-               xa = xa + xk*weigh
-               ya = ya + yk*weigh
-               za = za + zk*weigh
-            end do
+            call grpvec (ia,ib,xr,yr,zr,intermol)
             weigha = max(1.0d0,grpmass(ia))
-            xa = xr + xa/weigha
-            ya = yr + ya/weigha
-            za = zr + za/weigha
-            xb = 0.0d0
-            yb = 0.0d0
-            zb = 0.0d0
-            j = kgrp(igrp(1,ib))
-            xr = x(j)
-            yr = y(j)
-            zr = z(j)
-            molb = molcule(j)
-            do j = igrp(1,ib), igrp(2,ib)
-               k = kgrp(j)
-               weigh = mass(k)
-               xk = x(k) - xr
-               yk = y(k) - yr
-               zk = z(k) - zr
-               molk = molcule(k)
-               intermol = (molk .ne. molb)
-               if (use_bounds .and. intermol)  call image (xk,yk,zk)
-               xb = xb + xk*weigh
-               yb = yb + yk*weigh
-               zb = zb + zk*weigh
-            end do
             weighb = max(1.0d0,grpmass(ib))
-            xb = xr + xb/weighb
-            yb = yr + yb/weighb
-            zb = zr + zb/weighb
-            xr = xa - xb
-            yr = ya - yb
-            zr = za - zb
-            intermol = (mola .ne. molb)
-            if (use_bounds .and. intermol)  call image (xr,yr,zr)
             r2 = xr*xr + yr*yr + zr*zr
             r = sqrt(r2)
             force = gfix(1,kdist)

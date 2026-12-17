@@ -3173,6 +3173,8 @@ RESTRAIN-DISTANCE [2 integers & 3 reals]
 RESTRAIN-GROUPS [2 integers & 3 reals]
    Implements a flat-welled harmonic distance restraint between the centers-of-mass of two groups of atoms. The integer modifiers are the numbers of the two groups which must be defined separately via the GROUP keyword. The first real modifier is the force constant in kcal/Ang^2 for the restraint. The last two real modifiers give the lower and upper bounds in Angstroms on the allowed intergroup center-of-mass distance values. If the distance range modifiers are omitted, then the groups are restrained to the distance found in the input structure. If the force constant is also omitted, a default value of 100.0 is used.
 
+   In a periodic box, a group may contain atoms of several molecules, and each molecule is placed whole. Atoms in the molecule of the first atom of the group (the anchor molecule) are taken as they are stored. Every other molecule of the group is moved by the lattice vector that puts the mass center of the whole molecule, over all of its atoms and not only those in the group, at the copy nearest the mass center of the anchor molecule. Thus a group that extends across more than half the box, such as the two strands of a duplex, is never split between periodic copies. The nearest copy is certain only well within half the box, so a molecule center placed farther than the radius of the sphere inscribed in the box less 1 Ang from the anchor molecule center is a fatal error, at the start and at every energy evaluation, including Monte Carlo barostat trials. Every molecule of a restrained group must be whole in the input structure: a bond longer than the inscribed radius is a fatal error at the start.
+
 .. index:: RESTRAIN-PLANE
 .. _KEY-RESTRAIN-PLANE:
 

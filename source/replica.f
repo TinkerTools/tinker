@@ -23,7 +23,6 @@ c
       use cell
       use inform
       use iounit
-      use math
       implicit none
       integer i,j,k
       integer nx,ny,nz
@@ -38,27 +37,7 @@ c
 c
 c     find the maximum sphere radius inscribed in periodic box
 c
-      if (orthogonal) then
-         xlimit = xbox2
-         ylimit = ybox2
-         zlimit = zbox2
-      else if (monoclinic) then
-         xlimit = xbox2 * beta_sin
-         ylimit = ybox2
-         zlimit = zbox2 * beta_sin
-      else if (triclinic) then
-         xlimit = volbox / (2.0d0*ybox*zbox*alpha_sin)
-         ylimit = volbox / (2.0d0*xbox*zbox*beta_sin)
-         zlimit = volbox / (2.0d0*xbox*ybox*gamma_sin)
-      else if (octahedron) then
-         xlimit = 0.5d0 * root3 * xbox2
-         ylimit = xlimit
-         zlimit = xlimit
-      else if (dodecadron) then
-         xlimit = xbox2
-         ylimit = xlimit
-         zlimit = xlimit
-      end if
+      call boxlim (xlimit,ylimit,zlimit)
       maximage = min(xlimit,ylimit,zlimit)
 c
 c     use replicate method to handle cutoffs too large for images
@@ -143,6 +122,53 @@ c
    40       format (/,' REPLICA  --  Period Boundaries via',i4,' x',
      &                 i4,' x',i4,' Cell Replicate Set')
          end if
+      end if
+      return
+      end
+c
+c
+c     ##########################################################
+c     ##                                                      ##
+c     ##  subroutine boxlim  --  half widths of periodic box  ##
+c     ##                                                      ##
+c     ##########################################################
+c
+c
+c     "boxlim" finds half the distance between each pair of opposite
+c     faces of the periodic box, along the a-, b- and c-axes; the
+c     smallest is the radius of the sphere inscribed in the box, the
+c     largest distance whose nearest image is certain
+c
+c
+      subroutine boxlim (xlimit,ylimit,zlimit)
+      use boxes
+      use math
+      implicit none
+      real*8 xlimit,ylimit,zlimit
+c
+c
+c     half widths for each type of periodic box
+c
+      if (orthogonal) then
+         xlimit = xbox2
+         ylimit = ybox2
+         zlimit = zbox2
+      else if (monoclinic) then
+         xlimit = xbox2 * beta_sin
+         ylimit = ybox2
+         zlimit = zbox2 * beta_sin
+      else if (triclinic) then
+         xlimit = volbox / (2.0d0*ybox*zbox*alpha_sin)
+         ylimit = volbox / (2.0d0*xbox*zbox*beta_sin)
+         zlimit = volbox / (2.0d0*xbox*ybox*gamma_sin)
+      else if (octahedron) then
+         xlimit = 0.5d0 * root3 * xbox2
+         ylimit = xlimit
+         zlimit = xlimit
+      else if (dodecadron) then
+         xlimit = xbox2
+         ylimit = xlimit
+         zlimit = xlimit
       end if
       return
       end

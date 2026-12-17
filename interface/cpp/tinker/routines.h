@@ -946,6 +946,14 @@ void egauss3d_();
 // egeom.f
 void egeom_();
 #define tinker_f_egeom egeom_
+void grpmolc_(int* m, double* xm, double* ym, double* zm);
+#define tinker_f_grpmolc grpmolc_
+void grpcent_(int* ig, double* xc, double* yc, double* zc);
+#define tinker_f_grpcent grpcent_
+void grpvec_(int* ia, int* ib, double* xr, double* yr, double* zr, int* intermol);
+#define tinker_f_grpvec grpvec_
+void grpchk_();
+#define tinker_f_grpchk grpchk_
 
 // egeom1.f
 void egeom1_();
@@ -2988,6 +2996,8 @@ void readxyz_(int* ixyz);
 // replica.f
 void replica_(double* cutoff);
 #define tinker_f_replica replica_
+void boxlim_(double* xlimit, double* ylimit, double* zlimit);
+#define tinker_f_boxlim boxlim_
 
 // respa.f
 void vrespa_(int* istep, double* dt);
