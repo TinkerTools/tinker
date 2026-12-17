@@ -271,15 +271,15 @@ c
             if (digits .ge. 8) then
                write (iout,110)  esum
   110          format (/,' Total Potential Energy :',8x,f20.8,
-     &                    ' Kcal/mole')
+     &                    ' kcal/mol')
             else if (digits .ge. 6) then
                write (iout,120)  esum
   120          format (/,' Total Potential Energy :',8x,f18.6,
-     &                    ' Kcal/mole')
+     &                    ' kcal/mol')
             else
                write (iout,130)  esum
   130          format (/,' Total Potential Energy :',8x,f16.4,
-     &                    ' Kcal/mole')
+     &                    ' kcal/mol')
             end if
 c
 c     print the energy breakdown over individual components

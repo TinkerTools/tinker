@@ -1818,22 +1818,22 @@ c
   600    format (/,' Free Energy Totals :',/)
          write (ifree,610)  sum(1),barsd(ntf,tsum(1),tsum2(1))
   610    format (' Free Energy via Forward FEP',9x,f12.4,
-     &              ' +/-',f9.4,' Kcal/mol')
+     &              ' +/-',f9.4,' kcal/mol')
          write (ifree,620)  sum(2),barsd(ntf,tsum(2),tsum2(2))
   620    format (' Free Energy via Backward FEP',8x,f12.4,
-     &              ' +/-',f9.4,' Kcal/mol')
+     &              ' +/-',f9.4,' kcal/mol')
          if (ntc .ge. 2) then
             write (ifree,630)  sum(3),barsd(ntc,tsum(3),tsum2(3))
   630       format (' Free Energy via BAR Iteration',7x,f12.4,
-     &                 ' +/-',f9.4,' Kcal/mol')
+     &                 ' +/-',f9.4,' kcal/mol')
             write (ifree,640)  tsum(3)/dble(ntc),
      &                        barsd(ntc,tsum(3),tsum2(3))
   640       format (' Free Energy via BAR Bootstrap',7x,f12.4,
-     &                 ' +/-',f9.4,' Kcal/mol')
+     &                 ' +/-',f9.4,' kcal/mol')
          else
             write (ifree,650)  sum(3)
   650       format (' Free Energy via BAR Iteration',7x,f12.4,
-     &                 ' Kcal/mol, Error not Available')
+     &                 ' kcal/mol, Error not Available')
             write (ifree,660)
   660       format (' Free Energy via BAR Bootstrap',13x,
      &                 'not Available')
@@ -1857,22 +1857,22 @@ c
   670    format (/,' Enthalpy and Entropy Totals :',/)
          write (ifree,680)  hdir,barsd(nbst,tsum(5),tsum2(5))
   680    format (' Enthalpy via Direct Estimate',8x,f12.4,
-     &              ' +/-',f9.4,' Kcal/mol')
+     &              ' +/-',f9.4,' kcal/mol')
          if (ntc .ge. 2) then
             write (ifree,690)  sum(4),barsd(ntc,tsum(4),tsum2(4))
   690       format (' Enthalpy via BAR Estimate',11x,f12.4,
-     &                 ' +/-',f9.4,' Kcal/mol')
+     &                 ' +/-',f9.4,' kcal/mol')
          else
             write (ifree,700)  sum(4)
   700       format (' Enthalpy via BAR Estimate',11x,f12.4,
-     &                 ' Kcal/mol, Error not Available')
+     &                 ' kcal/mol, Error not Available')
          end if
          tds = 0.0d0
          do iw = 1, npair
             tds = tds + phs(3,iw)
          end do
          write (ifree,710)  tds
-  710    format (' BAR Estimate -T*dS Value',12x,f12.4,' Kcal/mol')
+  710    format (' BAR Estimate -T*dS Value',12x,f12.4,' kcal/mol')
       end if
 c
 c     close the output file and report its name
@@ -2251,11 +2251,11 @@ c
   280    format (/,' Free Energy Totals :',/)
          write (ifree,290)  dg,dgse
   290    format (' Free Energy via TI Full Sample',6x,f12.4,
-     &              ' +/-',f9.4,' Kcal/mol')
+     &              ' +/-',f9.4,' kcal/mol')
          if (nbst .ge. 2) then
             write (ifree,300)  bsum/dble(nbst),barsd(nbst,bsum,bsum2)
   300       format (' Free Energy via TI Bootstrap',8x,f12.4,
-     &                 ' +/-',f9.4,' Kcal/mol')
+     &                 ' +/-',f9.4,' kcal/mol')
          end if
       end if
 c
@@ -2606,10 +2606,10 @@ c
          if (wblk(1) .ge. 2) then
             write (ifree,260)  wc(1),wse(1)
   260       format (' Bias Correction',21x,f12.4,' +/-',f9.4,
-     &                 ' Kcal/mol')
+     &                 ' kcal/mol')
          else
             write (ifree,270)  wc(1)
-  270       format (' Bias Correction',21x,f12.4,' Kcal/mol')
+  270       format (' Bias Correction',21x,f12.4,' kcal/mol')
          end if
          write (ifree,280)  wess(1),wcnt(1)
   280    format (' Effective Samples',19x,f12.1,' of',i10)
@@ -2660,10 +2660,10 @@ c
                dcse = sqrt(wse(1)**2+wse(nwin)**2)
                write (ifree,330)  dc,dcse
   330          format (' Correction Change',19x,f12.4,' +/-',f9.4,
-     &                    ' Kcal/mol')
+     &                    ' kcal/mol')
             else
                write (ifree,340)  dc
-  340          format (' Correction Change',19x,f12.4,' Kcal/mol')
+  340          format (' Correction Change',19x,f12.4,' kcal/mol')
             end if
          end if
       end if

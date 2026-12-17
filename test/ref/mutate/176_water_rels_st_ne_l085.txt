@@ -1,4 +1,4 @@
- Total Potential Energy :                 -1.4845 Kcal/mole
+ Total Potential Energy :                 -1.4845 kcal/mol
 
  EngCnt  Van der Waals                             1.9706              277
  EngCnt  Atomic Multipoles                        -0.4135              248

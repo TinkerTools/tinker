@@ -15,7 +15,7 @@ c     the fixture is triethylamine with an asymmetric 3-Fold N
 c     multipole (in-plane dipole and off-diagonal quadrupole) and a
 c     sodium ion 4 Ang from the N, 60 degrees off its lone-pair axis,
 c     so the torque about the trisector is large; the older symmetric
-c     distribution gave gradient errors near 1 kcal/mole/Ang here,
+c     distribution gave gradient errors near 1 kcal/mol/Ang here,
 c     while the exact frame derivative matches central finite
 c     differences of the energy; geometries are pyramidal N and N
 c     0.08 Ang from the plane of its neighbors

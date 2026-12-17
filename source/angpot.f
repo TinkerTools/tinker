@@ -12,11 +12,11 @@ c     ##                                                         ##
 c     #############################################################
 c
 c
-c     angunit    convert angle bending energy to kcal/mole
-c     stbnunit   convert stretch-bend energy to kcal/mole
-c     aaunit     convert angle-angle energy to kcal/mole
-c     opbunit    convert out-of-plane bend energy to kcal/mole
-c     opdunit    convert out-of-plane distance energy to kcal/mole
+c     angunit    convert angle bending energy to kcal/mol
+c     stbnunit   convert stretch-bend energy to kcal/mol
+c     aaunit     convert angle-angle energy to kcal/mol
+c     opbunit    convert out-of-plane bend energy to kcal/mol
+c     opdunit    convert out-of-plane distance energy to kcal/mol
 c     cang       cubic coefficient in angle bending potential
 c     qang       quartic coefficient in angle bending potential
 c     pang       quintic coefficient in angle bending potential

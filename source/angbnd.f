@@ -14,7 +14,7 @@ c
 c
 c     nangle   total number of angle bends in the system
 c     iang     numbers of the atoms in each angle bend
-c     ak       harmonic angle force constant (kcal/mole/rad**2)
+c     ak       harmonic angle force constant (kcal/mol/rad**2)
 c     anat     ideal bond angle or phase shift angle (degrees)
 c     afld     periodicity for Fourier angle bending term
 c

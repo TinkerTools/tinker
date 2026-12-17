@@ -46,7 +46,7 @@ c
 c     avogadro    Avogadro's number (N) in particles/mole
 c     lightspd    speed of light in vacuum (c) in cm/ps
 c     boltzmann   Boltzmann constant (kB) in g*Ang**2/ps**2/mole/K
-c     gasconst    ideal gas constant (R) in kcal/mole/K
+c     gasconst    ideal gas constant (R) in kcal/mol/K
 c     elemchg     elementary charge of a proton in Coulombs
 c     vacperm     vacuum permittivity (electric constant, eps0) in F/m
 c     emass       mass of an electron in atomic mass units
@@ -54,13 +54,13 @@ c     planck      Planck's constant (h) in J-s
 c     joule       conversion from calorie to joule
 c     ekcal       conversion from kcal to g*Ang**2/ps**2
 c     bohr        conversion from Bohr to Angstrom
-c     hartree     conversion from Hartree to kcal/mole
+c     hartree     conversion from Hartree to kcal/mol
 c     evolt       conversion from Hartree to electron-volt
 c     efreq       conversion from Hartree to cm-1
-c     coulomb     conversion from electron**2/Ang to kcal/mole
+c     coulomb     conversion from electron**2/Ang to kcal/mol
 c     elefield    conversion from electron**2/Ang to megavolt/cm
 c     debye       conversion from electron-Ang to Debye
-c     prescon     conversion from kcal/mole/Ang**3 to Atm
+c     prescon     conversion from kcal/mol/Ang**3 to Atm
 c
 c
       module units

@@ -25,7 +25,7 @@
  Sampling Mode                  Fixed Lambda
  Polarization Topology                Single
 
- Total Potential Energy :                 -7.2114 Kcal/mole
+ Total Potential Energy :                 -7.2114 kcal/mol
 
  Potential Energy Breakdown by Individual Components :
 

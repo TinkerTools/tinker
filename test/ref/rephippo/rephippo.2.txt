@@ -1,4 +1,4 @@
- Total Potential Energy :                  6.9705 Kcal/mole
+ Total Potential Energy :                  6.9705 kcal/mol
 
  EngCnt  Repulsion                                 6.9705               54
 

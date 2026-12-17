@@ -1,4 +1,4 @@
- Total Potential Energy :               -872.7790 Kcal/mole
+ Total Potential Energy :               -872.7790 kcal/mol
 
  Internal Virial Tensor :                -190.266     -104.215       19.043
                                          -104.215     -132.287       33.339

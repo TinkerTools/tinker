@@ -1,4 +1,4 @@
- Total Potential Energy :                 11.0900 Kcal/mole
+ Total Potential Energy :                 11.0900 kcal/mol
 
  EngCnt  Geometric Restraints                     11.0900                2
 

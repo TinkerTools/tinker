@@ -66,9 +66,9 @@
  B-Spline Order                                 5
  Boundary Condition                       TINFOIL
 
- Total Potential Energy :              -1932.3702 Kcal/mole
+ Total Potential Energy :              -1932.3702 kcal/mol
 
- Energy Component Breakdown :           Kcal/mole        Interactions
+ Energy Component Breakdown :            kcal/mol        Interactions
 
  Bond Stretching                         166.8264              432
  Angle Bending                            88.3871              216
@@ -185,9 +185,9 @@
  VDW-Hal        69-H      322-O                   3.6023    1.6975     11.2853
  VDW-Hal        75-H      253-O                   3.6023    1.6766     12.2239
 
- Total Potential Energy :              -1948.5077 Kcal/mole
+ Total Potential Energy :              -1948.5077 kcal/mol
 
- Energy Component Breakdown :           Kcal/mole        Interactions
+ Energy Component Breakdown :            kcal/mol        Interactions
 
  Bond Stretching                         170.6587              432
  Angle Bending                            61.9733              216
@@ -270,9 +270,9 @@
  B-Spline Order                                 5
  Boundary Condition                       TINFOIL
 
- Total Potential Energy :              -1953.3233 Kcal/mole
+ Total Potential Energy :              -1953.3233 kcal/mol
 
- Energy Component Breakdown :           Kcal/mole        Interactions
+ Energy Component Breakdown :            kcal/mol        Interactions
 
  Bond Stretching                         148.4588              432
  Angle Bending                            86.4440              216

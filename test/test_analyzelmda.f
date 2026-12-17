@@ -121,7 +121,7 @@ c     "test_lmda_meta" analyzes a metadynamics history holding one
 c     gaussian of height 0.5 and width 0.1 at lambda 0.3, cut off at
 c     four widths; with its image at -0.3 the bias gives a free energy
 c     change of Vbias(0) - Vbias(1) = 0.044318484119 and a bias part
-c     of G(0.5) of Vbias(0) - Vbias(0.5) = -0.225636348447 Kcal/mol,
+c     of G(0.5) of Vbias(0) - Vbias(0.5) = -0.225636348447 kcal/mol,
 c     to which the profile adds kT ln(J(0.5)/J(0)) for the theta map,
 c     with the default smoothed triangle map and with the sine squared
 c     map, where T is the lambda particle temperature stored in the
@@ -377,7 +377,7 @@ c
 c     "test_lmda_ti" analyzes hand made TI files; a derivative linear
 c     in lambda and constant within each window, written from lambda
 c     1 down to 0 or from 0 up to 1, gives a trapezoid total of
-c     exactly 4 Kcal/mol with no error; two blocks per window at 0,
+c     exactly 4 kcal/mol with no error; two blocks per window at 0,
 c     0.5 and 1 with means 2, 4 and 5 and standard errors 1, 2 and 0
 c     give 3.75 +/- sqrt(1.0625); windows short of lambda 1, or fewer
 c     than the file header gives, leave the totals out, and a single

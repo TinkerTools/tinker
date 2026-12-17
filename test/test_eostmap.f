@@ -1590,7 +1590,7 @@ c
      &                  'lmdalangevin tri lambda')
 c
 c     a step with friction and a given random kick; the kick is
-c     sized by the thermal energy in kcal/mole, as is the force
+c     sized by the thermal energy in kcal/mol, as is the force
 c
       kelvin0 = kelvin
       lmdakelvin0 = lmdakelvin
@@ -1612,7 +1612,7 @@ c
      &                  'lmdalangstep friction theta')
 c
 c     a unit kick from rest with no force leaves the equipartition
-c     value, which is gasconst times 300 K in kcal/mole
+c     value, which is gasconst times 300 K in kcal/mol
 c
       deffdl = 0.0d0
       lmdatheta = th0
@@ -1620,7 +1620,7 @@ c
       call lmdalangstep (1.0d0)
       call assert_real (lmdamass*lmdavtheta**2/(1.0d0-decay*decay),
      &                  0.59616127758d0,1.0d-12,
-     &                  'lmdalangstep thermal energy in kcal/mole')
+     &                  'lmdalangstep thermal energy in kcal/mol')
 c
 c     LAMBDA-TEMPERATURE sizes the kick by its own thermal energy,
 c     three times the bath value at 900 K

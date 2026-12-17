@@ -1,4 +1,4 @@
- Total Potential Energy :                  5.0769 Kcal/mole
+ Total Potential Energy :                  5.0769 kcal/mol
 
  EngCnt  Pi-Orbital Torsion                       5.0769               37
 

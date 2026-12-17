@@ -14,7 +14,7 @@ c
 c
 c     nbond   total number of bond stretches in the system
 c     ibnd    numbers of the atoms in each bond stretch
-c     bk      bond stretch force constants (kcal/mole/Ang**2)
+c     bk      bond stretch force constants (kcal/mol/Ang**2)
 c     bl      ideal bond length values in Angstroms
 c
 c

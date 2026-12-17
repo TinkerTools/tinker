@@ -60,7 +60,7 @@ c
       do while (.not. abort)
          call openmm_bar_energy (ommHandle,energy)
          write (iout,10) energy
-   10    format(/,' Total Potential Energy :',8x,f20.8,' Kcal/mole')
+   10    format(/,' Total Potential Energy :',8x,f20.8,' kcal/mol')
          call readxyz (iarc)
       end do
 c

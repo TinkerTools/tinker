@@ -1,4 +1,4 @@
- Total Potential Energy :                  4.3081 Kcal/mole
+ Total Potential Energy :                  4.3081 kcal/mol
 
  EngCnt  Improper Dihedral                         4.3081               74
 

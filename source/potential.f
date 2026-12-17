@@ -2252,12 +2252,12 @@ c
                write (iout,10)
    10          format (/,' Electrostatic Potential at Each Grid',
      &                    ' Point :',
-     &                 /,8x,'(Kcal/mole per unit charge)')
+     &                 /,8x,'(kcal/mol per unit charge)')
             else
                write (iout,20)  j
    20          format (/,' Electrostatic Potential at Grid Points',
      &                    ' for Structure',i4,' :',
-     &                 /,12x,'(Kcal/mole per unit charge)')
+     &                 /,12x,'(kcal/mol per unit charge)')
             end if
             if (dotarget) then
                write (iout,30)
@@ -2307,7 +2307,7 @@ c     find average electrostatic potential around each atom
 c
       write (iout,110)
   110 format (/,' Average Electrostatic Potential over Atoms :',
-     &        /,6x,'(Kcal/mole per unit charge)')
+     &        /,6x,'(kcal/mol per unit charge)')
       if (dotarget) then
          write (iout,120)
   120    format (/,3x,'Structure',3x,'Atom',6x,'Points',

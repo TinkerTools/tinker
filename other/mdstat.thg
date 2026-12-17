@@ -168,7 +168,7 @@ c
             fluctuate = 0.0d0
          end if
          write (iout,70)  etot_ave,fluctuate
-   70    format (' Total Energy',8x,f15.4,' Kcal/mole',3x,
+   70    format (' Total Energy',8x,f15.4,' kcal/mol',3x,
      &              '(+/-',f9.4,')')
       end if
 c
@@ -186,7 +186,7 @@ c
             potfluct = 0.0d0
          end if
          write (iout,80)  epot_ave,potfluct
-   80    format (' Potential Energy',4x,f15.4,' Kcal/mole',3x,
+   80    format (' Potential Energy',4x,f15.4,' kcal/mol',3x,
      &              '(+/-',f9.4,')')
       end if
 c
@@ -204,7 +204,7 @@ c
             kinfluct = 0.0d0
          end if
          write (iout,90)  ekin_ave,kinfluct
-   90    format (' Kinetic Energy',6x,f15.4,' Kcal/mole',3x,
+   90    format (' Kinetic Energy',6x,f15.4,' kcal/mol',3x,
      &              '(+/-',f9.4,')')
       end if
 c
@@ -223,7 +223,7 @@ c
                intfluct = 0.0d0
             end if
             write (iout,100)  eint_ave,intfluct
-  100       format (' Intermolecular',6x,f15.4,' Kcal/mole',3x,
+  100       format (' Intermolecular',6x,f15.4,' kcal/mol',3x,
      &                 '(+/-',f9.4,')')
          end if
       end if
@@ -314,7 +314,7 @@ c
                Hfluct = 0.0d0
             end if
             write (iout,150)  Hvap_ave,Hfluct
-  150       format (' Hvapor',14x,f15.4,' Kcal/mole',4x,
+  150       format (' Hvapor',14x,f15.4,' kcal/mol',4x,
      &                 '(+/-',f9.4,')')
          end if
 c

@@ -14,7 +14,7 @@ c
 c
 c     cbnd      cubic coefficient in bond stretch potential
 c     qbnd      quartic coefficient in bond stretch potential
-c     bndunit   convert bond stretch energy to kcal/mole
+c     bndunit   convert bond stretch energy to kcal/mol
 c     bndtyp    type of bond stretch potential energy function
 c
 c

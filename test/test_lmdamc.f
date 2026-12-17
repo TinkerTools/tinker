@@ -1137,7 +1137,7 @@ c
      &                  trim(tag)//' bath reject lambda')
 c
 c     at a lambda temperature of 1e12 K, a thermal energy of 2e9
-c     kcal/mole, a move up to the largest bias change of 5000 kcal/mole
+c     kcal/mol, a move up to the largest bias change of 5000 kcal/mol
 c     is rejected less than once in 1e5 trials
 c
       lmdakelvin = 1.0d12

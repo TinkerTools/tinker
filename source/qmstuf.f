@@ -13,7 +13,7 @@ c     #################################################################
 c
 c   
 c     ngatom   number of atoms in the QM data file
-c     egau     quantum mechanical (QM) total energy (kcal/mole)
+c     egau     quantum mechanical (QM) total energy (kcal/mol)
 c     gx       x-coordinate of each atom in the QM data file
 c     gy       y-coordinate of each atom in the QM data file
 c     gz       z-coordinate of each atom in the QM data file

@@ -330,9 +330,9 @@
  Average Values for the Last   250 Out of      250 Dynamics Steps
 
  Simulation Time              0.5000 Picosecond
- Total Energy             -1804.9216 Kcal/mole   (+/-  11.9066)
- Potential Energy         -2191.9481 Kcal/mole   (+/-  17.6938)
- Kinetic Energy             387.0265 Kcal/mole   (+/-  11.0314)
+ Total Energy             -1804.9216 kcal/mol    (+/-  11.9066)
+ Potential Energy         -2191.9481 kcal/mol    (+/-  17.6938)
+ Kinetic Energy             387.0265 kcal/mol    (+/-  11.0314)
  Temperature                  303.13 Kelvin      (+/-     8.64)
  Pressure                     340.50 Atmosphere  (+/-   634.93)
  Density                      1.0062 Grams/cc    (+/-   0.0000)
@@ -340,8 +340,8 @@
  Instantaneous Values for Frame Saved at       250 Dynamics Steps
 
  Current Time                 0.5000 Picosecond
- Current Potential        -2198.5943 Kcal/mole
- Current Kinetic            384.1747 Kcal/mole
+ Current Potential        -2198.5943 kcal/mol
+ Current Kinetic            384.1747 kcal/mol
  Lattice Lengths           18.621600     18.621600     18.621600
  Lattice Angles            90.000000     90.000000     90.000000
  Frame Number                      1
@@ -603,9 +603,9 @@
  Average Values for the Last   250 Out of      500 Dynamics Steps
 
  Simulation Time              1.0000 Picosecond
- Total Energy             -1843.7580 Kcal/mole   (+/-  21.0433)
- Potential Energy         -2227.4724 Kcal/mole   (+/-  19.0338)
- Kinetic Energy             383.7144 Kcal/mole   (+/-  12.6242)
+ Total Energy             -1843.7580 kcal/mol    (+/-  21.0433)
+ Potential Energy         -2227.4724 kcal/mol    (+/-  19.0338)
+ Kinetic Energy             383.7144 kcal/mol    (+/-  12.6242)
  Temperature                  300.53 Kelvin      (+/-     9.89)
  Pressure                     422.05 Atmosphere  (+/-   525.17)
  Density                      1.0062 Grams/cc    (+/-   0.0000)
@@ -613,8 +613,8 @@
  Instantaneous Values for Frame Saved at       500 Dynamics Steps
 
  Current Time                 1.0000 Picosecond
- Current Potential        -2237.1314 Kcal/mole
- Current Kinetic            363.4182 Kcal/mole
+ Current Potential        -2237.1314 kcal/mol
+ Current Kinetic            363.4182 kcal/mol
  Lattice Lengths           18.621600     18.621600     18.621600
  Lattice Angles            90.000000     90.000000     90.000000
  Frame Number                      2
@@ -876,9 +876,9 @@
  Average Values for the Last   250 Out of      750 Dynamics Steps
 
  Simulation Time              1.5000 Picosecond
- Total Energy             -1847.2303 Kcal/mole   (+/-  17.0340)
- Potential Energy         -2224.4600 Kcal/mole   (+/-  12.1941)
- Kinetic Energy             377.2298 Kcal/mole   (+/-  11.6684)
+ Total Energy             -1847.2303 kcal/mol    (+/-  17.0340)
+ Potential Energy         -2224.4600 kcal/mol    (+/-  12.1941)
+ Kinetic Energy             377.2298 kcal/mol    (+/-  11.6684)
  Temperature                  295.45 Kelvin      (+/-     9.14)
  Pressure                     407.80 Atmosphere  (+/-   544.77)
  Density                      1.0062 Grams/cc    (+/-   0.0000)
@@ -886,8 +886,8 @@
  Instantaneous Values for Frame Saved at       750 Dynamics Steps
 
  Current Time                 1.5000 Picosecond
- Current Potential        -2217.2585 Kcal/mole
- Current Kinetic            375.0612 Kcal/mole
+ Current Potential        -2217.2585 kcal/mol
+ Current Kinetic            375.0612 kcal/mol
  Lattice Lengths           18.621600     18.621600     18.621600
  Lattice Angles            90.000000     90.000000     90.000000
  Frame Number                      3
@@ -1149,9 +1149,9 @@
  Average Values for the Last   250 Out of     1000 Dynamics Steps
 
  Simulation Time              2.0000 Picosecond
- Total Energy             -1841.4932 Kcal/mole   (+/-  17.3815)
- Potential Energy         -2223.8594 Kcal/mole   (+/-  13.6028)
- Kinetic Energy             382.3661 Kcal/mole   (+/-  12.9453)
+ Total Energy             -1841.4932 kcal/mol    (+/-  17.3815)
+ Potential Energy         -2223.8594 kcal/mol    (+/-  13.6028)
+ Kinetic Energy             382.3661 kcal/mol    (+/-  12.9453)
  Temperature                  299.48 Kelvin      (+/-    10.14)
  Pressure                    1339.29 Atmosphere  (+/-   868.69)
  Density                      1.0062 Grams/cc    (+/-   0.0000)
@@ -1159,8 +1159,8 @@
  Instantaneous Values for Frame Saved at      1000 Dynamics Steps
 
  Current Time                 2.0000 Picosecond
- Current Potential        -2230.1908 Kcal/mole
- Current Kinetic            358.3914 Kcal/mole
+ Current Potential        -2230.1908 kcal/mol
+ Current Kinetic            358.3914 kcal/mol
  Lattice Lengths           18.621600     18.621600     18.621600
  Lattice Angles            90.000000     90.000000     90.000000
  Frame Number                      4
@@ -1422,9 +1422,9 @@
  Average Values for the Last   250 Out of     1250 Dynamics Steps
 
  Simulation Time              2.5000 Picosecond
- Total Energy             -1844.5500 Kcal/mole   (+/-  18.0213)
- Potential Energy         -2228.7315 Kcal/mole   (+/-  13.1101)
- Kinetic Energy             384.1815 Kcal/mole   (+/-  14.2905)
+ Total Energy             -1844.5500 kcal/mol    (+/-  18.0213)
+ Potential Energy         -2228.7315 kcal/mol    (+/-  13.1101)
+ Kinetic Energy             384.1815 kcal/mol    (+/-  14.2905)
  Temperature                  300.90 Kelvin      (+/-    11.19)
  Pressure                     721.64 Atmosphere  (+/-   931.51)
  Density                      1.0062 Grams/cc    (+/-   0.0000)
@@ -1432,8 +1432,8 @@
  Instantaneous Values for Frame Saved at      1250 Dynamics Steps
 
  Current Time                 2.5000 Picosecond
- Current Potential        -2226.6485 Kcal/mole
- Current Kinetic            387.7834 Kcal/mole
+ Current Potential        -2226.6485 kcal/mol
+ Current Kinetic            387.7834 kcal/mol
  Lattice Lengths           18.621600     18.621600     18.621600
  Lattice Angles            90.000000     90.000000     90.000000
  Frame Number                      5
@@ -1695,9 +1695,9 @@
  Average Values for the Last   250 Out of     1500 Dynamics Steps
 
  Simulation Time              3.0000 Picosecond
- Total Energy             -1822.2371 Kcal/mole   (+/-  12.0390)
- Potential Energy         -2199.9644 Kcal/mole   (+/-  15.1672)
- Kinetic Energy             377.7273 Kcal/mole   (+/-  13.6517)
+ Total Energy             -1822.2371 kcal/mol    (+/-  12.0390)
+ Potential Energy         -2199.9644 kcal/mol    (+/-  15.1672)
+ Kinetic Energy             377.7273 kcal/mol    (+/-  13.6517)
  Temperature                  295.84 Kelvin      (+/-    10.69)
  Pressure                     916.00 Atmosphere  (+/-  1092.37)
  Density                      1.0062 Grams/cc    (+/-   0.0000)
@@ -1705,8 +1705,8 @@
  Instantaneous Values for Frame Saved at      1500 Dynamics Steps
 
  Current Time                 3.0000 Picosecond
- Current Potential        -2194.2992 Kcal/mole
- Current Kinetic            388.0860 Kcal/mole
+ Current Potential        -2194.2992 kcal/mol
+ Current Kinetic            388.0860 kcal/mol
  Lattice Lengths           18.621600     18.621600     18.621600
  Lattice Angles            90.000000     90.000000     90.000000
  Frame Number                      6
@@ -1968,9 +1968,9 @@
  Average Values for the Last   250 Out of     1750 Dynamics Steps
 
  Simulation Time              3.5000 Picosecond
- Total Energy             -1811.0095 Kcal/mole   (+/-   6.2080)
- Potential Energy         -2199.2379 Kcal/mole   (+/-  12.7082)
- Kinetic Energy             388.2284 Kcal/mole   (+/-  12.8923)
+ Total Energy             -1811.0095 kcal/mol    (+/-   6.2080)
+ Potential Energy         -2199.2379 kcal/mol    (+/-  12.7082)
+ Kinetic Energy             388.2284 kcal/mol    (+/-  12.8923)
  Temperature                  304.07 Kelvin      (+/-    10.10)
  Pressure                     411.11 Atmosphere  (+/-   684.73)
  Density                      1.0062 Grams/cc    (+/-   0.0000)
@@ -1978,8 +1978,8 @@
  Instantaneous Values for Frame Saved at      1750 Dynamics Steps
 
  Current Time                 3.5000 Picosecond
- Current Potential        -2194.6769 Kcal/mole
- Current Kinetic            388.0081 Kcal/mole
+ Current Potential        -2194.6769 kcal/mol
+ Current Kinetic            388.0081 kcal/mol
  Lattice Lengths           18.621600     18.621600     18.621600
  Lattice Angles            90.000000     90.000000     90.000000
  Frame Number                      7
@@ -2241,9 +2241,9 @@
  Average Values for the Last   250 Out of     2000 Dynamics Steps
 
  Simulation Time              4.0000 Picosecond
- Total Energy             -1820.1352 Kcal/mole   (+/-   8.5017)
- Potential Energy         -2206.9641 Kcal/mole   (+/-  11.9253)
- Kinetic Energy             386.8289 Kcal/mole   (+/-  12.1588)
+ Total Energy             -1820.1352 kcal/mol    (+/-   8.5017)
+ Potential Energy         -2206.9641 kcal/mol    (+/-  11.9253)
+ Kinetic Energy             386.8289 kcal/mol    (+/-  12.1588)
  Temperature                  302.97 Kelvin      (+/-     9.52)
  Pressure                    1014.67 Atmosphere  (+/-   617.79)
  Density                      1.0062 Grams/cc    (+/-   0.0000)
@@ -2251,8 +2251,8 @@
  Instantaneous Values for Frame Saved at      2000 Dynamics Steps
 
  Current Time                 4.0000 Picosecond
- Current Potential        -2194.2969 Kcal/mole
- Current Kinetic            368.2920 Kcal/mole
+ Current Potential        -2194.2969 kcal/mol
+ Current Kinetic            368.2920 kcal/mol
  Lattice Lengths           18.621600     18.621600     18.621600
  Lattice Angles            90.000000     90.000000     90.000000
  Frame Number                      8
@@ -2514,9 +2514,9 @@
  Average Values for the Last   250 Out of     2250 Dynamics Steps
 
  Simulation Time              4.5000 Picosecond
- Total Energy             -1841.1121 Kcal/mole   (+/-  11.3849)
- Potential Energy         -2216.9959 Kcal/mole   (+/-  14.2222)
- Kinetic Energy             375.8838 Kcal/mole   (+/-  10.7361)
+ Total Energy             -1841.1121 kcal/mol    (+/-  11.3849)
+ Potential Energy         -2216.9959 kcal/mol    (+/-  14.2222)
+ Kinetic Energy             375.8838 kcal/mol    (+/-  10.7361)
  Temperature                  294.40 Kelvin      (+/-     8.41)
  Pressure                    1225.54 Atmosphere  (+/-   545.21)
  Density                      1.0062 Grams/cc    (+/-   0.0000)
@@ -2524,8 +2524,8 @@
  Instantaneous Values for Frame Saved at      2250 Dynamics Steps
 
  Current Time                 4.5000 Picosecond
- Current Potential        -2205.9389 Kcal/mole
- Current Kinetic            364.3022 Kcal/mole
+ Current Potential        -2205.9389 kcal/mol
+ Current Kinetic            364.3022 kcal/mol
  Lattice Lengths           18.621600     18.621600     18.621600
  Lattice Angles            90.000000     90.000000     90.000000
  Frame Number                      9
@@ -2787,9 +2787,9 @@
  Average Values for the Last   250 Out of     2500 Dynamics Steps
 
  Simulation Time              5.0000 Picosecond
- Total Energy             -1838.8245 Kcal/mole   (+/-   5.9548)
- Potential Energy         -2218.6130 Kcal/mole   (+/-  10.4250)
- Kinetic Energy             379.7885 Kcal/mole   (+/-  12.0023)
+ Total Energy             -1838.8245 kcal/mol    (+/-   5.9548)
+ Potential Energy         -2218.6130 kcal/mol    (+/-  10.4250)
+ Kinetic Energy             379.7885 kcal/mol    (+/-  12.0023)
  Temperature                  297.46 Kelvin      (+/-     9.40)
  Pressure                    1472.06 Atmosphere  (+/-   842.63)
  Density                      1.0062 Grams/cc    (+/-   0.0000)
@@ -2797,8 +2797,8 @@
  Instantaneous Values for Frame Saved at      2500 Dynamics Steps
 
  Current Time                 5.0000 Picosecond
- Current Potential        -2205.1142 Kcal/mole
- Current Kinetic            366.1538 Kcal/mole
+ Current Potential        -2205.1142 kcal/mol
+ Current Kinetic            366.1538 kcal/mol
  Lattice Lengths           18.621600     18.621600     18.621600
  Lattice Angles            90.000000     90.000000     90.000000
  Frame Number                     10
@@ -3060,9 +3060,9 @@
  Average Values for the Last   250 Out of     2750 Dynamics Steps
 
  Simulation Time              5.5000 Picosecond
- Total Energy             -1822.8895 Kcal/mole   (+/-   7.9091)
- Potential Energy         -2209.0293 Kcal/mole   (+/-  13.6334)
- Kinetic Energy             386.1398 Kcal/mole   (+/-  16.4691)
+ Total Energy             -1822.8895 kcal/mol    (+/-   7.9091)
+ Potential Energy         -2209.0293 kcal/mol    (+/-  13.6334)
+ Kinetic Energy             386.1398 kcal/mol    (+/-  16.4691)
  Temperature                  302.43 Kelvin      (+/-    12.90)
  Pressure                    1089.63 Atmosphere  (+/-   655.51)
  Density                      1.0062 Grams/cc    (+/-   0.0000)
@@ -3070,8 +3070,8 @@
  Instantaneous Values for Frame Saved at      2750 Dynamics Steps
 
  Current Time                 5.5000 Picosecond
- Current Potential        -2223.2417 Kcal/mole
- Current Kinetic            412.7181 Kcal/mole
+ Current Potential        -2223.2417 kcal/mol
+ Current Kinetic            412.7181 kcal/mol
  Lattice Lengths           18.621600     18.621600     18.621600
  Lattice Angles            90.000000     90.000000     90.000000
  Frame Number                     11
@@ -3333,9 +3333,9 @@
  Average Values for the Last   250 Out of     3000 Dynamics Steps
 
  Simulation Time              6.0000 Picosecond
- Total Energy             -1792.9711 Kcal/mole   (+/-  12.5121)
- Potential Energy         -2182.3994 Kcal/mole   (+/-  15.4245)
- Kinetic Energy             389.4283 Kcal/mole   (+/-  12.9289)
+ Total Energy             -1792.9711 kcal/mol    (+/-  12.5121)
+ Potential Energy         -2182.3994 kcal/mol    (+/-  15.4245)
+ Kinetic Energy             389.4283 kcal/mol    (+/-  12.9289)
  Temperature                  305.01 Kelvin      (+/-    10.13)
  Pressure                     965.23 Atmosphere  (+/-   534.60)
  Density                      1.0062 Grams/cc    (+/-   0.0000)
@@ -3343,8 +3343,8 @@
  Instantaneous Values for Frame Saved at      3000 Dynamics Steps
 
  Current Time                 6.0000 Picosecond
- Current Potential        -2194.6306 Kcal/mole
- Current Kinetic            392.4761 Kcal/mole
+ Current Potential        -2194.6306 kcal/mol
+ Current Kinetic            392.4761 kcal/mol
  Lattice Lengths           18.621600     18.621600     18.621600
  Lattice Angles            90.000000     90.000000     90.000000
  Frame Number                     12
@@ -3606,9 +3606,9 @@
  Average Values for the Last   250 Out of     3250 Dynamics Steps
 
  Simulation Time              6.5000 Picosecond
- Total Energy             -1811.6613 Kcal/mole   (+/-  12.5038)
- Potential Energy         -2201.1905 Kcal/mole   (+/-  12.1509)
- Kinetic Energy             389.5293 Kcal/mole   (+/-  13.8431)
+ Total Energy             -1811.6613 kcal/mol    (+/-  12.5038)
+ Potential Energy         -2201.1905 kcal/mol    (+/-  12.1509)
+ Kinetic Energy             389.5293 kcal/mol    (+/-  13.8431)
  Temperature                  305.09 Kelvin      (+/-    10.84)
  Pressure                     786.22 Atmosphere  (+/-   707.56)
  Density                      1.0062 Grams/cc    (+/-   0.0000)
@@ -3616,8 +3616,8 @@
  Instantaneous Values for Frame Saved at      3250 Dynamics Steps
 
  Current Time                 6.5000 Picosecond
- Current Potential        -2206.0394 Kcal/mole
- Current Kinetic            369.6779 Kcal/mole
+ Current Potential        -2206.0394 kcal/mol
+ Current Kinetic            369.6779 kcal/mol
  Lattice Lengths           18.621600     18.621600     18.621600
  Lattice Angles            90.000000     90.000000     90.000000
  Frame Number                     13
@@ -3879,9 +3879,9 @@
  Average Values for the Last   250 Out of     3500 Dynamics Steps
 
  Simulation Time              7.0000 Picosecond
- Total Energy             -1813.8967 Kcal/mole   (+/-   6.8049)
- Potential Energy         -2194.3766 Kcal/mole   (+/-  10.0169)
- Kinetic Energy             380.4799 Kcal/mole   (+/-   9.8338)
+ Total Energy             -1813.8967 kcal/mol    (+/-   6.8049)
+ Potential Energy         -2194.3766 kcal/mol    (+/-  10.0169)
+ Kinetic Energy             380.4799 kcal/mol    (+/-   9.8338)
  Temperature                  298.00 Kelvin      (+/-     7.70)
  Pressure                     425.39 Atmosphere  (+/-   492.11)
  Density                      1.0062 Grams/cc    (+/-   0.0000)
@@ -3889,8 +3889,8 @@
  Instantaneous Values for Frame Saved at      3500 Dynamics Steps
 
  Current Time                 7.0000 Picosecond
- Current Potential        -2185.7817 Kcal/mole
- Current Kinetic            362.6295 Kcal/mole
+ Current Potential        -2185.7817 kcal/mol
+ Current Kinetic            362.6295 kcal/mol
  Lattice Lengths           18.621600     18.621600     18.621600
  Lattice Angles            90.000000     90.000000     90.000000
  Frame Number                     14
@@ -4152,9 +4152,9 @@
  Average Values for the Last   250 Out of     3750 Dynamics Steps
 
  Simulation Time              7.5000 Picosecond
- Total Energy             -1818.2386 Kcal/mole   (+/-   7.3116)
- Potential Energy         -2199.9239 Kcal/mole   (+/-  11.5337)
- Kinetic Energy             381.6852 Kcal/mole   (+/-  10.2934)
+ Total Energy             -1818.2386 kcal/mol    (+/-   7.3116)
+ Potential Energy         -2199.9239 kcal/mol    (+/-  11.5337)
+ Kinetic Energy             381.6852 kcal/mol    (+/-  10.2934)
  Temperature                  298.94 Kelvin      (+/-     8.06)
  Pressure                    1219.41 Atmosphere  (+/-   666.66)
  Density                      1.0062 Grams/cc    (+/-   0.0000)
@@ -4162,8 +4162,8 @@
  Instantaneous Values for Frame Saved at      3750 Dynamics Steps
 
  Current Time                 7.5000 Picosecond
- Current Potential        -2207.6079 Kcal/mole
- Current Kinetic            385.7091 Kcal/mole
+ Current Potential        -2207.6079 kcal/mol
+ Current Kinetic            385.7091 kcal/mol
  Lattice Lengths           18.621600     18.621600     18.621600
  Lattice Angles            90.000000     90.000000     90.000000
  Frame Number                     15
@@ -4425,9 +4425,9 @@
  Average Values for the Last   250 Out of     4000 Dynamics Steps
 
  Simulation Time              8.0000 Picosecond
- Total Energy             -1828.6555 Kcal/mole   (+/-   6.0990)
- Potential Energy         -2205.8246 Kcal/mole   (+/-   9.1017)
- Kinetic Energy             377.1691 Kcal/mole   (+/-  10.0501)
+ Total Energy             -1828.6555 kcal/mol    (+/-   6.0990)
+ Potential Energy         -2205.8246 kcal/mol    (+/-   9.1017)
+ Kinetic Energy             377.1691 kcal/mol    (+/-  10.0501)
  Temperature                  295.41 Kelvin      (+/-     7.87)
  Pressure                     803.90 Atmosphere  (+/-   539.91)
  Density                      1.0062 Grams/cc    (+/-   0.0000)
@@ -4435,8 +4435,8 @@
  Instantaneous Values for Frame Saved at      4000 Dynamics Steps
 
  Current Time                 8.0000 Picosecond
- Current Potential        -2221.5504 Kcal/mole
- Current Kinetic            380.9706 Kcal/mole
+ Current Potential        -2221.5504 kcal/mol
+ Current Kinetic            380.9706 kcal/mol
  Lattice Lengths           18.621600     18.621600     18.621600
  Lattice Angles            90.000000     90.000000     90.000000
  Frame Number                     16
@@ -4698,9 +4698,9 @@
  Average Values for the Last   250 Out of     4250 Dynamics Steps
 
  Simulation Time              8.5000 Picosecond
- Total Energy             -1843.9629 Kcal/mole   (+/-  15.7414)
- Potential Energy         -2219.8665 Kcal/mole   (+/-  11.7439)
- Kinetic Energy             375.9036 Kcal/mole   (+/-  16.8263)
+ Total Energy             -1843.9629 kcal/mol    (+/-  15.7414)
+ Potential Energy         -2219.8665 kcal/mol    (+/-  11.7439)
+ Kinetic Energy             375.9036 kcal/mol    (+/-  16.8263)
  Temperature                  294.42 Kelvin      (+/-    13.18)
  Pressure                     363.29 Atmosphere  (+/-   571.10)
  Density                      1.0062 Grams/cc    (+/-   0.0000)
@@ -4708,8 +4708,8 @@
  Instantaneous Values for Frame Saved at      4250 Dynamics Steps
 
  Current Time                 8.5000 Picosecond
- Current Potential        -2203.3483 Kcal/mole
- Current Kinetic            378.1998 Kcal/mole
+ Current Potential        -2203.3483 kcal/mol
+ Current Kinetic            378.1998 kcal/mol
  Lattice Lengths           18.621600     18.621600     18.621600
  Lattice Angles            90.000000     90.000000     90.000000
  Frame Number                     17
@@ -4971,9 +4971,9 @@
  Average Values for the Last   250 Out of     4500 Dynamics Steps
 
  Simulation Time              9.0000 Picosecond
- Total Energy             -1816.9591 Kcal/mole   (+/-   5.3988)
- Potential Energy         -2202.2449 Kcal/mole   (+/-   8.6542)
- Kinetic Energy             385.2858 Kcal/mole   (+/-   8.5961)
+ Total Energy             -1816.9591 kcal/mol    (+/-   5.3988)
+ Potential Energy         -2202.2449 kcal/mol    (+/-   8.6542)
+ Kinetic Energy             385.2858 kcal/mol    (+/-   8.5961)
  Temperature                  301.76 Kelvin      (+/-     6.73)
  Pressure                     779.15 Atmosphere  (+/-   578.04)
  Density                      1.0062 Grams/cc    (+/-   0.0000)
@@ -4981,8 +4981,8 @@
  Instantaneous Values for Frame Saved at      4500 Dynamics Steps
 
  Current Time                 9.0000 Picosecond
- Current Potential        -2200.6852 Kcal/mole
- Current Kinetic            394.1745 Kcal/mole
+ Current Potential        -2200.6852 kcal/mol
+ Current Kinetic            394.1745 kcal/mol
  Lattice Lengths           18.621600     18.621600     18.621600
  Lattice Angles            90.000000     90.000000     90.000000
  Frame Number                     18
@@ -5244,9 +5244,9 @@
  Average Values for the Last   250 Out of     4750 Dynamics Steps
 
  Simulation Time              9.5000 Picosecond
- Total Energy             -1826.5754 Kcal/mole   (+/-   9.7009)
- Potential Energy         -2209.5968 Kcal/mole   (+/-   9.7802)
- Kinetic Energy             383.0214 Kcal/mole   (+/-  12.7542)
+ Total Energy             -1826.5754 kcal/mol    (+/-   9.7009)
+ Potential Energy         -2209.5968 kcal/mol    (+/-   9.7802)
+ Kinetic Energy             383.0214 kcal/mol    (+/-  12.7542)
  Temperature                  299.99 Kelvin      (+/-     9.99)
  Pressure                     788.23 Atmosphere  (+/-   564.66)
  Density                      1.0062 Grams/cc    (+/-   0.0000)
@@ -5254,8 +5254,8 @@
  Instantaneous Values for Frame Saved at      4750 Dynamics Steps
 
  Current Time                 9.5000 Picosecond
- Current Potential        -2206.7281 Kcal/mole
- Current Kinetic            397.8206 Kcal/mole
+ Current Potential        -2206.7281 kcal/mol
+ Current Kinetic            397.8206 kcal/mol
  Lattice Lengths           18.621600     18.621600     18.621600
  Lattice Angles            90.000000     90.000000     90.000000
  Frame Number                     19
@@ -5517,9 +5517,9 @@
  Average Values for the Last   250 Out of     5000 Dynamics Steps
 
  Simulation Time             10.0000 Picosecond
- Total Energy             -1818.5111 Kcal/mole   (+/-  12.6082)
- Potential Energy         -2204.9675 Kcal/mole   (+/-  14.9356)
- Kinetic Energy             386.4564 Kcal/mole   (+/-  14.3037)
+ Total Energy             -1818.5111 kcal/mol    (+/-  12.6082)
+ Potential Energy         -2204.9675 kcal/mol    (+/-  14.9356)
+ Kinetic Energy             386.4564 kcal/mol    (+/-  14.3037)
  Temperature                  302.68 Kelvin      (+/-    11.20)
  Pressure                     665.39 Atmosphere  (+/-   619.22)
  Density                      1.0062 Grams/cc    (+/-   0.0000)
@@ -5527,8 +5527,8 @@
  Instantaneous Values for Frame Saved at      5000 Dynamics Steps
 
  Current Time                10.0000 Picosecond
- Current Potential        -2215.3660 Kcal/mole
- Current Kinetic            384.3323 Kcal/mole
+ Current Potential        -2215.3660 kcal/mol
+ Current Kinetic            384.3323 kcal/mol
  Lattice Lengths           18.621600     18.621600     18.621600
  Lattice Angles            90.000000     90.000000     90.000000
  Frame Number                     20

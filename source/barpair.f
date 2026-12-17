@@ -280,10 +280,10 @@ c
    10    format (/,' Free Energy Difference via FEP Method :',/)
          write (iout,20)  cfore,sd(1)
    20    format (' Free Energy via Forward FEP',9x,f12.4,
-     &              ' +/-',f9.4,' Kcal/mol')
+     &              ' +/-',f9.4,' kcal/mol')
          write (iout,30)  cback,sd(2)
    30    format (' Free Energy via Backward FEP',8x,f12.4,
-     &              ' +/-',f9.4,' Kcal/mol')
+     &              ' +/-',f9.4,' kcal/mol')
       end if
 c
 c     report the free energy change via the BAR iteration
@@ -294,17 +294,17 @@ c
          do i = 0, niter
             if (abs(hist(i)) .lt. 1.0d100) then
                write (iout,50)  i,hist(i)
-   50          format (' BAR Iteration',i4,19x,f12.4,' Kcal/mol')
+   50          format (' BAR Iteration',i4,19x,f12.4,' kcal/mol')
             end if
          end do
          if (conv .and. niter.eq.0) then
             write (iout,60)  cbar,stdev
    60       format (' BAR Free Energy Estimate',8x,f12.4,
-     &                 ' +/-',f9.4,' Kcal/mol')
+     &                 ' +/-',f9.4,' kcal/mol')
          else if (conv) then
             write (iout,70)  cbar,stdev
    70       format (/,' Free Energy via BAR Estimate',8x,f12.4,
-     &                 ' +/-',f9.4,' Kcal/mol')
+     &                 ' +/-',f9.4,' kcal/mol')
          end if
       end if
 c
@@ -356,7 +356,7 @@ c
          if (verbose) then
             write (iout,90)  dgbar(3),dgbar(4)
    90       format (' Free Energy via BAR Bootstrap',7x,f12.4,
-     &                 ' +/-',f9.4,' Kcal/mol')
+     &                 ' +/-',f9.4,' kcal/mol')
          end if
       else if (verbose) then
          write (iout,100)
@@ -380,18 +380,18 @@ c
   120    format (/,' Enthalpy from Potential Energy Averages :',/)
          write (iout,130)  uave0,sd(3)
   130    format (' Average Energy for State 0',10x,f12.4,
-     &              ' +/-',f9.4,' Kcal/mol')
+     &              ' +/-',f9.4,' kcal/mol')
          write (iout,140)  uave1,sd(4)
   140    format (' Average Energy for State 1',10x,f12.4,
-     &              ' +/-',f9.4,' Kcal/mol')
+     &              ' +/-',f9.4,' kcal/mol')
          if (epv .ne. 0.0d0) then
             write (iout,150)  patm,epv,sd(5)
   150       format (' PdV Work Term at',f9.2,' Atm',7x,f12.4,
-     &                 ' +/-',f9.4,' Kcal/mol')
+     &                 ' +/-',f9.4,' kcal/mol')
          end if
          write (iout,160)  hdir,sd(6)
   160    format (' Enthalpy via Direct Estimate',8x,f12.4,
-     &              ' +/-',f9.4,' Kcal/mol')
+     &              ' +/-',f9.4,' kcal/mol')
       end if
 c
 c     report the enthalpy and entropy via thermodynamic perturbation
@@ -403,18 +403,18 @@ c
   170    format (/,' Enthalpy and Entropy via FEP Method :',/)
          write (iout,180)  hfore,sd(7)
   180    format (' Enthalpy via Forward FEP',12x,f12.4,
-     &              ' +/-',f9.4,' Kcal/mol')
+     &              ' +/-',f9.4,' kcal/mol')
          write (iout,190)  sfore
-  190    format (' Entropy via Forward FEP',13x,f12.6,' Kcal/mol/K')
+  190    format (' Entropy via Forward FEP',13x,f12.6,' kcal/mol/K')
          write (iout,200)  -tempa*sfore
-  200    format (' Forward FEP -T*dS Value',13x,f12.4,' Kcal/mol')
+  200    format (' Forward FEP -T*dS Value',13x,f12.4,' kcal/mol')
          write (iout,210)  hback,sd(8)
   210    format (/,' Enthalpy via Backward FEP',11x,f12.4,
-     &              ' +/-',f9.4,' Kcal/mol')
+     &              ' +/-',f9.4,' kcal/mol')
          write (iout,220)  sback
-  220    format (' Entropy via Backward FEP',12x,f12.6,' Kcal/mol/K')
+  220    format (' Entropy via Backward FEP',12x,f12.6,' kcal/mol/K')
          write (iout,230)  -tempb*sback
-  230    format (' Backward FEP -T*dS Value',12x,f12.4,' Kcal/mol')
+  230    format (' Backward FEP -T*dS Value',12x,f12.4,' kcal/mol')
       end if
 c
 c     report the enthalpy and entropy via the BAR method, where the
@@ -431,16 +431,16 @@ c
          if (nconv .ge. 2) then
             write (iout,250)  hbr,stdhbr
   250       format (' Enthalpy via BAR Estimate',11x,f12.4,
-     &                 ' +/-',f9.4,' Kcal/mol')
+     &                 ' +/-',f9.4,' kcal/mol')
          else
             write (iout,260)  hbr
   260       format (' Enthalpy via BAR Estimate',11x,f12.4,
-     &                 ' Kcal/mol, Error not Available')
+     &                 ' kcal/mol, Error not Available')
          end if
          write (iout,270)  sbar
-  270    format (' Entropy via BAR Estimate',12x,f12.6,' Kcal/mol/K')
+  270    format (' Entropy via BAR Estimate',12x,f12.6,' kcal/mol/K')
          write (iout,280)  -tsbar
-  280    format (' BAR Estimate -T*dS Value',12x,f12.4,' Kcal/mol')
+  280    format (' BAR Estimate -T*dS Value',12x,f12.4,' kcal/mol')
       end if
 c
 c     perform deallocation of some local arrays
@@ -482,7 +482,7 @@ c     uo     energies of the frames under the sampled state
 c     ut     energies of the frames under the other state
 c     vol    volumes of the frames, or zero if not used
 c     rt     gas constant times the sampling temperature
-c     pres   pressure in Kcal/mole/Ang**3
+c     pres   pressure in kcal/mol/Ang**3
 c     dg     free energy change from sampled to other state
 c     dh     enthalpy change from sampled to other state
 c     uave   average energy of the frames under the sampled state
@@ -671,7 +671,7 @@ c     vola     volume of state 0 frames, or zero if not used
 c     volb     volume of state 1 frames, or zero if not used
 c     rta      gas constant times the state 0 temperature
 c     rtb      gas constant times the state 1 temperature
-c     pres     pressure in Kcal/mole/Ang**3
+c     pres     pressure in kcal/mol/Ang**3
 c     cbar     BAR free energy change for these frames
 c     hbr      BAR enthalpy change
 c
@@ -767,7 +767,7 @@ c     vola     volume of state 0 frames, or zero if not used
 c     volb     volume of state 1 frames, or zero if not used
 c     rta      gas constant times the state 0 temperature
 c     rtb      gas constant times the state 1 temperature
-c     pres     pressure in Kcal/mole/Ang**3
+c     pres     pressure in kcal/mol/Ang**3
 c     cref     reference free energy change for the Fermi terms
 c     xmaxa    largest forward FEP exponent over the state 0 frames
 c     xmaxb    largest backward FEP exponent over the state 1 frames
@@ -847,7 +847,7 @@ c     w      shifted FEP weights of the frames
 c     hw     other state enthalpy times the weight of the frames
 c     xmax   shift of the FEP weights
 c     rt     gas constant times the sampling temperature
-c     pres   pressure in Kcal/mole/Ang**3
+c     pres   pressure in kcal/mol/Ang**3
 c     dg     free energy change from sampled to other state
 c     dh     enthalpy change from sampled to other state
 c     uave   average energy of the frames under the sampled state
@@ -1000,7 +1000,7 @@ c     eb       exponential of the state 1 Fermi function argument
 c     cref     reference free energy change of the exponentials
 c     rta      gas constant times the state 0 temperature
 c     rtb      gas constant times the state 1 temperature
-c     pres     pressure in Kcal/mole/Ang**3
+c     pres     pressure in kcal/mol/Ang**3
 c     cbar     BAR free energy change for these frames
 c     hbr      BAR enthalpy change
 c

@@ -1,4 +1,4 @@
- Total Potential Energy :                577.0496 Kcal/mole
+ Total Potential Energy :                577.0496 kcal/mol
 
  EngCnt  Van der Waals                           577.0496             6395
 

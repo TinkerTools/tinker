@@ -1,4 +1,4 @@
- Total Potential Energy :                -93.3414 Kcal/mole
+ Total Potential Energy :                -93.3414 kcal/mol
 
  EngCnt  Atomic Multipoles                       -93.3414             3036
 

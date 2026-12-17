@@ -84,13 +84,13 @@ c     print the total potential energy of the system
 c
       if (digits .ge. 8) then
          write (iout,40)  etot
-   40    format (/,' Total Potential Energy :',8x,f20.8,' Kcal/mole')
+   40    format (/,' Total Potential Energy :',8x,f20.8,' kcal/mol')
       else if (digits .ge. 6) then
          write (iout,50)  etot
-   50    format (/,' Total Potential Energy :',8x,f18.6,' Kcal/mole')
+   50    format (/,' Total Potential Energy :',8x,f18.6,' kcal/mol')
       else
          write (iout,60)  etot
-   60    format (/,' Total Potential Energy :',8x,f16.4,' Kcal/mole')
+   60    format (/,' Total Potential Energy :',8x,f16.4,' kcal/mol')
       end if
 c
 c     print the energy breakdown over individual components

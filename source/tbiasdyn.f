@@ -519,7 +519,7 @@ c
 c     print the correction found from the running sum
 c
       write (iout,10)  tbiascval ()
-   10 format (/,' Bias Correction :',f17.4,' Kcal/mol')
+   10 format (/,' Bias Correction :',f17.4,' kcal/mol')
       return
       end
 c

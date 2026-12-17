@@ -104,7 +104,7 @@ The Fortran modules found in the Tinker package are listed below along with a br
 
  nangle          total number of angle bends in the system
  iang            numbers of the atoms in each angle bend
- ak              harmonic angle force constant (kcal/mole/rad**2)
+ ak              harmonic angle force constant (kcal/mol/rad**2)
  anat            ideal bond angle or phase shift angle (degrees)
  afld            periodicity for Fourier angle bending term
 
@@ -112,11 +112,11 @@ The Fortran modules found in the Tinker package are listed below along with a br
 
 .. code-block:: text
 
- angunit         convert angle bending energy to kcal/mole
- stbnunit        convert stretch-bend energy to kcal/mole
- aaunit          convert angle-angle energy to kcal/mole
- opbunit         convert out-of-plane bend energy to kcal/mole
- opdunit         convert out-of-plane distance energy to kcal/mole
+ angunit         convert angle bending energy to kcal/mol
+ stbnunit        convert stretch-bend energy to kcal/mol
+ aaunit          convert angle-angle energy to kcal/mol
+ opbunit         convert out-of-plane bend energy to kcal/mol
+ opdunit         convert out-of-plane distance energy to kcal/mol
  cang            cubic coefficient in angle bending potential
  qang            quartic coefficient in angle bending potential
  pang            quintic coefficient in angle bending potential
@@ -257,7 +257,7 @@ The Fortran modules found in the Tinker package are listed below along with a br
 
  cbnd            cubic coefficient in bond stretch potential
  qbnd            quartic coefficient in bond stretch potential
- bndunit         convert bond stretch energy to kcal/mole
+ bndunit         convert bond stretch energy to kcal/mol
  bndtyp          type of bond stretch potential energy function
 
 **BNDSTR Module        bond stretches in the current structure**
@@ -266,7 +266,7 @@ The Fortran modules found in the Tinker package are listed below along with a br
 
  nbond           total number of bond stretches in the system
  ibnd            numbers of the atoms in each bond stretch
- bk              bond stretch force constants (kcal/mole/Ang**2)
+ bk              bond stretch force constants (kcal/mol/Ang**2)
  bl              ideal bond length values in Angstroms
 
 **BOUND Module        periodic boundary condition controls**
@@ -360,7 +360,7 @@ The Fortran modules found in the Tinker package are listed below along with a br
 
 .. code-block:: text
 
- electric        energy factor in kcal/mole for current force field
+ electric        energy factor in kcal/mol for current force field
  dielec          dielectric constant for electrostatic interactions
  ebuffer         electrostatic buffering constant added to distance
  c1scale         factor by which 1-1 charge interactions are scaled
@@ -2307,13 +2307,13 @@ and/or are appropriate for use with AMOEBA.
 
 .. code-block:: text
 
- idihunit        convert improper dihedral energy to kcal/mole
- itorunit        convert improper torsion amplitudes to kcal/mole
- torsunit        convert torsional parameter amplitudes to kcal/mole
- ptorunit        convert pi-system torsion energy to kcal/mole
- storunit        convert stretch-torsion energy to kcal/mole
- atorunit        convert angle-torsion energy to kcal/mole
- ttorunit        convert torsion-torsion energy to kcal/mole
+ idihunit        convert improper dihedral energy to kcal/mol
+ itorunit        convert improper torsion amplitudes to kcal/mol
+ torsunit        convert torsional parameter amplitudes to kcal/mol
+ ptorunit        convert pi-system torsion energy to kcal/mol
+ storunit        convert stretch-torsion energy to kcal/mol
+ atorunit        convert angle-torsion energy to kcal/mol
+ ttorunit        convert torsion-torsion energy to kcal/mol
 
 **TORS Module        torsional angles in current structure**
 
@@ -2358,7 +2358,7 @@ and/or are appropriate for use with AMOEBA.
  avogadro        Avogadro's number (N) in particles/mole
  lightspd        speed of light in vacuum (c) in cm/ps
  boltzmann       Boltzmann constant (kB) in g*Ang**2/ps**2/mole/K
- gasconst        ideal gas constant (R) in kcal/mole/K
+ gasconst        ideal gas constant (R) in kcal/mol/K
  elemchg         elementary charge of a proton in Coulombs
  vacperm         vacuum permittivity (electric constant, eps0) in F/m
  emass           mass of an electron in atomic mass units
@@ -2366,13 +2366,13 @@ and/or are appropriate for use with AMOEBA.
  joule           conversion from calorie to joule
  ekcal           conversion from kcal to g*Ang**2/ps**2
  bohr            conversion from Bohr to Angstrom
- hartree         conversion from Hartree to kcal/mole
+ hartree         conversion from Hartree to kcal/mol
  evolt           conversion from Hartree to electron-volt
  efreq           conversion from Hartree to cm-1
- coulomb         conversion from electron**2/Ang to kcal/mole
+ coulomb         conversion from electron**2/Ang to kcal/mol
  elefield        conversion from electron**2/Ang to megavolt/cm
  debye           conversion from electron-Ang to Debye
- prescon         conversion from kcal/mole/Ang**3 to Atm
+ prescon         conversion from kcal/mol/Ang**3 to Atm
 
 **UPRIOR Module        previous values of induced dipoles**
 
@@ -2400,7 +2400,7 @@ and/or are appropriate for use with AMOEBA.
 
  nurey           total number of Urey-Bradley terms in the system
  iury            numbers of the atoms in each Urey-Bradley interaction
- uk              Urey-Bradley force constants (kcal/mole/Ang**2)
+ uk              Urey-Bradley force constants (kcal/mol/Ang**2)
  ul              ideal 1-3 distance values in Angstroms
 
 **URYPOT Module        Urey-Bradley functional form details**
@@ -2409,7 +2409,7 @@ and/or are appropriate for use with AMOEBA.
 
  cury            cubic coefficient in Urey-Bradley potential
  qury            quartic coefficient in Urey-Bradley potential
- ureyunit        convert Urey-Bradley energy to kcal/mole
+ ureyunit        convert Urey-Bradley energy to kcal/mol
 
 **USAGE Module        atoms active during energy computation**
 

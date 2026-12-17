@@ -17,7 +17,7 @@
  Electrostatic Parameter Restraint Value :            1.0000
 
  Average Electrostatic Potential over Atoms :
-      (Kcal/mole per unit charge)
+      (kcal/mol per unit charge)
 
    Structure   Atom      Points      Potential        Target        RMS Diff
 
@@ -106,7 +106,7 @@
     10              2 Class         ChgPen           4.39985
 
  Average Electrostatic Potential over Atoms :
-      (Kcal/mole per unit charge)
+      (kcal/mol per unit charge)
 
    Structure   Atom      Points      Potential        Target        RMS Diff
 

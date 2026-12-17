@@ -14,7 +14,7 @@ c
 c
 c     nurey   total number of Urey-Bradley terms in the system
 c     iury    numbers of the atoms in each Urey-Bradley interaction
-c     uk      Urey-Bradley force constants (kcal/mole/Ang**2)
+c     uk      Urey-Bradley force constants (kcal/mol/Ang**2)
 c     ul      ideal 1-3 distance values in Angstroms
 c
 c

@@ -952,7 +952,7 @@ ALPHA [real]
 .. _KEY-ANGANG:
 
 ANGANG [1 integer & 3 reals]
-   Provides the values for a single angle-angle cross term potential parameter. The integer modifier is the atom class of the central atom in the coupled angles. The real number modifiers give the force constant values for individual angles with 0, 1 or 2 terminal hydrogen atoms, respectively. The default units for the force constant are kcal/mole/radian^2, but this can be controlled via the ANGANGUNIT keyword.
+   Provides the values for a single angle-angle cross term potential parameter. The integer modifier is the atom class of the central atom in the coupled angles. The real number modifiers give the force constant values for individual angles with 0, 1 or 2 terminal hydrogen atoms, respectively. The default units for the force constant are kcal/mol/radian^2, but this can be controlled via the ANGANGUNIT keyword.
 
 .. index:: ANGANGTERM
 .. _KEY-ANGANGTERM:
@@ -964,7 +964,7 @@ ANGANGTERM [NONE / ONLY]
 .. _KEY-ANGANGUNIT:
 
 ANGANGUNIT [real]
-   Sets the scale factor needed to convert the energy value computed by the angle-angle cross term potential into units of kcal/mole. The correct value is force field dependent and typically provided in the header of the master force field parameter file. The default of (Pi/180)^2 = 0.0003046 is used, if the ANGANGUNIT keyword is not given in the force field parameter file or the keyfile.
+   Sets the scale factor needed to convert the energy value computed by the angle-angle cross term potential into units of kcal/mol. The correct value is force field dependent and typically provided in the header of the master force field parameter file. The default of (Pi/180)^2 = 0.0003046 is used, if the ANGANGUNIT keyword is not given in the force field parameter file or the keyfile.
 
 .. index:: ANGCFLUX
 .. _KEY-ANGCFLUX:
@@ -976,7 +976,7 @@ ANGCFLUX [3 integers & 4 reals]
 .. _KEY-ANGLE:
 
 ANGLE [3 integers & 4 reals]
-   Provides the values for a single bond angle bending parameter. The integer modifiers give the atom class numbers for the three kinds of atoms involved in the angle which is to be defined. The real number modifiers give the force constant value for the angle and up to three ideal bond angles in degrees. In most cases only one ideal bond angle is given, and that value is used for all occurrences of the specified bond angle. If all three ideal angles are given, the values apply when the central atom of the angle is attached to 0, 1 or 2 additional hydrogen atoms, respectively. This "hydrogen environment" option is provided to implement the corresponding feature of Allinger's MM force fields. The default units for the force constant are kcal/mole/radian^2, but this can be controlled via the ANGLEUNIT keyword.
+   Provides the values for a single bond angle bending parameter. The integer modifiers give the atom class numbers for the three kinds of atoms involved in the angle which is to be defined. The real number modifiers give the force constant value for the angle and up to three ideal bond angles in degrees. In most cases only one ideal bond angle is given, and that value is used for all occurrences of the specified bond angle. If all three ideal angles are given, the values apply when the central atom of the angle is attached to 0, 1 or 2 additional hydrogen atoms, respectively. This "hydrogen environment" option is provided to implement the corresponding feature of Allinger's MM force fields. The default units for the force constant are kcal/mol/radian^2, but this can be controlled via the ANGLEUNIT keyword.
 
 .. index:: ANGLE-CUBIC
 .. _KEY-ANGLE-CUBIC:
@@ -1006,31 +1006,31 @@ ANGLE-SEXTIC [real]
 .. _KEY-ANGLE3:
 
 ANGLE3 [3 integers & 4 reals]
-   Provides the values for a single bond angle bending parameter specific to atoms in 3-membered rings. The integer modifiers give the atom class numbers for the three kinds of atoms involved in the angle which is to be defined. The real number modifiers give the force constant value for the angle and up to three ideal bond angles in degrees. If all three ideal angles are given, the values apply when the central atom of the angle is attached to 0, 1 or 2 additional hydrogen atoms, respectively. The default units for the force constant are kcal/mole/radian^2, but this can be controlled via the ANGLEUNIT keyword. If any ANGLE3 keywords are present, either in the master force field parameter file or the keyfile, then Tinker requires that special ANGLE3 parameters be given for all angles in 3-membered rings. In the absence of any ANGLE3 keywords, standard ANGLE parameters will be used for bonds in 3-membered rings.
+   Provides the values for a single bond angle bending parameter specific to atoms in 3-membered rings. The integer modifiers give the atom class numbers for the three kinds of atoms involved in the angle which is to be defined. The real number modifiers give the force constant value for the angle and up to three ideal bond angles in degrees. If all three ideal angles are given, the values apply when the central atom of the angle is attached to 0, 1 or 2 additional hydrogen atoms, respectively. The default units for the force constant are kcal/mol/radian^2, but this can be controlled via the ANGLEUNIT keyword. If any ANGLE3 keywords are present, either in the master force field parameter file or the keyfile, then Tinker requires that special ANGLE3 parameters be given for all angles in 3-membered rings. In the absence of any ANGLE3 keywords, standard ANGLE parameters will be used for bonds in 3-membered rings.
 
 .. index:: ANGLE4
 .. _KEY-ANGLE4:
 
 ANGLE4 [3 integers & 4 reals]
-   Provides the values for a single bond angle bending parameter specific to atoms in 4-membered rings. The integer modifiers give the atom class numbers for the three kinds of atoms involved in the angle which is to be defined. The real number modifiers give the force constant value for the angle and up to three ideal bond angles in degrees. If all three ideal angles are given, the values apply when the central atom of the angle is attached to 0, 1 or 2 additional hydrogen atoms, respectively. The default units for the force constant are kcal/mole/radian^2, but this can be controlled via the ANGLEUNIT keyword. If any ANGLE4 keywords are present, either in the master force field parameter file or the keyfile, then Tinker requires that special ANGLE4 parameters be given for all angles in 4-membered rings. In the absence of any ANGLE4 keywords, standard ANGLE parameters will be used for bonds in 4-membered rings.
+   Provides the values for a single bond angle bending parameter specific to atoms in 4-membered rings. The integer modifiers give the atom class numbers for the three kinds of atoms involved in the angle which is to be defined. The real number modifiers give the force constant value for the angle and up to three ideal bond angles in degrees. If all three ideal angles are given, the values apply when the central atom of the angle is attached to 0, 1 or 2 additional hydrogen atoms, respectively. The default units for the force constant are kcal/mol/radian^2, but this can be controlled via the ANGLEUNIT keyword. If any ANGLE4 keywords are present, either in the master force field parameter file or the keyfile, then Tinker requires that special ANGLE4 parameters be given for all angles in 4-membered rings. In the absence of any ANGLE4 keywords, standard ANGLE parameters will be used for bonds in 4-membered rings.
 
 .. index:: ANGLE5
 .. _KEY-ANGLE5:
 
 ANGLE5 [3 integers & 4 reals]
-   Provides the values for a single bond angle bending parameter specific to atoms in 5-membered rings. The integer modifiers give the atom class numbers for the three kinds of atoms involved in the angle which is to be defined. The real number modifiers give the force constant value for the angle and up to three ideal bond angles in degrees. If all three ideal angles are given, the values apply when the central atom of the angle is attached to 0, 1 or 2 additional hydrogen atoms, respectively. The default units for the force constant are kcal/mole/radian^2, but this can be controlled via the ANGLEUNIT keyword. If any ANGLE5 keywords are present, either in the master force field parameter file or the keyfile, then Tinker requires that special ANGLE5 parameters be given for all angles in 5-membered rings. In the absence of any ANGLE5 keywords, standard ANGLE parameters will be used for bonds in 5-membered rings.
+   Provides the values for a single bond angle bending parameter specific to atoms in 5-membered rings. The integer modifiers give the atom class numbers for the three kinds of atoms involved in the angle which is to be defined. The real number modifiers give the force constant value for the angle and up to three ideal bond angles in degrees. If all three ideal angles are given, the values apply when the central atom of the angle is attached to 0, 1 or 2 additional hydrogen atoms, respectively. The default units for the force constant are kcal/mol/radian^2, but this can be controlled via the ANGLEUNIT keyword. If any ANGLE5 keywords are present, either in the master force field parameter file or the keyfile, then Tinker requires that special ANGLE5 parameters be given for all angles in 5-membered rings. In the absence of any ANGLE5 keywords, standard ANGLE parameters will be used for bonds in 5-membered rings.
 
 .. index:: ANGLEF
 .. _KEY-ANGLEF:
 
 ANGLEF [3 integers & 3 reals]
-   Provides the values for a single bond angle bending parameter for a SHAPES-style Fourier potential function. The integer modifiers give the atom class numbers for the three kinds of atoms involved in the angle which is to be defined. The real number modifiers give the force constant value for the angle, the angle shift in degrees, and the periodicity value. Note that the force constant should be given as the "harmonic" value and not the native Fourier value. The default units for the force constant are kcal/mole/radian^2, but this can be controlled via the ANGLEUNIT keyword.
+   Provides the values for a single bond angle bending parameter for a SHAPES-style Fourier potential function. The integer modifiers give the atom class numbers for the three kinds of atoms involved in the angle which is to be defined. The real number modifiers give the force constant value for the angle, the angle shift in degrees, and the periodicity value. Note that the force constant should be given as the "harmonic" value and not the native Fourier value. The default units for the force constant are kcal/mol/radian^2, but this can be controlled via the ANGLEUNIT keyword.
 
 .. index:: ANGLEP
 .. _KEY-ANGLEP:
 
 ANGLEP [3 integers & 3 reals]
-   Provides the values for a single projected in-plane bond angle bending parameter. The integer modifiers give the atom class numbers for the three kinds of atoms involved in the angle which is to be defined. The real number modifiers give the force constant value for the angle and up to two ideal bond angles in degrees. In most cases only one ideal bond angle is given, and that value is used for all occurrences of the specified bond angle. If all two ideal angles are given, the values apply when the central atom of the angle is attached to 0 or 1 additional hydrogen atoms, respectively. This "hydrogen environment" option is provided to implement the corresponding feature of Allinger's MM force fields. The default units for the force constant are kcal/mole/radian2, but this can be controlled via the ANGLEUNIT keyword.
+   Provides the values for a single projected in-plane bond angle bending parameter. The integer modifiers give the atom class numbers for the three kinds of atoms involved in the angle which is to be defined. The real number modifiers give the force constant value for the angle and up to two ideal bond angles in degrees. In most cases only one ideal bond angle is given, and that value is used for all occurrences of the specified bond angle. If all two ideal angles are given, the values apply when the central atom of the angle is attached to 0 or 1 additional hydrogen atoms, respectively. This "hydrogen environment" option is provided to implement the corresponding feature of Allinger's MM force fields. The default units for the force constant are kcal/mol/radian2, but this can be controlled via the ANGLEUNIT keyword.
 
 .. index:: ANGLETERM
 .. _KEY-ANGLETERM:
@@ -1042,7 +1042,7 @@ ANGLETERM [NONE / ONLY]
 .. _KEY-ANGLEUNIT:
 
 ANGLEUNIT [real]
-   Sets the scale factor needed to convert the energy value computed by the bond angle bending potential into units of kcal/mole. The correct value is force field dependent and typically provided in the header of the master force field parameter file. The default value of (Pi/180)^2 = 0.0003046 is used, if the ANGLEUNIT keyword is not given in the force field parameter file or the keyfile.
+   Sets the scale factor needed to convert the energy value computed by the bond angle bending potential into units of kcal/mol. The correct value is force field dependent and typically provided in the header of the master force field parameter file. The default value of (Pi/180)^2 = 0.0003046 is used, if the ANGLEUNIT keyword is not given in the force field parameter file or the keyfile.
 
 .. index:: ANGMAX
 .. _KEY-ANGMAX:
@@ -1054,7 +1054,7 @@ ANGMAX [real]
 .. _KEY-ANGTORS:
 
 ANGTORS [4 integers & 6 reals]
-   Provides the values for a single bond angle bending-torsional angle parameter. The integer modifiers give the atom class numbers for the four kinds of atoms involved in the torsion and its contained angles. The real number modifiers give the force constant values for both angles coupled with 1-, 2- and 3-fold torsional terms. The default units for the force constants are kcal/mole/radian, but this can be controlled via the ANGTORUNIT keyword.
+   Provides the values for a single bond angle bending-torsional angle parameter. The integer modifiers give the atom class numbers for the four kinds of atoms involved in the torsion and its contained angles. The real number modifiers give the force constant values for both angles coupled with 1-, 2- and 3-fold torsional terms. The default units for the force constants are kcal/mol/radian, but this can be controlled via the ANGTORUNIT keyword.
 
 .. index:: ANGTORTERM
 .. _KEY-ANGTORTERM:
@@ -1066,7 +1066,7 @@ ANGTORTERM [NONE / ONLY]
 .. _KEY-ANGTORUNIT:
 
 ANGTORUNIT [real]
-   Sets the scale factor needed to convert the energy value computed by the angle bending-torsional angle cross term into units of kcal/mole. The correct value is force field dependent and typically provided in the header of the master force field parameter file. The default value of (Pi/180) = 0.0174533 is used, if the ANGTORUNIT keyword is not given in the force field parameter file or the keyfile.
+   Sets the scale factor needed to convert the energy value computed by the angle bending-torsional angle cross term into units of kcal/mol. The correct value is force field dependent and typically provided in the header of the master force field parameter file. The default value of (Pi/180) = 0.0174533 is used, if the ANGTORUNIT keyword is not given in the force field parameter file or the keyfile.
 
 .. index:: APBS-AGRID
 .. _KEY-APBS-AGRID:
@@ -1270,7 +1270,7 @@ BNDCFLUX [2 integers & 1 real]
 .. _KEY-BOND:
 
 BOND [2 integers & 2 reals]
-   Provides the values for a single bond stretching parameter. The integer modifiers give the atom class numbers for the two kinds of atoms involved in the bond which is to be defined. The real number modifiers give the force constant value for the bond and the ideal bond length in Angstroms. The default units for the force constant are kcal/mole/Ang^2, but this can be controlled via the BONDUNIT keyword.
+   Provides the values for a single bond stretching parameter. The integer modifiers give the atom class numbers for the two kinds of atoms involved in the bond which is to be defined. The real number modifiers give the force constant value for the bond and the ideal bond length in Angstroms. The default units for the force constant are kcal/mol/Ang^2, but this can be controlled via the BONDUNIT keyword.
 
 .. index:: BOND-CUBIC
 .. _KEY-BOND-CUBIC:
@@ -1288,19 +1288,19 @@ BOND-QUARTIC [real]
 .. _KEY-BOND3:
 
 BOND3 [2 integers & 2 reals]
-   Provides the values for a single bond stretching parameter specific to atoms in 3-membered rings. The integer modifiers give the atom class numbers for the two kinds of atoms involved in the bond which is to be defined. The real number modifiers give the force constant value for the bond and the ideal bond length in Angstroms. The default units for the force constant are kcal/mole/Ang^2, but this can be controlled via the BONDUNIT keyword. If any BOND3 keywords are present, either in the master force field parameter file or the keyfile, then Tinker requires that special BOND3 parameters be given for all bonds in 3-membered rings. In the absence of any BOND3 keywords, standard BOND parameters will be used for bonds in 3-membered rings.
+   Provides the values for a single bond stretching parameter specific to atoms in 3-membered rings. The integer modifiers give the atom class numbers for the two kinds of atoms involved in the bond which is to be defined. The real number modifiers give the force constant value for the bond and the ideal bond length in Angstroms. The default units for the force constant are kcal/mol/Ang^2, but this can be controlled via the BONDUNIT keyword. If any BOND3 keywords are present, either in the master force field parameter file or the keyfile, then Tinker requires that special BOND3 parameters be given for all bonds in 3-membered rings. In the absence of any BOND3 keywords, standard BOND parameters will be used for bonds in 3-membered rings.
 
 .. index:: BOND4
 .. _KEY-BOND4:
 
 BOND4 [2 integers & 2 reals]
-   Provides the values for a single bond stretching parameter specific to atoms in 4-membered rings. The integer modifiers give the atom class numbers for the two kinds of atoms involved in the bond which is to be defined. The real number modifiers give the force constant value for the bond and the ideal bond length in Angstroms. The default units for the force constant are kcal/mole/Ang^2, but this can be controlled via the BONDUNIT keyword. If any BOND4 keywords are present, either in the master force field parameter file or the keyfile, then Tinker requires that special BOND4 parameters be given for all bonds in 4-membered rings. In the absence of any BOND4 keywords, standard BOND parameters will be used for bonds in 4-membered rings
+   Provides the values for a single bond stretching parameter specific to atoms in 4-membered rings. The integer modifiers give the atom class numbers for the two kinds of atoms involved in the bond which is to be defined. The real number modifiers give the force constant value for the bond and the ideal bond length in Angstroms. The default units for the force constant are kcal/mol/Ang^2, but this can be controlled via the BONDUNIT keyword. If any BOND4 keywords are present, either in the master force field parameter file or the keyfile, then Tinker requires that special BOND4 parameters be given for all bonds in 4-membered rings. In the absence of any BOND4 keywords, standard BOND parameters will be used for bonds in 4-membered rings
 
 .. index:: BOND5
 .. _KEY-BOND5:
 
 BOND5 [2 integers & 2 reals]
-   Provides the values for a single bond stretching parameter specific to atoms in 5-membered rings. The integer modifiers give the atom class numbers for the two kinds of atoms involved in the bond which is to be defined. The real number modifiers give the force constant value for the bond and the ideal bond length in Angstroms. The default units for the force constant are kcal/mole/Ang^2, but this can be controlled via the BONDUNIT keyword. If any BOND5 keywords are present, either in the master force field parameter file or the keyfile, then Tinker requires that special BOND5 parameters be given for all bonds in 5-membered rings. In the absence of any BOND5 keywords, standard BOND parameters will be used for bonds in 5-membered rings
+   Provides the values for a single bond stretching parameter specific to atoms in 5-membered rings. The integer modifiers give the atom class numbers for the two kinds of atoms involved in the bond which is to be defined. The real number modifiers give the force constant value for the bond and the ideal bond length in Angstroms. The default units for the force constant are kcal/mol/Ang^2, but this can be controlled via the BONDUNIT keyword. If any BOND5 keywords are present, either in the master force field parameter file or the keyfile, then Tinker requires that special BOND5 parameters be given for all bonds in 5-membered rings. In the absence of any BOND5 keywords, standard BOND parameters will be used for bonds in 5-membered rings
 
 .. index:: BONDTERM
 .. _KEY-BONDTERM:
@@ -1318,7 +1318,7 @@ BONDTYPE [HARMONIC / MORSE]
 .. _KEY-BONDUNIT:
 
 BONDUNIT [real]
-   Sets the scale factor needed to convert the energy value computed by the bond stretching potential into units of kcal/mole. The correct value is force field dependent and typically provided in the header of the master force field parameter file. The default value of 1.0 is used, if the BONDUNIT keyword is not given in the force field parameter file or the keyfile.
+   Sets the scale factor needed to convert the energy value computed by the bond stretching potential into units of kcal/mol. The correct value is force field dependent and typically provided in the header of the master force field parameter file. The default value of 1.0 is used, if the BONDUNIT keyword is not given in the force field parameter file or the keyfile.
 
 .. index:: BORN-RADIUS
 .. _KEY-BORN-RADIUS:
@@ -1957,7 +1957,7 @@ FIX-UREY
 .. _KEY-FLAMBDA-WIDTH:
 
 FLAMBDA-WIDTH [real]
-   Sets the bin width in Kcal/mol along the dU/dlambda axis of the orthogonal space tempering bias grid. The keyword is only used with LAMBDA-MODE OST. The default in the absence of the FLAMBDA-WIDTH keyword is 1.0 Kcal/mol.
+   Sets the bin width in kcal/mol along the dU/dlambda axis of the orthogonal space tempering bias grid. The keyword is only used with LAMBDA-MODE OST. The default in the absence of the FLAMBDA-WIDTH keyword is 1.0 kcal/mol.
 
 .. index:: FORCEFIELD
 .. _KEY-FORCEFIELD:
@@ -2081,7 +2081,7 @@ HBIAS [real]
 .. _KEY-HBOND:
 
 HBOND [2 integers & 2 reals]
-   Provides the values for the MM3-style directional hydrogen bonding parameters for a single pair of atoms. The integer modifiers give the pair of atom class numbers for which hydrogen bonding parameters are to be defined. The two real number modifiers give the values of the minimum energy contact distance in Angstroms and the well depth at the minimum distance in kcal/mole.
+   Provides the values for the MM3-style directional hydrogen bonding parameters for a single pair of atoms. The integer modifiers give the pair of atom class numbers for which hydrogen bonding parameters are to be defined. The two real number modifiers give the values of the minimum energy contact distance in Angstroms and the well depth at the minimum distance in kcal/mol.
 
 .. index:: HCT-ELEMENT
 .. _KEY-HCT-ELEMENT:
@@ -2120,7 +2120,7 @@ IEL-SCF
 .. _KEY-IMPROPER:
 
 IMPROPER [4 integers & 2 reals]
-   Provides the values for a single CHARMM-style improper dihedral angle parameter. The integer modifiers give the atom class numbers for the four kinds of atoms involved in the torsion which is to be defined. The real number modifiers give the force constant value for the deviation from the target improper torsional angle, and the target value for the torsional angle, respectively. The default units for the improper force constant are kcal/mole/radian^2, but this can be controlled via the IMPROPUNIT keyword.
+   Provides the values for a single CHARMM-style improper dihedral angle parameter. The integer modifiers give the atom class numbers for the four kinds of atoms involved in the torsion which is to be defined. The real number modifiers give the force constant value for the deviation from the target improper torsional angle, and the target value for the torsional angle, respectively. The default units for the improper force constant are kcal/mol/radian^2, but this can be controlled via the IMPROPUNIT keyword.
 
 .. index:: IMPROPTERM
 .. _KEY-IMPROPTERM:
@@ -2132,7 +2132,7 @@ IMPROPTERM [NONE / ONLY]
 .. _KEY-IMPROPUNIT:
 
 IMPROPUNIT [real]
-   Sets the scale factor needed to convert the energy value computed by the CHARMM-style improper dihedral angle potential into units of kcal/mole. The correct value is force field dependent and typically provided in the header of the master force field parameter file. The default value of (180/Pi)^2 = 0.0003046 is used, if the IMPROPUNIT keyword is not given in the force field parameter file or the keyfile.
+   Sets the scale factor needed to convert the energy value computed by the CHARMM-style improper dihedral angle potential into units of kcal/mol. The correct value is force field dependent and typically provided in the header of the master force field parameter file. The default value of (180/Pi)^2 = 0.0003046 is used, if the IMPROPUNIT keyword is not given in the force field parameter file or the keyfile.
 
 .. index:: IMPTORS
 .. _KEY-IMPTORS:
@@ -2150,7 +2150,7 @@ IMPTORTERM [NONE / ONLY]
 .. _KEY-IMPTORUNIT:
 
 IMPTORUNIT [real]
-   Sets the scale factor needed to convert the energy value computed by the AMBER-style improper torsional angle potential into units of kcal/mole. The correct value is force field dependent and typically provided in the header of the master force field parameter file. The default value of 1.0 is used, if the IMPTORUNIT keyword is not given in the force field parameter file or the keyfile.
+   Sets the scale factor needed to convert the energy value computed by the AMBER-style improper torsional angle potential into units of kcal/mol. The correct value is force field dependent and typically provided in the header of the master force field parameter file. The default value of 1.0 is used, if the IMPTORUNIT keyword is not given in the force field parameter file or the keyfile.
 
 .. index:: INACTIVE
 .. _KEY-INACTIVE:
@@ -2216,7 +2216,7 @@ LAMBDA-BIASFILL [real / NONE]
 .. _KEY-LAMBDA-CONVCRI:
 
 LAMBDA-CONVCRI [2 reals]
-   Turns on a convergence gate for the samples of each sampling interval of orthogonal space tempering and the adaptive biasing force. An interval is accepted only when the standard deviation of dU/dlambda over its averaging phase is smaller than the first modifier plus the second modifier times the absolute value of the average, both in Kcal/mol; a rejected interval deposits nothing. With LAMBDA-SAMPLE MOVING the deviation is taken over the whole interval and includes the motion of lambda within it, and a one-step interval has zero deviation, so the gate accepts every sample. The modifiers default to 50.0 and 0.5, and negative values are replaced by their absolute values. Metadynamics ignores the gate, and without the LAMBDA-CONVCRI keyword every interval is accepted.
+   Turns on a convergence gate for the samples of each sampling interval of orthogonal space tempering and the adaptive biasing force. An interval is accepted only when the standard deviation of dU/dlambda over its averaging phase is smaller than the first modifier plus the second modifier times the absolute value of the average, both in kcal/mol; a rejected interval deposits nothing. With LAMBDA-SAMPLE MOVING the deviation is taken over the whole interval and includes the motion of lambda within it, and a one-step interval has zero deviation, so the gate accepts every sample. The modifiers default to 50.0 and 0.5, and negative values are replaced by their absolute values. Metadynamics ignores the gate, and without the LAMBDA-CONVCRI keyword every interval is accepted.
 
 .. index:: LAMBDA-DERIV
 .. _KEY-LAMBDA-DERIV:
@@ -2258,7 +2258,7 @@ LAMBDA-INTERVAL [integer]
 .. _KEY-LAMBDA-MASS:
 
 LAMBDA-MASS [real]
-   Sets the mass of the lambda particle, which moves along an angle theta mapped onto lambda by LAMBDA-THETA-MAP, in units of Kcal/mol*ps^2. A value that is not positive stops the Langevin propagation of the lambda particle. The default in the absence of the LAMBDA-MASS keyword is 25.0.
+   Sets the mass of the lambda particle, which moves along an angle theta mapped onto lambda by LAMBDA-THETA-MAP, in units of kcal/mol*ps^2. A value that is not positive stops the Langevin propagation of the lambda particle. The default in the absence of the LAMBDA-MASS keyword is 25.0.
 
 .. index:: LAMBDA-MC-MOVE
 .. _KEY-LAMBDA-MC-MOVE:
@@ -2632,7 +2632,7 @@ ONION-PROBE [real]
 .. _KEY-OPBEND:
 
 OPBEND [4 integers & 1 real]
-   Provides the values for a single out-of-plane bending potential parameter. The first integer modifier is the atom class of the out-of-plane atom and the second integer is the atom class of the central trigonal atom. The third and fourth integers give the atom classes of the two remaining atoms attached to the trigonal atom. Values of zero for the third and fourth integers are treated as wildcards, and can represent any atom type. The real number modifier gives the force constant value for the out-of-plane angle. The default units for the force constant are kcal/mole/radian^2, but this can be controlled via the OPBENDUNIT keyword.
+   Provides the values for a single out-of-plane bending potential parameter. The first integer modifier is the atom class of the out-of-plane atom and the second integer is the atom class of the central trigonal atom. The third and fourth integers give the atom classes of the two remaining atoms attached to the trigonal atom. Values of zero for the third and fourth integers are treated as wildcards, and can represent any atom type. The real number modifier gives the force constant value for the out-of-plane angle. The default units for the force constant are kcal/mol/radian^2, but this can be controlled via the OPBENDUNIT keyword.
 
 .. index:: OPBEND-CUBIC
 .. _KEY-OPBEND-CUBIC:
@@ -2674,13 +2674,13 @@ OPBENDTYPE [W-D-C / Allinger]
 .. _KEY-OPBENDUNIT:
 
 OPBENDUNIT [real]
-   Sets the scale factor needed to convert the energy value computed by the out-of-plane bending potential into units of kcal/mole. The correct value is force field dependent and typically provided in the header of the master force field parameter file. The default of (Pi/180)^2 = 0.0003046 is used, if the OPBENDUNIT keyword is not given in the force field parameter file or the keyfile.
+   Sets the scale factor needed to convert the energy value computed by the out-of-plane bending potential into units of kcal/mol. The correct value is force field dependent and typically provided in the header of the master force field parameter file. The default of (Pi/180)^2 = 0.0003046 is used, if the OPBENDUNIT keyword is not given in the force field parameter file or the keyfile.
 
 .. index:: OPDIST
 .. _KEY-OPDIST:
 
 OPDIST [4 integers & 1 real]
-   Provides the values for a single out-of-plane distance potential parameter. The first integer modifier is the atom class of the central trigonal atom and the three following integer modifiers are the atom classes of the three attached atoms. The real number modifier is the force constant for the harmonic function of the out-of-plane distance of the central atom. The default units for the force constant are kcal/mole/Ang^2, but this can be controlled via the OPDISTUNIT keyword.
+   Provides the values for a single out-of-plane distance potential parameter. The first integer modifier is the atom class of the central trigonal atom and the three following integer modifiers are the atom classes of the three attached atoms. The real number modifier is the force constant for the harmonic function of the out-of-plane distance of the central atom. The default units for the force constant are kcal/mol/Ang^2, but this can be controlled via the OPDISTUNIT keyword.
 
 .. index:: OPDIST-CUBIC
 .. _KEY-OPDIST-CUBIC:
@@ -2716,7 +2716,7 @@ OPDISTTERM [NONE / ONLY]
 .. _KEY-OPDISTUNIT:
 
 OPDISTUNIT [real]
-   Sets the scale factor needed to convert the energy value computed by the out-of-plane distance potential into units of kcal/mole. The correct value is force field dependent and typically provided in the header of the master force field parameter file. The default value of 1.0 is used, if the OPDISTUNIT keyword is not given in the force field parameter file or the keyfile.
+   Sets the scale factor needed to convert the energy value computed by the out-of-plane distance potential into units of kcal/mol. The correct value is force field dependent and typically provided in the header of the master force field parameter file. The default value of 1.0 is used, if the OPDISTUNIT keyword is not given in the force field parameter file or the keyfile.
 
 .. index:: OPENMP-THREADS
 .. _KEY-OPENMP-THREADS:
@@ -2751,13 +2751,13 @@ OST-STDDEV [real]
 .. _KEY-OST-TEMPER-GLOBAL:
 
 OST-TEMPER-GLOBAL [2 reals]
-   Turns on global tempering of the gaussian weight for orthogonal space tempering and metadynamics. The path bias level is the smallest bias over the lambda bins, taking for orthogonal space tempering the largest bias of each lambda bin along dU/dlambda. Once this level exceeds the threshold given in Kcal/mol by the first modifier, each new weight is HBIAS multiplied by exp(-(level-threshold)/(RT*gamma)), where gamma is the second modifier. Each modifier defaults to 1.0, a zero value is replaced by its default and a negative value by its absolute value.
+   Turns on global tempering of the gaussian weight for orthogonal space tempering and metadynamics. The path bias level is the smallest bias over the lambda bins, taking for orthogonal space tempering the largest bias of each lambda bin along dU/dlambda. Once this level exceeds the threshold given in kcal/mol by the first modifier, each new weight is HBIAS multiplied by exp(-(level-threshold)/(RT*gamma)), where gamma is the second modifier. Each modifier defaults to 1.0, a zero value is replaced by its default and a negative value by its absolute value.
 
 .. index:: OST-TEMPER-LOCAL
 .. _KEY-OST-TEMPER-LOCAL:
 
 OST-TEMPER-LOCAL [2 reals]
-   Turns on local tempering of the gaussian weight for orthogonal space tempering. Once the largest bias of the lambda bin of a new gaussian exceeds the path bias level of OST-TEMPER-GLOBAL by more than the threshold given in Kcal/mol by the first modifier, the weight is multiplied by exp(-(excess-threshold)/(RT*gamma)), where gamma is the second modifier. The keyword is ignored for metadynamics, whose free energy is read from the bias itself, since a local factor would keep the bias from filling barriers higher than the threshold. Each modifier defaults to 1.0, a zero value is replaced by its default and a negative value by its absolute value.
+   Turns on local tempering of the gaussian weight for orthogonal space tempering. Once the largest bias of the lambda bin of a new gaussian exceeds the path bias level of OST-TEMPER-GLOBAL by more than the threshold given in kcal/mol by the first modifier, the weight is multiplied by exp(-(excess-threshold)/(RT*gamma)), where gamma is the second modifier. The keyword is ignored for metadynamics, whose free energy is read from the bias itself, since a local factor would keep the bias from filling barriers higher than the threshold. Each modifier defaults to 1.0, a zero value is replaced by its default and a negative value by its absolute value.
 
 .. index:: OVERWRITE
 .. _KEY-OVERWRITE:
@@ -2860,7 +2860,7 @@ PITORSTERM [NONE / ONLY]
 .. _KEY-PITORSUNIT:
 
 PITORSUNIT [real]
-   Sets the scale factor needed to convert the energy value computed by the pi-orbital torsional angle potential into units of kcal/mole. The correct value is force field dependent and typically provided in the header of the master force field parameter file. The default value of 1.0 is used, if the PITORSUNIT keyword is not given in the force field parameter file or the keyfile.
+   Sets the scale factor needed to convert the energy value computed by the pi-orbital torsional angle potential into units of kcal/mol. The correct value is force field dependent and typically provided in the header of the master force field parameter file. The default value of 1.0 is used, if the PITORSUNIT keyword is not given in the force field parameter file or the keyfile.
 
 .. index:: PME-GRID
 .. _KEY-PME-GRID:
@@ -3228,7 +3228,7 @@ SAVE-DEFIELD
 .. _KEY-SAVE-FORCE:
 
 SAVE-FORCE
-   Causes Tinker molecular dynamics calculations to save the force components on each atom, in units of kcal/mole/Angstrom, whenever an atomic coordinate snapshot is written. By default, the frames are appended to a formatted file with the extension ".frc". With DCD-ARCHIVE, they are instead appended in binary DCD format to a file with the extension ".dcdf". With SAVE-CYCLE, each frame is written to a separate numbered file whose cycle suffix ends in "f".
+   Causes Tinker molecular dynamics calculations to save the force components on each atom, in units of kcal/mol/Angstrom, whenever an atomic coordinate snapshot is written. By default, the frames are appended to a formatted file with the extension ".frc". With DCD-ARCHIVE, they are instead appended in binary DCD format to a file with the extension ".dcdf". With SAVE-CYCLE, each frame is written to a separate numbered file whose cycle suffix ends in "f".
 
 .. index:: SAVE-ONLY
 .. _KEY-SAVE-ONLY:
@@ -3353,7 +3353,7 @@ STEPMIN [real]
 .. _KEY-STRBND:
 
 STRBND [3 integers & 2 reals]
-   Provides the values for a single stretch-bend cross term potential parameter. The integer modifiers give the atom class numbers for the three kinds of atoms involved in the angle which is to be defined. The real number modifiers give the force constant values for the first bond (first two atom classes) with the angle, and the second bond with the angle, respectively. The default units for the stretch-bend force constant are kcal/mole/Ang-radian, but this can be controlled via the STRBNDUNIT keyword.
+   Provides the values for a single stretch-bend cross term potential parameter. The integer modifiers give the atom class numbers for the three kinds of atoms involved in the angle which is to be defined. The real number modifiers give the force constant values for the first bond (first two atom classes) with the angle, and the second bond with the angle, respectively. The default units for the stretch-bend force constant are kcal/mol/Ang-radian, but this can be controlled via the STRBNDUNIT keyword.
 
 .. index:: STRBNDTERM
 .. _KEY-STRBNDTERM:
@@ -3365,7 +3365,7 @@ STRBNDTERM [NONE / ONLY]
 .. _KEY-STRBNDUNIT:
 
 STRBNDUNIT [real]
-   Sets the scale factor needed to convert the energy value computed by the bond stretching-angle bending cross term potential into units of kcal/mole. The correct value is force field dependent and typically provided in the header of the master force field parameter file. The default value of (Pi/180) = 0.0174533 is used, if the STRBNDUNIT keyword is not given in the force field parameter file or the keyfile.
+   Sets the scale factor needed to convert the energy value computed by the bond stretching-angle bending cross term potential into units of kcal/mol. The correct value is force field dependent and typically provided in the header of the master force field parameter file. The default value of (Pi/180) = 0.0174533 is used, if the STRBNDUNIT keyword is not given in the force field parameter file or the keyfile.
 
 .. index:: STRTORS
 .. _KEY-STRTORS:
@@ -3383,7 +3383,7 @@ STRTORTERM [NONE / ONLY]
 .. _KEY-STRTORUNIT:
 
 STRTORUNIT [real]
-   Sets the scale factor needed to convert the energy value computed by the bond stretching-torsional angle cross term potential into units of kcal/mole. The correct value is force field dependent and typically provided in the header of the master force field parameter file. The default value of 1.0 is used, if the STRTORUNIT keyword is not given in the force field parameter file or the keyfile.
+   Sets the scale factor needed to convert the energy value computed by the bond stretching-torsional angle cross term potential into units of kcal/mol. The correct value is force field dependent and typically provided in the header of the master force field parameter file. The default value of 1.0 is used, if the STRTORUNIT keyword is not given in the force field parameter file or the keyfile.
 
 .. index:: SURFACE-TENSION
 .. _KEY-SURFACE-TENSION:
@@ -3502,13 +3502,13 @@ TORSIONTERM [NONE / ONLY]
 .. _KEY-TORSIONUNIT:
 
 TORSIONUNIT [real]
-   Sets the scale factor needed to convert the energy value computed by the torsional angle potential into units of kcal/mole. The correct value is force field dependent and typically provided in the header of the master force field parameter file. The default value of 1.0 is used, if the TORSIONUNIT keyword is not given in the force field parameter file or the keyfile.
+   Sets the scale factor needed to convert the energy value computed by the torsional angle potential into units of kcal/mol. The correct value is force field dependent and typically provided in the header of the master force field parameter file. The default value of 1.0 is used, if the TORSIONUNIT keyword is not given in the force field parameter file or the keyfile.
 
 .. index:: TORTORS
 .. _KEY-TORTORS:
 
 TORTORS [7 integers, then multiple lines of up to 3 real triples]
-   Provides the values for a single torsion-torsion parameter. The first five integer modifiers give the atom class numbers for the atoms involved in the two adjacent torsional angles to be defined. The last two integer modifiers contain the number of data grid points along each axis of the torsion-torsion map. For example, this value will be 13 for a 30 degree torsional angle spacing, i.e., 360/30 = 12, but 13 values are required since data values for both -180 and +180 degrees must be supplied. The subsequent lines contain triples of real numbers with the values in degrees of the two torsional angles and the target energy value in kcal/mole. One to three such triples can be present on each input line until all triples have been provided, i.e., 13 x 13 = 169 triples for a 30 degree grid in each torsion. In the keyfile, five negative integer modifiers instead give the atom numbers of a single bitorsion, in either order, and its grid replaces any parameter for the atom classes of that bitorsion, or adds one where there was none; the angles are used as written, without the check for the chirality at the central atom that inverts both angles of a class parameter, so the grid axes follow the order of the atoms given. An atom-specific grid must cover -180 to 180 degrees in both angles. Atoms that are not a bitorsion, a second line for the same atoms, or an atom-specific line in a parameter file stop the calculation. The grid points need not be evenly spaced, but any TORTORS grid with a missing or repeated point or not of its stated size also stops the calculation.
+   Provides the values for a single torsion-torsion parameter. The first five integer modifiers give the atom class numbers for the atoms involved in the two adjacent torsional angles to be defined. The last two integer modifiers contain the number of data grid points along each axis of the torsion-torsion map. For example, this value will be 13 for a 30 degree torsional angle spacing, i.e., 360/30 = 12, but 13 values are required since data values for both -180 and +180 degrees must be supplied. The subsequent lines contain triples of real numbers with the values in degrees of the two torsional angles and the target energy value in kcal/mol. One to three such triples can be present on each input line until all triples have been provided, i.e., 13 x 13 = 169 triples for a 30 degree grid in each torsion. In the keyfile, five negative integer modifiers instead give the atom numbers of a single bitorsion, in either order, and its grid replaces any parameter for the atom classes of that bitorsion, or adds one where there was none; the angles are used as written, without the check for the chirality at the central atom that inverts both angles of a class parameter, so the grid axes follow the order of the atoms given. An atom-specific grid must cover -180 to 180 degrees in both angles. Atoms that are not a bitorsion, a second line for the same atoms, or an atom-specific line in a parameter file stop the calculation. The grid points need not be evenly spaced, but any TORTORS grid with a missing or repeated point or not of its stated size also stops the calculation.
 
 .. index:: TORTORS-BIAS
 .. _KEY-TORTORS-BIAS:
@@ -3526,7 +3526,7 @@ TORTORTERM [NONE / ONLY]
 .. _KEY-TORTORUNIT:
 
 TORTORUNIT [real]
-   Sets the scale factor needed to convert the energy value computed by the torsion-torsion potential into units of kcal/mole. The correct value is force field dependent and typically provided in the header of the master force field parameter file. The default value of 1.0 is used, if the TORTORUNIT keyword is not given in the force field parameter file or the keyfile.
+   Sets the scale factor needed to convert the energy value computed by the torsion-torsion potential into units of kcal/mol. The correct value is force field dependent and typically provided in the header of the master force field parameter file. The default value of 1.0 is used, if the TORTORUNIT keyword is not given in the force field parameter file or the keyfile.
 
 .. index:: TRIAL-DISTANCE
 .. _KEY-TRIAL-DISTANCE:
@@ -3568,7 +3568,7 @@ UREY-QUARTIC [real]
 .. _KEY-UREYBRAD:
 
 UREYBRAD [3 integers & 2 reals]
-   Provides the values for a single Urey-Bradley cross term potential parameter. The integer modifiers give the atom class numbers for the three kinds of atoms involved in the angle for which a Urey-Bradley term is to be defined. The real number modifiers give the force constant value for the term and the target value for the 1-3 distance in Angstroms. The default units for the force constant are kcal/mole/Ang^2, but this can be controlled via the UREYUNIT keyword.
+   Provides the values for a single Urey-Bradley cross term potential parameter. The integer modifiers give the atom class numbers for the three kinds of atoms involved in the angle for which a Urey-Bradley term is to be defined. The real number modifiers give the force constant value for the term and the target value for the 1-3 distance in Angstroms. The default units for the force constant are kcal/mol/Ang^2, but this can be controlled via the UREYUNIT keyword.
 
 .. index:: UREYBRADTERM
 .. _KEY-UREYBRADTERM:
@@ -3580,7 +3580,7 @@ UREYBRADTERM [NONE / ONLY]
 .. _KEY-UREYUNIT:
 
 UREYUNIT [real]
-   Sets the scale factor needed to convert the energy value computed by the Urey-Bradley potential into units of kcal/mole. The correct value is force field dependent and typically provided in the header of the master force field parameter file. The default value of 1.0 is used, if the UREYUNIT keyword is not given in the force field parameter file or the keyfile.
+   Sets the scale factor needed to convert the energy value computed by the Urey-Bradley potential into units of kcal/mol. The correct value is force field dependent and typically provided in the header of the master force field parameter file. The default value of 1.0 is used, if the UREYUNIT keyword is not given in the force field parameter file or the keyfile.
 
 .. index:: USOLVE-ACCEL
 .. _KEY-USOLVE-ACCEL:
@@ -3622,7 +3622,7 @@ VALENCETERM [NONE / ONLY]
 .. _KEY-VDW:
 
 VDW [1 integer & 3 reals]
-   Provides values for a single van der Waals parameter. The integer modifier, if positive, gives the atom class number for which vdw parameters are to be defined. Note that vdw parameters are given for atom classes, not atom types. The three real number modifiers give the values of the atom size in Angstroms, homoatomic well depth in kcal/mole, and an optional reduction factor for univalent atoms.
+   Provides values for a single van der Waals parameter. The integer modifier, if positive, gives the atom class number for which vdw parameters are to be defined. Note that vdw parameters are given for atom classes, not atom types. The three real number modifiers give the values of the atom size in Angstroms, homoatomic well depth in kcal/mol, and an optional reduction factor for univalent atoms.
 
 .. index:: VDW-12-SCALE
 .. _KEY-VDW-12-SCALE:
@@ -3694,7 +3694,7 @@ VDW-TAPER [real]
 .. _KEY-VDW14:
 
 VDW14 [1 integer & 2 reals]
-   Provides values for a single van der Waals parameter for use in 1-4 nonbonded interactions. The integer modifier, if positive, gives the atom class number for which vdw parameters are to be defined. Note that vdw parameters are given for atom classes, not atom types. The two real number modifiers give the values of the atom size in Angstroms and the homoatomic well depth in kcal/mole. Reduction factors, if used, are carried over from the VDW keyword for the same atom class.
+   Provides values for a single van der Waals parameter for use in 1-4 nonbonded interactions. The integer modifier, if positive, gives the atom class number for which vdw parameters are to be defined. Note that vdw parameters are given for atom classes, not atom types. The two real number modifiers give the values of the atom size in Angstroms and the homoatomic well depth in kcal/mol. Reduction factors, if used, are carried over from the VDW keyword for the same atom class.
 
 .. index:: VDWINDEX
 .. _KEY-VDWINDEX:
@@ -3706,7 +3706,7 @@ VDWINDEX [CLASS / TYPE]
 .. _KEY-VDWPAIR:
 
 VDWPAIR [2 integers & 2 reals]
-   Provides the values for the vdw parameters for a single special heteroatomic pair of atoms. The integer modifiers give the pair of atom class numbers for which special vdw parameters are to be defined. The two real number modifiers give the values of the minimum energy contact distance in Angstroms and the well depth at the minimum distance in kcal/mole.
+   Provides the values for the vdw parameters for a single special heteroatomic pair of atoms. The integer modifiers give the pair of atom class numbers for which special vdw parameters are to be defined. The two real number modifiers give the values of the minimum energy contact distance in Angstroms and the well depth at the minimum distance in kcal/mol.
 
 .. index:: VDWTERM
 .. _KEY-VDWTERM:
@@ -3764,7 +3764,7 @@ WALL [real]
 .. _KEY-WFHIST:
 
 WFHIST [real]
-   Sets the width in Kcal/mol along dU/dlambda of the gaussians deposited by orthogonal space tempering. A zero value is replaced by the default and a negative value by its absolute value. The default in the absence of the WFHIST keyword is 1.0 Kcal/mol.
+   Sets the width in kcal/mol along dU/dlambda of the gaussians deposited by orthogonal space tempering. A zero value is replaced by the default and a negative value by its absolute value. The default in the absence of the WFHIST keyword is 1.0 kcal/mol.
 
 .. index:: WLHIST
 .. _KEY-WLHIST:

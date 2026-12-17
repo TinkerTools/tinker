@@ -1,4 +1,4 @@
- Total Potential Energy :                  4.3016 Kcal/mole
+ Total Potential Energy :                  4.3016 kcal/mol
 
  EngCnt  Out-of-Plane Bend                         4.3016              189
 

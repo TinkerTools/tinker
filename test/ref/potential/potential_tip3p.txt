@@ -38,7 +38,7 @@
            2                0.4170
 
  Average Electrostatic Potential over Atoms :
-      (Kcal/mole per unit charge)
+      (kcal/mol per unit charge)
 
    Structure   Atom      Points      Potential        Target        RMS Diff
 
@@ -82,7 +82,7 @@
      2              2 Type          Charge           0.34083
 
  Average Electrostatic Potential over Atoms :
-      (Kcal/mole per unit charge)
+      (kcal/mol per unit charge)
 
    Structure   Atom      Points      Potential        Target        RMS Diff
 

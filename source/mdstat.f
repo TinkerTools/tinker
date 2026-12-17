@@ -140,15 +140,15 @@ c
          end if
          if (digits .ge. 8) then
             write (iout,90)  etot_ave,fluctuate
-   90       format (' Total Energy',8x,f19.8,' Kcal/mole',3x,
+   90       format (' Total Energy',8x,f19.8,' kcal/mol',4x,
      &                 '(+/-',f13.8,')')
          else if (digits .ge. 6) then
             write (iout,100)  etot_ave,fluctuate
-  100       format (' Total Energy',8x,f17.6,' Kcal/mole',3x,
+  100       format (' Total Energy',8x,f17.6,' kcal/mol',4x,
      &                 '(+/-',f11.6,')')
          else
             write (iout,110)  etot_ave,fluctuate
-  110       format (' Total Energy',8x,f15.4,' Kcal/mole',3x,
+  110       format (' Total Energy',8x,f15.4,' kcal/mol',4x,
      &                 '(+/-',f9.4,')')
          end if
       end if
@@ -168,15 +168,15 @@ c
          end if
          if (digits .ge. 8) then
             write (iout,120)  epot_ave,potfluct
-  120       format (' Potential Energy',4x,f19.8,' Kcal/mole',3x,
+  120       format (' Potential Energy',4x,f19.8,' kcal/mol',4x,
      &                 '(+/-',f13.8,')')
          else if (digits .ge. 6) then
             write (iout,130)  epot_ave,potfluct
-  130       format (' Potential Energy',4x,f17.6,' Kcal/mole',3x,
+  130       format (' Potential Energy',4x,f17.6,' kcal/mol',4x,
      &                 '(+/-',f11.6,')')
          else
             write (iout,140)  epot_ave,potfluct
-  140       format (' Potential Energy',4x,f15.4,' Kcal/mole',3x,
+  140       format (' Potential Energy',4x,f15.4,' kcal/mol',4x,
      &                 '(+/-',f9.4,')')
          end if
       end if
@@ -196,15 +196,15 @@ c
          end if
          if (digits .ge. 8) then
             write (iout,150)  ekin_ave,kinfluct
-  150       format (' Kinetic Energy',6x,f19.8,' Kcal/mole',3x,
+  150       format (' Kinetic Energy',6x,f19.8,' kcal/mol',4x,
      &                 '(+/-',f13.8,')')
          else if (digits .ge. 6) then
             write (iout,160)  ekin_ave,kinfluct
-  160       format (' Kinetic Energy',6x,f17.6,' Kcal/mole',3x,
+  160       format (' Kinetic Energy',6x,f17.6,' kcal/mol',4x,
      &                 '(+/-',f11.6,')')
          else
             write (iout,170)  ekin_ave,kinfluct
-  170       format (' Kinetic Energy',6x,f15.4,' Kcal/mole',3x,
+  170       format (' Kinetic Energy',6x,f15.4,' kcal/mol',4x,
      &                 '(+/-',f9.4,')')
          end if
       end if

@@ -1,4 +1,4 @@
- Total Potential Energy :                 -0.1964 Kcal/mole
+ Total Potential Energy :                 -0.1964 kcal/mol
 
  EngCnt  Urey-Bradley                            -0.1964               10
 

@@ -38,13 +38,13 @@
 
  Free Energy Totals :
 
- Free Energy via Forward FEP              -1.4000 +/-   0.0000 Kcal/mol
- Free Energy via Backward FEP             -1.4000 +/-   0.0000 Kcal/mol
- Free Energy via BAR Iteration            -1.4000 +/-   0.0000 Kcal/mol
- Free Energy via BAR Bootstrap            -1.4000 +/-   0.0000 Kcal/mol
+ Free Energy via Forward FEP              -1.4000 +/-   0.0000 kcal/mol
+ Free Energy via Backward FEP             -1.4000 +/-   0.0000 kcal/mol
+ Free Energy via BAR Iteration            -1.4000 +/-   0.0000 kcal/mol
+ Free Energy via BAR Bootstrap            -1.4000 +/-   0.0000 kcal/mol
 
  Enthalpy and Entropy Totals :
 
- Enthalpy via Direct Estimate             -1.0000 +/-   0.0000 Kcal/mol
- Enthalpy via BAR Estimate                -1.4000 +/-   0.0000 Kcal/mol
- BAR Estimate -T*dS Value                  0.0000 Kcal/mol
+ Enthalpy via Direct Estimate             -1.0000 +/-   0.0000 kcal/mol
+ Enthalpy via BAR Estimate                -1.4000 +/-   0.0000 kcal/mol
+ BAR Estimate -T*dS Value                  0.0000 kcal/mol

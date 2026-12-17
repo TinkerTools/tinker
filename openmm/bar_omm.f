@@ -868,10 +868,10 @@ c
       stdcb = sqrt(ratio*(cbsum2/bst-cback*cback))
       write (iout,310)  cfore,stdcf
   310 format (' Free Energy via Forward FEP',9x,f12.4,
-     &           ' +/-',f9.4,' Kcal/mol')
+     &           ' +/-',f9.4,' kcal/mol')
       write (iout,320)  cback,stdcb
   320 format (' Free Energy via Backward FEP',8x,f12.4,
-     &           ' +/-',f9.4,' Kcal/mol')
+     &           ' +/-',f9.4,' kcal/mol')
 c
 c     determine the initial free energy via the BAR method
 c
@@ -901,12 +901,12 @@ c
      &                + (top2-top*top/frmb)/(top*top))
       delta = abs(cnew-cold)
       write (iout,340)  iter,cnew
-  340 format (' BAR Iteration',i4,19x,f12.4,' Kcal/mol')
+  340 format (' BAR Iteration',i4,19x,f12.4,' kcal/mol')
       if (delta .lt. eps) then
          done = .true.
          write (iout,350)  cnew,stdev
   350    format (' BAR Free Energy Estimate',8x,f12.4,
-     &              ' +/-',f9.4,' Kcal/mol')
+     &              ' +/-',f9.4,' kcal/mol')
       end if
 c
 c     iterate the BAR equation to converge the free energy
@@ -935,12 +935,12 @@ c
      &                   + (top2-top*top/frmb)/(top*top))
          delta = abs(cnew-cold)
          write (iout,360)  iter,cnew
-  360    format (' BAR Iteration',i4,19x,f12.4,' Kcal/mol')
+  360    format (' BAR Iteration',i4,19x,f12.4,' kcal/mol')
          if (delta .lt. eps) then
             done = .true.
             write (iout,370)  cnew,stdev
   370       format (/,' Free Energy via BAR Iteration',7x,f12.4,
-     &                 ' +/-',f9.4,' Kcal/mol')
+     &                 ' +/-',f9.4,' kcal/mol')
          end if
          if (iter.ge.maxiter .and. .not.done) then
             done = .true.
@@ -1009,7 +1009,7 @@ c
       stdev = sqrt(ratio*(sum2/bst-cnew*cnew))
       write (iout,390)  cnew,stdev
   390 format (' Free Energy via BAR Bootstrap',7x,f12.4,
-     &           ' +/-',f9.4,' Kcal/mol')
+     &           ' +/-',f9.4,' kcal/mol')
 c
 c     perform deallocation of some local arrays
 c
@@ -1058,18 +1058,18 @@ c
       stdev = sqrt(ratio*(hsum2/bst-hdir*hdir))
       write (iout,410)  uave0,stdev0
   410 format (' Average Energy for State 0',10x,f12.4,
-     &           ' +/-',f9.4,' Kcal/mol')
+     &           ' +/-',f9.4,' kcal/mol')
       write (iout,420)  uave1,stdev1
   420 format (' Average Energy for State 1',10x,f12.4,
-     &           ' +/-',f9.4,' Kcal/mol')
+     &           ' +/-',f9.4,' kcal/mol')
       if (epv .ne. 0.0d0) then
          write (iout,430)  epv,stdpv
   430    format (' PdV Work Term for 1 Atm',13x,f12.4,
-     &              ' +/-',f9.4,' Kcal/mol')
+     &              ' +/-',f9.4,' kcal/mol')
       end if
       write (iout,440)  hdir,stdev
   440 format (' Enthalpy via Direct Estimate',8x,f12.4,
-     &           ' +/-',f9.4,' Kcal/mol')
+     &           ' +/-',f9.4,' kcal/mol')
 c
 c     calculate the enthalpy via thermodynamic perturbation
 c
@@ -1113,18 +1113,18 @@ c
       sback = (hback-cback) / tempb
       write (iout,460)  hfore,stdhf
   460 format (' Enthalpy via Forward FEP',12x,f12.4,
-     &              ' +/-',f9.4,' Kcal/mol')
+     &              ' +/-',f9.4,' kcal/mol')
       write (iout,470)  sfore
-  470 format (' Entropy via Forward FEP',13x,f12.6,' Kcal/mol/K')
+  470 format (' Entropy via Forward FEP',13x,f12.6,' kcal/mol/K')
       write (iout,480)  -tempa*sfore
-  480 format (' Forward FEP -T*dS Value',13x,f12.4,' Kcal/mol')
+  480 format (' Forward FEP -T*dS Value',13x,f12.4,' kcal/mol')
       write (iout,490)  hback,stdhb
   490 format (/,' Enthalpy via Backward FEP',11x,f12.4,
-     &              ' +/-',f9.4,' Kcal/mol')
+     &              ' +/-',f9.4,' kcal/mol')
       write (iout,500)  sback
-  500 format (' Entropy via Backward FEP',12x,f12.6,' Kcal/mol/K')
+  500 format (' Entropy via Backward FEP',12x,f12.6,' kcal/mol/K')
       write (iout,510)  -tempb*sback
-  510 format (' Backward FEP -T*dS Value',12x,f12.4,' Kcal/mol')
+  510 format (' Backward FEP -T*dS Value',12x,f12.4,' kcal/mol')
 c
 c     determine the enthalpy and entropy via the BAR method
 c
@@ -1175,11 +1175,11 @@ c
       sbar = tsbar / (0.5d0*(tempa+tempb))
       write (iout,530)  hbar,stdev
   530 format (' Enthalpy via BAR Estimate',11x,f12.4
-     &           ' +/-',f9.4,' Kcal/mol')
+     &           ' +/-',f9.4,' kcal/mol')
       write (iout,540)  sbar
-  540 format (' Entropy via BAR Estimate',12x,f12.6,' Kcal/mol/K')
+  540 format (' Entropy via BAR Estimate',12x,f12.6,' kcal/mol/K')
       write (iout,550)  -tsbar
-  550 format (' BAR Estimate of -T*dS',15x,f12.4,' Kcal/mol')
+  550 format (' BAR Estimate of -T*dS',15x,f12.4,' kcal/mol')
 c
 c     perform deallocation of some local arrays
 c

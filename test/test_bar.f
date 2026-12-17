@@ -150,7 +150,7 @@ c
       real*8 hbar(3)
 c
 c
-c     state 1 lies 0.8 Kcal/mol above state 0 in every frame of
+c     state 1 lies 0.8 kcal/mol above state 0 in every frame of
 c     both trajectories, while the frame volumes vary by 20 percent
 c
       n = 20
@@ -209,7 +209,7 @@ c
       logical found
 c
 c
-c     each state lies 2000 Kcal/mol above the other in its own frames
+c     each state lies 2000 kcal/mol above the other in its own frames
 c
       n = 10
       nbst = 50
@@ -410,9 +410,9 @@ c     the command line, on an exactly solvable NPT system, an ideal
 c     gas of two particles where state 1 adds energy a*V; the volume
 c     density is V**2*exp(-beta*P*V) in state 0 and
 c     V**2*exp(-beta*(P+a)*V) in state 1, so the free energy change
-c     is 3kT*ln((P+a)/P), here 1 Kcal/mol, and the enthalpy change
+c     is 3kT*ln((P+a)/P), here 1 kcal/mol, and the enthalpy change
 c     with the PV term is zero, while enthalpies without the PV term,
-c     or with it at the wrong pressure, are about 0.76 Kcal/mol; the
+c     or with it at the wrong pressure, are about 0.76 kcal/mol; the
 c     reported values do not depend on the bootstrap, and are checked
 c     against full-sample values found independently for these frames
 c
@@ -444,7 +444,7 @@ c
      &               1000.0d0 /
 c
 c
-c     choose a so that the free energy change is 1 Kcal/mol, and
+c     choose a so that the free energy change is 1 kcal/mol, and
 c     draw the volumes from a three-dimensional Kronecker sequence
 c
       n = 2000
@@ -516,7 +516,7 @@ c
 c
 c     "test_bar_err" runs mode 2 on a BAR file whose energies and
 c     volumes vary from frame to frame while the energy difference
-c     is a constant 0.8 Kcal/mol, with no pressure given so that the
+c     is a constant 0.8 kcal/mol, with no pressure given so that the
 c     default of 1 atm is used; every free energy and enthalpy is
 c     then exactly 0.8 in every bootstrap resample, so each error
 c     must be zero if the resampled values come from the same frames
@@ -696,7 +696,7 @@ c
          call assert_logical (found,.true.,'test_bar input bad volume')
       end if
 c
-c     every frame has an energy difference of 0.5 Kcal/mol in both
+c     every frame has an energy difference of 0.5 kcal/mol in both
 c     directions, and an explicit zero volume means no volume, so
 c     there is no PdV term and no pressure is asked for
 c
@@ -934,7 +934,7 @@ c     exact Boltzmann populations of two configurations, with weights
 c     of 3:1 in state 0 over 4 frames and 1:5 in state 1 over 12 frames,
 c     so both values must equal the exact ones, while sums over frames
 c     that are not averaged per trajectory give an enthalpy of -0.25
-c     instead of 0.19 Kcal/mol
+c     instead of 0.19 kcal/mol
 c
 c
       subroutine test_bar_hbar
@@ -1005,7 +1005,7 @@ c
 c     "test_bar_bennett" checks that the BAR free energy solves the
 c     equation of Bennett with the optimal shift of ln(nb/na) when the
 c     trajectories have 5 and 15 frames; the root is found here by
-c     bisection, and differs by 0.1 Kcal/mol from the solution without
+c     bisection, and differs by 0.1 kcal/mol from the solution without
 c     the shift
 c
 c
@@ -1192,7 +1192,7 @@ c
 c
 c     "test_bar_chain" runs FEP mode on five harmonic windows with 100
 c     samples each, U = (x-lambda*s)**2/2 + 2*lambda with beta*s**2
-c     equal to 9, so the total free energy change is 2 Kcal/mol; the
+c     equal to 9, so the total free energy change is 2 kcal/mol; the
 c     samples come from a normal generator with seed 4, and pairs
 c     sharing a window are correlated, so the error of the total from
 c     the joint bootstrap is about 1.3 times the sum in quadrature of
@@ -1344,7 +1344,7 @@ c     ##                                                             ##
 c     #################################################################
 c
 c
-c     "test_bar_overflow" checks a pair of states 1000 Kcal/mol apart
+c     "test_bar_overflow" checks a pair of states 1000 kcal/mol apart
 c     in every frame, so that exp(-beta*dU) overflows in the forward
 c     FEP sum and underflows in the backward one unless the exponents
 c     are shifted; every value must then be -1000 with zero error

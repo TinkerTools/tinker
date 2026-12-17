@@ -13,7 +13,7 @@
      ######################################################################
 
 
- Total Potential Energy :                -27.4264 Kcal/mole
+ Total Potential Energy :                -27.4264 kcal/mol
 
  Potential Energy Breakdown by Individual Components :
 

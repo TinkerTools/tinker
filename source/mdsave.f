@@ -97,23 +97,23 @@ c
          write (iout,20)  pico
    20    format (/,' Current Time',8x,f19.8,' Picosecond')
          write (iout,30)  epot
-   30    format (' Current Potential',3x,f19.8,' Kcal/mole')
+   30    format (' Current Potential',3x,f19.8,' kcal/mol')
          write (iout,40)  eksum
-   40    format (' Current Kinetic',5x,f19.8,' Kcal/mole')
+   40    format (' Current Kinetic',5x,f19.8,' kcal/mol')
       else if (digits .ge. 6) then
          write (iout,50)  pico
    50    format (/,' Current Time',8x,f17.6,' Picosecond')
          write (iout,60)  epot
-   60    format (' Current Potential',3x,f17.6,' Kcal/mole')
+   60    format (' Current Potential',3x,f17.6,' kcal/mol')
          write (iout,70)  eksum
-   70    format (' Current Kinetic',5x,f17.6,' Kcal/mole')
+   70    format (' Current Kinetic',5x,f17.6,' kcal/mol')
       else
          write (iout,80)  pico
    80    format (/,' Current Time',8x,f15.4,' Picosecond')
          write (iout,90)  epot
-   90    format (' Current Potential',3x,f15.4,' Kcal/mole')
+   90    format (' Current Potential',3x,f15.4,' kcal/mol')
          write (iout,100)  eksum
-  100    format (' Current Kinetic',5x,f15.4,' Kcal/mole')
+  100    format (' Current Kinetic',5x,f15.4,' kcal/mol')
       end if
 c
 c     print adaptive lambda bias information if present
@@ -123,64 +123,64 @@ c
             write (iout,110)  lambda
   110       format (' Current Lambda',6x,f19.8)
             write (iout,120)  dedl
-  120       format (' Current dU/dLambda',2x,f19.8,' Kcal/mole')
+  120       format (' Current dU/dLambda',2x,f19.8,' kcal/mol')
             write (iout,130)  ostdgdl
-  130       format (' Current dg/dLambda',2x,f19.8,' Kcal/mole')
+  130       format (' Current dg/dLambda',2x,f19.8,' kcal/mol')
             write (iout,140)  -lmdaddgdl
-  140       format (' Current -ddG/dLambda',f19.8,' Kcal/mole')
+  140       format (' Current -ddG/dLambda',f19.8,' kcal/mol')
             write (iout,145)  deltagkernel
-  145       format (' Kernel Delta G',6x,f19.8,' Kcal/mole')
+  145       format (' Kernel Delta G',6x,f19.8,' kcal/mol')
             write (iout,146)  deltagsample
-  146       format (' Sample Delta G',6x,f19.8,' Kcal/mole')
+  146       format (' Sample Delta G',6x,f19.8,' kcal/mol')
          else if (digits .ge. 6) then
             write (iout,160)  lambda
   160       format (' Current Lambda',6x,f17.6)
             write (iout,170)  dedl
-  170       format (' Current dU/dLambda',2x,f17.6,' Kcal/mole')
+  170       format (' Current dU/dLambda',2x,f17.6,' kcal/mol')
             write (iout,180)  ostdgdl
-  180       format (' Current dg/dLambda',2x,f17.6,' Kcal/mole')
+  180       format (' Current dg/dLambda',2x,f17.6,' kcal/mol')
             write (iout,190)  -lmdaddgdl
-  190       format (' Current -ddG/dLambda',f17.6,' Kcal/mole')
+  190       format (' Current -ddG/dLambda',f17.6,' kcal/mol')
             write (iout,195)  deltagkernel
-  195       format (' Kernel Delta G',6x,f17.6,' Kcal/mole')
+  195       format (' Kernel Delta G',6x,f17.6,' kcal/mol')
             write (iout,196)  deltagsample
-  196       format (' Sample Delta G',6x,f17.6,' Kcal/mole')
+  196       format (' Sample Delta G',6x,f17.6,' kcal/mol')
          else
             write (iout,210)  lambda
   210       format (' Current Lambda',6x,f15.4)
             write (iout,220)  dedl
-  220       format (' Current dU/dLambda',2x,f15.4,' Kcal/mole')
+  220       format (' Current dU/dLambda',2x,f15.4,' kcal/mol')
             write (iout,230)  ostdgdl
-  230       format (' Current dg/dLambda',2x,f15.4,' Kcal/mole')
+  230       format (' Current dg/dLambda',2x,f15.4,' kcal/mol')
             write (iout,240)  -lmdaddgdl
-  240       format (' Current -ddG/dLambda',f15.4,' Kcal/mole')
+  240       format (' Current -ddG/dLambda',f15.4,' kcal/mol')
             write (iout,245)  deltagkernel
-  245       format (' Kernel Delta G',6x,f15.4,' Kcal/mole')
+  245       format (' Kernel Delta G',6x,f15.4,' kcal/mol')
             write (iout,246)  deltagsample
-  246       format (' Sample Delta G',6x,f15.4,' Kcal/mole')
+  246       format (' Sample Delta G',6x,f15.4,' kcal/mol')
          end if
       else if (use_metadyn) then
          if (digits .ge. 8) then
             write (iout,110)  lambda
             write (iout,120)  dedl
             write (iout,135)  ostbdgdl
-  135       format (' Current dV/dLambda',2x,f19.8,' Kcal/mole')
+  135       format (' Current dV/dLambda',2x,f19.8,' kcal/mol')
             write (iout,150)  lmdadeltag
-  150       format (' Estimated Delta G',3x,f19.8,' Kcal/mole')
+  150       format (' Estimated Delta G',3x,f19.8,' kcal/mol')
          else if (digits .ge. 6) then
             write (iout,160)  lambda
             write (iout,170)  dedl
             write (iout,185)  ostbdgdl
-  185       format (' Current dV/dLambda',2x,f17.6,' Kcal/mole')
+  185       format (' Current dV/dLambda',2x,f17.6,' kcal/mol')
             write (iout,200)  lmdadeltag
-  200       format (' Estimated Delta G',3x,f17.6,' Kcal/mole')
+  200       format (' Estimated Delta G',3x,f17.6,' kcal/mol')
          else
             write (iout,210)  lambda
             write (iout,220)  dedl
             write (iout,235)  ostbdgdl
-  235       format (' Current dV/dLambda',2x,f15.4,' Kcal/mole')
+  235       format (' Current dV/dLambda',2x,f15.4,' kcal/mol')
             write (iout,250)  lmdadeltag
-  250       format (' Estimated Delta G',3x,f15.4,' Kcal/mole')
+  250       format (' Estimated Delta G',3x,f15.4,' kcal/mol')
          end if
       else if (use_abf) then
          if (digits .ge. 8) then

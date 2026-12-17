@@ -14,7 +14,7 @@ c
 c
 c     cury       cubic coefficient in Urey-Bradley potential
 c     qury       quartic coefficient in Urey-Bradley potential
-c     ureyunit   convert Urey-Bradley energy to kcal/mole
+c     ureyunit   convert Urey-Bradley energy to kcal/mol
 c
 c
       module urypot

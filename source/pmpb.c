@@ -559,8 +559,8 @@ void apbsempole_ (int *natom, double x[maxatm][3],
    //nosh->ndiel = 2;
    //nosh->nkappa = 2;
    /*
-   printf("Energy (multipole) %f Kcal/mol\n", *energy);
-   printf("Energy (volume)    %f Kcal/mol\n", evol * 0.5 * kT);
+   printf("Energy (multipole) %f kcal/mol\n", *energy);
+   printf("Energy (volume)    %f kcal/mol\n", evol * 0.5 * kT);
    */
 
    /* Convert results into kcal/mol units */
@@ -711,10 +711,10 @@ void apbsinduce_ (double uind[maxatm][3], double fld[maxatm][3]){
    /* load results into the return arrays in electron**2/Ang */
    /* value of kT is in kcal/mol */
    kT = Vunit_kb * (1e-3) * Vunit_Na * 298.15 / 4.184;
-   /* electric is conversion from electron**2/Ang to Kcal/mol */
+   /* electric is conversion from electron**2/Ang to kcal/mol */
    electric = 332.063713;
    for (i=0; i<alist[0]->number; i++){
-      // starting with the field in KT/e/Ang^2 multiply by Kcal/mol/KT
+      // starting with the field in KT/e/Ang^2 multiply by kcal/mol/KT
       // (conversion to e/Ang^2, which are Tinker field units)
       fld[i][0] *= kT / electric;
       fld[i][1] *= kT / electric;
@@ -846,7 +846,7 @@ void apbsnlinduce_ (double uinp[maxatm][3], double fld[maxatm][3]){
    /* load results into the return arrays in electron**2/Angstrom */
    /* value of kT is in kcal/mol */
    kT = Vunit_kb * (1e-3) * Vunit_Na * 298.15 / 4.184;
-   /* electric is conversion from electron**2/Angstrom to Kcal/mol */
+   /* electric is conversion from electron**2/Angstrom to kcal/mol */
    electric = 332.063713;
    for (i=0; i<alist[0]->number; i++){
       fld[i][0] *= kT / electric;

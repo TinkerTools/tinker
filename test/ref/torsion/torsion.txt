@@ -1,4 +1,4 @@
- Total Potential Energy :                 12.4527 Kcal/mole
+ Total Potential Energy :                 12.4527 kcal/mol
 
  EngCnt  Torsional Angle                         12.4527              843
 

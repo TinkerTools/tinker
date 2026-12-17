@@ -26,7 +26,7 @@
  Polarization Topology                Single
  Main Lambda Value                     0.400
 
- Total Potential Energy :                  1.3442 Kcal/mole
+ Total Potential Energy :                  1.3442 kcal/mol
 
  Potential Energy Breakdown by Individual Components :
 

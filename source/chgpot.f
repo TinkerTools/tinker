@@ -12,7 +12,7 @@ c     ##                                                            ##
 c     ################################################################
 c
 c
-c     electric   energy factor in kcal/mole for current force field
+c     electric   energy factor in kcal/mol for current force field
 c     dielec     dielectric constant for electrostatic interactions
 c     ebuffer    electrostatic buffering constant added to distance
 c     c1scale    factor by which 1-1 charge interactions are scaled

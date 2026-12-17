@@ -2284,9 +2284,9 @@ c
 c
 c     "lmdalangstep" takes one Langevin step of the lambda particle
 c     in theta space, with the standard normal deviate "gauss" as
-c     its random kick; the force on theta is in kcal/mole, so the
-c     mass is in kcal/mole*ps**2 and the size of the kick follows
-c     from the thermal energy in kcal/mole
+c     its random kick; the force on theta is in kcal/mol, so the
+c     mass is in kcal/mol*ps**2 and the size of the kick follows
+c     from the thermal energy in kcal/mol
 c
 c     with friction the step is the leapfrog middle scheme, a full
 c     force kick, a half drift, the exact friction and noise update

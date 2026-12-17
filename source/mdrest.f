@@ -236,13 +236,13 @@ c
             write (iout,20)  (vtot(i,0),i=1,3),etrans(0)
    20       format (' System Linear Velocity :  ',3d12.2,
      &              /,' Translational Kinetic Energy :',10x,f12.4,
-     &                 ' Kcal/mole')
+     &                 ' kcal/mol')
          else
             do i = 0, ngrp
                write (iout,30)  i,(vtot(j,i),j=1,3),etrans(i)
    30          format (' Group',i4,' Linear Velocity :  ',3d12.2,
      &                 /,' Translational Kinetic Energy :',10x,f12.4,
-     &                    ' Kcal/mole')
+     &                    ' kcal/mol')
             end do
          end if
       end if
@@ -269,13 +269,13 @@ c
                write (iout,40)  (vang(j,0),j=1,3),erot(0)
    40          format (' System Angular Velocity : ',3d12.2,
      &                 /,' Rotational Kinetic Energy :',13x,f12.4,
-     &                    ' Kcal/mole')
+     &                    ' kcal/mol')
             else
                do i = 0, ngrp
                   write (iout,50)  i,(vang(j,i),j=1,3),erot(i)
    50             format (' Group',i4,' Angular Velocity : ',3d12.2,
      &                    /,' Rotational Kinetic Energy :',13x,f12.4,
-     &                       ' Kcal/mole')
+     &                       ' kcal/mol')
                end do
             end if
          end if
@@ -482,7 +482,7 @@ c
          write (iout,10)  (vtot(j),j=1,3),etrans
    10    format (' System Linear Velocity :  ',3d12.2,
      &           /,' Translational Kinetic Energy :',10x,f12.4,
-     &              ' Kcal/mole')
+     &              ' kcal/mol')
       end if
 c
 c     eliminate any rotation about the system center of mass
@@ -503,7 +503,7 @@ c
             write (iout,20)  (vang(j),j=1,3),erot
    20       format (' System Angular Velocity : ',3d12.2,
      &              /,' Rotational Kinetic Energy :',13x,f12.4,
-     &                 ' Kcal/mole')
+     &                 ' kcal/mol')
          end if
       end if
 c

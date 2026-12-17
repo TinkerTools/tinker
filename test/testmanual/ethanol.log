@@ -54,16 +54,16 @@
  Enter the Gaussian Output File Name :  
  Finished Reading Conformation  10
 
- Relative Conformational Energy (QM)       1      1.7484 Kcal/mole
- Relative Conformational Energy (QM)       2      1.3053 Kcal/mole
- Relative Conformational Energy (QM)       3      0.4383 Kcal/mole
- Relative Conformational Energy (QM)       4      0.0000 Kcal/mole
- Relative Conformational Energy (QM)       5      0.3691 Kcal/mole
- Relative Conformational Energy (QM)       6      1.1594 Kcal/mole
- Relative Conformational Energy (QM)       7      1.5891 Kcal/mole
- Relative Conformational Energy (QM)       8      1.2678 Kcal/mole
- Relative Conformational Energy (QM)       9      0.6029 Kcal/mole
- Relative Conformational Energy (QM)      10      0.2804 Kcal/mole
+ Relative Conformational Energy (QM)       1      1.7484 kcal/mol
+ Relative Conformational Energy (QM)       2      1.3053 kcal/mol
+ Relative Conformational Energy (QM)       3      0.4383 kcal/mol
+ Relative Conformational Energy (QM)       4      0.0000 kcal/mol
+ Relative Conformational Energy (QM)       5      0.3691 kcal/mol
+ Relative Conformational Energy (QM)       6      1.1594 kcal/mol
+ Relative Conformational Energy (QM)       7      1.5891 kcal/mol
+ Relative Conformational Energy (QM)       8      1.2678 kcal/mol
+ Relative Conformational Energy (QM)       9      0.6029 kcal/mol
+ Relative Conformational Energy (QM)      10      0.2804 kcal/mol
 
  Initial Torsional Parameters:
 
@@ -113,16 +113,16 @@
 
  Minimizing Structure    10
 
- Relative Conformational Energy (MM)       1      2.6056 Kcal/mole
- Relative Conformational Energy (MM)       2      2.1131 Kcal/mole
- Relative Conformational Energy (MM)       3      1.3912 Kcal/mole
- Relative Conformational Energy (MM)       4      0.9035 Kcal/mole
- Relative Conformational Energy (MM)       5      0.7426 Kcal/mole
- Relative Conformational Energy (MM)       6      0.8287 Kcal/mole
- Relative Conformational Energy (MM)       7      0.8569 Kcal/mole
- Relative Conformational Energy (MM)       8      0.5242 Kcal/mole
- Relative Conformational Energy (MM)       9      0.1479 Kcal/mole
- Relative Conformational Energy (MM)      10      0.0000 Kcal/mole
+ Relative Conformational Energy (MM)       1      2.6056 kcal/mol
+ Relative Conformational Energy (MM)       2      2.1131 kcal/mol
+ Relative Conformational Energy (MM)       3      1.3912 kcal/mol
+ Relative Conformational Energy (MM)       4      0.9035 kcal/mol
+ Relative Conformational Energy (MM)       5      0.7426 kcal/mol
+ Relative Conformational Energy (MM)       6      0.8287 kcal/mol
+ Relative Conformational Energy (MM)       7      0.8569 kcal/mol
+ Relative Conformational Energy (MM)       8      0.5242 kcal/mol
+ Relative Conformational Energy (MM)       9      0.1479 kcal/mol
+ Relative Conformational Energy (MM)      10      0.0000 kcal/mol
 
  Energy RMS Difference :              0.6881
 
@@ -197,16 +197,16 @@
  Minimizing Structure    9  with New Parameters
  Minimizing Structure   10  with New Parameters
 
- Relative Conformational Energy (MM)       1      1.7387 Kcal/mole
- Relative Conformational Energy (MM)       2      1.0434 Kcal/mole
- Relative Conformational Energy (MM)       3      0.3101 Kcal/mole
- Relative Conformational Energy (MM)       4      0.0000 Kcal/mole
- Relative Conformational Energy (MM)       5      0.1891 Kcal/mole
- Relative Conformational Energy (MM)       6      0.8170 Kcal/mole
- Relative Conformational Energy (MM)       7      1.5132 Kcal/mole
- Relative Conformational Energy (MM)       8      1.0464 Kcal/mole
- Relative Conformational Energy (MM)       9      0.4421 Kcal/mole
- Relative Conformational Energy (MM)      10      0.2155 Kcal/mole
+ Relative Conformational Energy (MM)       1      1.7387 kcal/mol
+ Relative Conformational Energy (MM)       2      1.0434 kcal/mol
+ Relative Conformational Energy (MM)       3      0.3101 kcal/mol
+ Relative Conformational Energy (MM)       4      0.0000 kcal/mol
+ Relative Conformational Energy (MM)       5      0.1891 kcal/mol
+ Relative Conformational Energy (MM)       6      0.8170 kcal/mol
+ Relative Conformational Energy (MM)       7      1.5132 kcal/mol
+ Relative Conformational Energy (MM)       8      1.0464 kcal/mol
+ Relative Conformational Energy (MM)       9      0.4421 kcal/mol
+ Relative Conformational Energy (MM)      10      0.2155 kcal/mol
 
  Energy RMS With Fitting Parmeters :              0.1788
 

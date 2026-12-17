@@ -1,4 +1,4 @@
- Total Potential Energy :               -114.3463 Kcal/mole
+ Total Potential Energy :               -114.3463 kcal/mol
 
  EngCnt  Polarization                           -114.3463             3157
 

@@ -1,4 +1,4 @@
- Total Potential Energy :                -41.1722 Kcal/mole
+ Total Potential Energy :                -41.1722 kcal/mol
 
  EngCnt  Dispersion                              -41.1722              906
 

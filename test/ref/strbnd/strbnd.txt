@@ -1,4 +1,4 @@
- Total Potential Energy :                 -0.6930 Kcal/mole
+ Total Potential Energy :                 -0.6930 kcal/mol
 
  EngCnt  Stretch-Bend                            -0.6930              504
 

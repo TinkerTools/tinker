@@ -1,5 +1,5 @@
 
- Total Potential Energy :                489.9230 Kcal/mole
+ Total Potential Energy :                489.9230 kcal/mol
 
  EngCnt Bond Stretching                           0.0000              639
  EngCnt Angle Bending                             0.0000              639

@@ -315,7 +315,7 @@ c
          erqm(i) = eqm(i) - eqmmin
          write (iout,110)  i,erqm(i)
   110    format (' Relative Conformational Energy (QM)',i8,f12.4,
-     &              ' Kcal/mole')
+     &              ' kcal/mol')
       end do
 c
 c     get fitting torsion type (atom classes)
@@ -601,7 +601,7 @@ c
          rms = rms + delte(i)*delte(i)
          write (iout,230)  i,ermm(i)
   230    format (' Relative Conformational Energy (MM)',i8,f12.4,
-     &              ' Kcal/mole')
+     &              ' kcal/mol')
       end do
       rms = sqrt(rms/dble(nconf))
       zrms = rms
@@ -935,7 +935,7 @@ c
          rms = rms + delte(i)*delte(i)
          write (iout,360)  i,ermm(i)
   360    format (' Relative Conformational Energy (MM)',i8,f12.4,
-     &              ' Kcal/mole')
+     &              ' kcal/mol')
       end do
       rms = sqrt(rms/dble(nconf))
       write (iout,370)  rms
@@ -943,7 +943,7 @@ c
       if (rms .gt. zrms ) then
          write (iout,380)  zrms
   380    format (/,' Annihilating the Torsions is Preferable',
-     &           /,' Final RMS :',f12.6,' Kcal/mole',/)
+     &           /,' Final RMS :',f12.6,' kcal/mol',/)
       end if
 c
 c     output keyfile information with the fitted parameters

@@ -238,13 +238,13 @@ c
             end if
          end if
          write (iout,150)  etot,vtot
-  150    format (' Total Energy',7x,f16.4,' Kcal/mole   (+/-',
+  150    format (' Total Energy',7x,f16.4,' kcal/mol    (+/-',
      &              f9.4,')')
          write (iout,160)  epot,vpot
-  160    format (' Potential Energy',3x,f16.4,' Kcal/mole   (+/-',
+  160    format (' Potential Energy',3x,f16.4,' kcal/mol    (+/-',
      &              f9.4,')')
          write (iout,170)  ekin,vkin
-  170    format (' Kinetic Energy',5x,f16.4,' Kcal/mole   (+/-',
+  170    format (' Kinetic Energy',5x,f16.4,' kcal/mol    (+/-',
      &              f9.4,')')
          write (iout,180)  temp,vtemp
   180    format (' Temperature',8x,f16.2,' Kelvin      (+/-',f9.2,')')

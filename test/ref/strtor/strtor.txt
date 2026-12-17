@@ -1,4 +1,4 @@
- Total Potential Energy :                 -2.2930 Kcal/mole
+ Total Potential Energy :                 -2.2930 kcal/mol
 
  EngCnt  Stretch-Torsion                         -2.2930               10
 

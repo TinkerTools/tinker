@@ -540,7 +540,7 @@ c
 c
 c     intermolecular energy for systems with multiple molecules
 c
-      fstr = '(/,'' Intermolecular Energy :'',9x,f16.4,'' Kcal/mole'')'
+      fstr = '(/,'' Intermolecular Energy :'',9x,f16.4,'' kcal/mol'')'
       if (digits .ge. 6)  fstr(31:38) = '7x,f18.6'
       if (digits .ge. 8)  fstr(31:38) = '5x,f20.8'
       if (abs(einter) .ge. 1.0d10)  fstr(34:34) = 'd'
@@ -550,7 +550,7 @@ c
 c
 c     print out the total potential energy of the system
 c
-      fstr = '(/,'' Total Potential Energy :'',8x,f16.4,'' Kcal/mole'')'
+      fstr = '(/,'' Total Potential Energy :'',8x,f16.4,'' kcal/mol'')'
       if (digits .ge. 6)  fstr(32:39) = '6x,f18.6'
       if (digits .ge. 8)  fstr(32:39) = '4x,f20.8'
       if (abs(energy) .ge. 1.0d10)  fstr(35:35) = 'd'
@@ -590,7 +590,7 @@ c
       if (digits .ge. 8)  form1 = '1x,f20.8,i17'
       form2 = form1(1:3)//'d'//form1(5:12)
       fstr = '(/,'' Energy Component Breakdown :'',
-     &          11x,''Kcal/mole'',8x,''Interactions'',/)'
+     &          12x,''kcal/mol'',8x,''Interactions'',/)'
       write (iout,fstr)
       if (use_bond .and. (neb.ne.0.or.eb.ne.0.0d0)) then
          fstr = '('' Bond Stretching'',12x,'//form1//')'

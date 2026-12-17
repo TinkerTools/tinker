@@ -152,12 +152,12 @@ c
   110 format (/,' Inner Flat-Bottom Radius :',5x,f12.4,' Ang')
       write (iout,120)  fi
   120 format (' Inner Force Constant :',9x,f12.4,
-     &           ' Kcal/mole/Ang^2')
+     &           ' kcal/mol/Ang^2')
       write (iout,130)  ro
   130 format (' Outer Flat-Bottom Radius :',5x,f12.4,' Ang')
       write (iout,140)  fo
   140 format (' Outer Force Constant :',9x,f12.4,
-     &           ' Kcal/mole/Ang^2')
+     &           ' kcal/mol/Ang^2')
       write (iout,150)  temp
   150 format (' System Temperature Value :',5x,f12.4,' Kelvin')
 c
@@ -252,13 +252,13 @@ c
       ds = -dg/temp + kt*dvol/vol
       dh = dg + temp*ds
       write (iout,210)  dg
-  210 format (/,' Restraint Free Energy :',8x,f12.4,' Kcal/mole')
+  210 format (/,' Restraint Free Energy :',8x,f12.4,' kcal/mol')
       write (iout,220)  ds
-  220 format (' Restraint Entropy Value :',6x,f12.4,' Kcal/mole/K')
+  220 format (' Restraint Entropy Value :',6x,f12.4,' kcal/mol/K')
       write (iout,230)  dh
-  230 format (' Restraint Enthalpy Value :',5x,f12.4,' Kcal/mole')
+  230 format (' Restraint Enthalpy Value :',5x,f12.4,' kcal/mol')
       write (iout,240)  -temp*ds
-  240 format (' Restraint -T deltaS Value :',4x,f12.4,' Kcal/mole')
+  240 format (' Restraint -T deltaS Value :',4x,f12.4,' kcal/mol')
       return
       end
 c
@@ -372,21 +372,21 @@ c
       write (iout,170)  dist
   170 format (/,' Distance Reference Value :',5x,f12.4,' Ang')
       write (iout,180)  fd
-  180 format (' Distance Force Constant :',6x,f12.4,' Kcal/mole/Ang^2')
+  180 format (' Distance Force Constant :',6x,f12.4,' kcal/mol/Ang^2')
       write (iout,190)  ang1
   190 format (' Angle 1 Reference Value :',6x,f12.4,' Deg')
       write (iout,200)  fa1
-  200 format (' Angle 1 Force Constant :',7x,f12.4,' Kcal/mole/Rad^2')
+  200 format (' Angle 1 Force Constant :',7x,f12.4,' kcal/mol/Rad^2')
       write (iout,210)  ang2
   210 format (' Angle 2 Reference Value :',6x,f12.4,' Deg')
       write (iout,220)  fa2
-  220 format (' Angle 2 Force Constant :',7x,f12.4,' Kcal/mole/Rad^2')
+  220 format (' Angle 2 Force Constant :',7x,f12.4,' kcal/mol/Rad^2')
       write (iout,230)  ft1
-  230 format (' Torsion 1 Force Constant :',5x,f12.4,' Kcal/mole/Rad^2')
+  230 format (' Torsion 1 Force Constant :',5x,f12.4,' kcal/mol/Rad^2')
       write (iout,240)  ft2
-  240 format (' Torsion 2 Force Constant :',5x,f12.4,' Kcal/mole/Rad^2')
+  240 format (' Torsion 2 Force Constant :',5x,f12.4,' kcal/mol/Rad^2')
       write (iout,250)  ft3
-  250 format (' Torsion 3 Force Constant :',5x,f12.4,' Kcal/mole/Rad^2')
+  250 format (' Torsion 3 Force Constant :',5x,f12.4,' kcal/mol/Rad^2')
       write (iout,260)  temp
   260 format (' System Temperature Value :',5x,f12.4,' Kelvin')
 c
@@ -410,12 +410,12 @@ c
       ds = dg/temp - 3.0d0*gasconst
       dh = dg + temp*ds
       write (iout,270)  dg
-  270 format (/,' Restraint Free Energy :',8x,f12.4,' Kcal/mole')
+  270 format (/,' Restraint Free Energy :',8x,f12.4,' kcal/mol')
       write (iout,280)  ds
-  280 format (' Restraint Entropy Value :',6x,f12.4,' Kcal/mole/K')
+  280 format (' Restraint Entropy Value :',6x,f12.4,' kcal/mol/K')
       write (iout,290)  dh
-  290 format (' Restraint Enthalpy Value :',5x,f12.4,' Kcal/mole')
+  290 format (' Restraint Enthalpy Value :',5x,f12.4,' kcal/mol')
       write (iout,300)  -temp*ds
-  300 format (' Restraint -T deltaS Value :',4x,f12.4,' Kcal/mole')
+  300 format (' Restraint -T deltaS Value :',4x,f12.4,' kcal/mol')
       return
       end

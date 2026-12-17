@@ -39,7 +39,7 @@
            2                0.4170
 
  Average Electrostatic Potential over Atoms :
-      (Kcal/mole per unit charge)
+      (kcal/mol per unit charge)
 
    Structure   Atom      Points      Potential        Target        RMS Diff
 
@@ -83,7 +83,7 @@
      2              2 Type          Charge           0.34083
 
  Average Electrostatic Potential over Atoms :
-      (Kcal/mole per unit charge)
+      (kcal/mol per unit charge)
 
    Structure   Atom      Points      Potential        Target        RMS Diff
 
@@ -121,7 +121,7 @@
  Electrostatic Parameter Restraint Value :            1.0000
 
  Average Electrostatic Potential over Atoms :
-      (Kcal/mole per unit charge)
+      (kcal/mol per unit charge)
 
    Structure   Atom      Points      Potential        Target        RMS Diff
 
@@ -202,7 +202,7 @@
     --              2 Type          ZZ-Quad          0.02790
 
  Average Electrostatic Potential over Atoms :
-      (Kcal/mole per unit charge)
+      (kcal/mol per unit charge)
 
    Structure   Atom      Points      Potential        Target        RMS Diff
 
@@ -240,7 +240,7 @@
  Electrostatic Parameter Restraint Value :            1.0000
 
  Average Electrostatic Potential over Atoms :
-      (Kcal/mole per unit charge)
+      (kcal/mol per unit charge)
 
    Structure   Atom      Points      Potential        Target        RMS Diff
 
@@ -329,7 +329,7 @@
     10              2 Class         ChgPen           4.39985
 
  Average Electrostatic Potential over Atoms :
-      (Kcal/mole per unit charge)
+      (kcal/mol per unit charge)
 
    Structure   Atom      Points      Potential        Target        RMS Diff
 

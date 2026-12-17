@@ -1,4 +1,4 @@
- Total Potential Energy :               -769.0436 Kcal/mole
+ Total Potential Energy :               -769.0436 kcal/mol
 
  EngCnt Charge-Charge                   -769.0436            10981
 
