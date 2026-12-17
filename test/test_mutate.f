@@ -427,9 +427,10 @@ c
      &                  'lmda cv default dcvldlmda')
       call final
 c
-c     the collective variable restraint is on only with a LAMBDA-CV
-c     line, and has a lambda derivative only where its own map drives
-c     it; CVTERM and the potential ONLY keywords switch it off
+c     the collective variable restraint is on only with a RESTRAIN-CV
+c     line or its deprecated alias LAMBDA-CV, and has a lambda
+c     derivative only where its own map drives it; CVTERM and the
+c     potential ONLY keywords switch it off
 c
       call loadfix ('water2','mut_cv_qnt.key')
       call assert_logical (use_colvar,.false.,
@@ -452,6 +453,28 @@ c
       call loadfix ('water2','mut_cvterm_vdwonly.key')
       call assert_logical (use_colvar,.false.,
      &                  'cvterm vdw only use_colvar')
+      call final
+c
+c     a fixed RESTRAIN-CV line turns the restraint on with no LAMBDA
+c     keyword, and a moving one takes its derivative from its map
+c
+      call loadfix ('water2','mut_cvterm_restrain.key')
+      call assert_logical (use_mainlmda,.false.,
+     &                  'cvterm restrain use_mainlmda')
+      call assert_logical (use_colvar,.true.,
+     &                  'cvterm restrain use_colvar')
+      call assert_logical (use_cvdlmda,.false.,
+     &                  'cvterm restrain use_cvdlmda')
+      call final
+      call loadfix ('water2','mut_cvterm_restrain_map.key')
+      call assert_logical (use_colvar,.true.,
+     &                  'cvterm restrain map use_colvar')
+      call assert_logical (use_cvdlmda,.true.,
+     &                  'cvterm restrain map use_cvdlmda')
+      call final
+      call loadfix ('water2','mut_cvterm_restrain_none.key')
+      call assert_logical (use_colvar,.false.,
+     &                  'cvterm restrain none use_colvar')
       call final
 c
 c     the collective variable window is kept in [0,1] and ordered, and

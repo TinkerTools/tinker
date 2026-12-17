@@ -168,6 +168,8 @@ c
             setcvlambda = .true.
          else if (keyword(1:10) .eq. 'LAMBDA-CV ') then
             cvfound = .true.
+         else if (keyword(1:12) .eq. 'RESTRAIN-CV ') then
+            cvfound = .true.
          else if (keyword(1:11) .eq. 'ELE-LAMBDA ') then
             string = record(next:240)
             read (string,*,err=30,end=30)  elambda
@@ -282,9 +284,10 @@ c
       use_mutate = .true.
       if (nmut .eq. 0)  use_mutate = .false.
 c
-c     turn off the collective variable restraint if no collective
-c     variable is coupled to lambda; only Tinker9 evaluates the
-c     restraint, so the flag is set here for it
+c     turn off the collective variable restraint if no RESTRAIN-CV
+c     line, or its deprecated alias LAMBDA-CV, restrains a collective
+c     variable; only Tinker9 evaluates the restraint, so the flag is
+c     set here for it
 c
       if (.not. cvfound)  use_colvar = .false.
 c
