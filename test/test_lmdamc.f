@@ -106,6 +106,9 @@ c
       call assert_logical (use_lmdafill,.true.,'lmdamc default fill')
       call assert_real (lmdafillr,0.1d0,0.0d0,
      &                  'lmdamc default fill reach')
+      call assert_logical (use_lmdadrop,.false.,'lmdamc default drop')
+      call assert_real (lmdadropf,0.5d0,0.0d0,
+     &                  'lmdamc default drop fraction')
       call assert_real (lmdakelvin,0.0d0,0.0d0,
      &                  'lmdamc default lambda temperature')
       call final
@@ -155,6 +158,54 @@ c
       call assert_logical (use_lmdafill,.true.,'lmdamc fill word')
       call assert_real (lmdafillr,0.1d0,0.0d0,
      &                  'lmdamc fill word keeps default reach')
+      call final
+c
+c     the oldest fraction of the run is left out of the bias with a
+c     fraction whose sign is dropped, half with no fraction, and
+c     none with NONE or a zero fraction
+c
+      call loadfix_keyadd ('ionwat','lmdamc_ionwat.key',
+     &                     'lambda-biasdrop 0.3')
+      call assert_logical (use_lmdadrop,.true.,'lmdamc drop on')
+      call assert_real (lmdadropf,0.3d0,0.0d0,
+     &                  'lmdamc drop fraction')
+      call final
+      call loadfix_keyadd ('ionwat','lmdamc_ionwat.key',
+     &                     'lambda-biasdrop -0.3')
+      call assert_logical (use_lmdadrop,.true.,'lmdamc drop negative')
+      call assert_real (lmdadropf,0.3d0,0.0d0,
+     &                  'lmdamc drop negative flips sign')
+      call final
+      call loadfix_keyadd ('ionwat','lmdamc_ionwat.key',
+     &                     'lambda-biasdrop')
+      call assert_logical (use_lmdadrop,.true.,'lmdamc drop bare')
+      call assert_real (lmdadropf,0.5d0,0.0d0,
+     &                  'lmdamc drop bare fraction')
+      call final
+      call loadfix_keyadd ('ionwat','lmdamc_ionwat.key',
+     &                     'lambda-biasdrop none')
+      call assert_logical (use_lmdadrop,.false.,'lmdamc drop none')
+      call final
+      call loadfix_keyadd ('ionwat','lmdamc_ionwat.key',
+     &                     'lambda-biasdrop 0.0')
+      call assert_logical (use_lmdadrop,.false.,'lmdamc drop zero')
+      call final
+c
+c     a bare fill or drop keyword after one with a value gives the
+c     default reach and fraction
+c
+      call execute_command_line ('cp lmdamc_ionwat.key '//
+     &                           'lmdamc_bare.key')
+      call tnist_append ('lmdamc_bare.key','lambda-biasdrop 0.3')
+      call tnist_append ('lmdamc_bare.key','lambda-biasfill 0.25')
+      call tnist_append ('lmdamc_bare.key','lambda-biasfill')
+      call loadfix_keyadd ('ionwat','lmdamc_bare.key',
+     &                     'lambda-biasdrop')
+      call execute_command_line ('rm -f lmdamc_bare.key')
+      call assert_real (lmdadropf,0.5d0,0.0d0,
+     &                  'lmdamc bare drop resets the fraction')
+      call assert_real (lmdafillr,0.1d0,0.0d0,
+     &                  'lmdamc bare fill resets the reach')
       call final
 c
 c     the keywords turn on the moves and set their rate and size

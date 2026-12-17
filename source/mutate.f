@@ -468,14 +468,17 @@ c
       integer i,j,k
       integer next
       integer lmdanbin
+      integer trimtext
       real*8 temp
       real*8 fillr
+      real*8 dropf
       real*8 lo,hi
       character*6 relstgname(5)
       character*8 legword
       character*8 propword
       character*8 sampword
       character*8 fillword
+      character*8 dropword
       character*20 keyword
       character*240 record
       character*240 string
@@ -495,6 +498,7 @@ c
       use_elmdamap = .false.
       use_epdt = .false.
       use_fep = .false.
+      use_lmdadrop = .false.
       use_lmdafill = .true.
       use_lmdahold = .true.
       use_lmdamc = .false.
@@ -614,11 +618,14 @@ c
       nlmdamctry = 0
       nlmdamcacc = 0
 c
-c     set default lambda bins and lambda bias free energy, and fill
-c     unsampled bins of the bias within a lambda reach of 0.1
+c     set default lambda bins and lambda bias free energy, fill
+c     unsampled bins of the bias within a lambda reach of 0.1, and
+c     keep every sample in the bias, with half the run dropped once
+c     LAMBDA-BIASDROP is given without a fraction
 c
       nlmda = 201
       lmdafillr = 0.1d0
+      lmdadropf = 0.5d0
       lmdaddgdl = 0.0d0
       lmdadeltag = 0.0d0
 c
@@ -689,6 +696,7 @@ c
             end if
          else if (keyword(1:16) .eq. 'LAMBDA-BIASFILL ') then
             use_lmdafill = .true.
+            lmdafillr = 0.1d0
             string = record(next:240)
             read (string,*,err=8,end=8)  fillr
             lmdafillr = fillr
@@ -698,6 +706,25 @@ c
             call upcase (fillword)
             if (fillword .eq. 'NONE')  use_lmdafill = .false.
     9       continue
+         else if (keyword(1:16) .eq. 'LAMBDA-BIASDROP ') then
+            use_lmdadrop = .true.
+            lmdadropf = 0.5d0
+            string = record(next:240)
+            read (string,*,err=15,end=15)  dropf
+            lmdadropf = dropf
+            goto 16
+   15       continue
+            call getword (record,dropword,next)
+            call upcase (dropword)
+            if (dropword .eq. 'NONE') then
+               use_lmdadrop = .false.
+            else if (dropword .ne. ' ') then
+               write (iout,18)  dropword(1:trimtext(dropword))
+   18          format (/,' MUTATE_DLMDA  --  Unknown LAMBDA-BIASDROP',
+     &                    ' Modifier ',a)
+               call fatal
+            end if
+   16       continue
          else if (keyword(1:16) .eq. 'LAMBDA-MC-TRIAL ') then
             string = record(next:240)
             read (string,*,err=10,end=10)  lmdamctrial
@@ -850,6 +877,19 @@ c
 c     keep the reach of the bias fill nonnegative
 c
       lmdafillr = abs(lmdafillr)
+c
+c     keep the dropped fraction of the run nonnegative, where zero
+c     keeps every sample, and a whole run, which would leave no data,
+c     or a fraction that is not a number stops the calculation
+c
+      lmdadropf = abs(lmdadropf)
+      if (lmdadropf .eq. 0.0d0)  use_lmdadrop = .false.
+      if (use_lmdadrop .and. .not.(lmdadropf.lt.1.0d0)) then
+         write (iout,17)  lmdadropf
+   17    format (/,' MUTATE_DLMDA  --  LAMBDA-BIASDROP Fraction',f8.3,
+     &              ' Must be Less Than One')
+         call fatal
+      end if
 c
 c     keep the lambda particle temperature nonnegative, where zero
 c     leaves it to follow the bath temperature once that is known
@@ -1253,6 +1293,7 @@ c
 c
       subroutine mutate_ost
       use dlmda
+      use iounit
       use keys
       use ost
       implicit none
@@ -1364,9 +1405,20 @@ c
       maxwlhist = wlhist
       maxwfhist = wfhist
 c
+c     the samples LAMBDA-BIASDROP leaves out can only be taken from
+c     the sample mean force, as the g kernel holds every gaussian
+c
+      if (use_ost .and. use_lmdadrop .and. .not.ostsampmean) then
+         write (iout,20)
+   20    format (/,' MUTATE_OST  --  LAMBDA-BIASDROP Requires',
+     &              ' OST-MEANFORCE SAMPLE')
+         call fatal
+      end if
+c
 c     free the histogram and kernel arrays of any earlier setup,
 c     so that only the arrays of the chosen method remain
 c
+      if (allocated(ostghist))  deallocate (ostghist)
       if (allocated(osthhist))  deallocate (osthhist)
       if (allocated(osthist))  deallocate (osthist)
       if (allocated(lmdaihist))  deallocate (lmdaihist)
@@ -1399,6 +1451,7 @@ c
       if (use_ost) then
          sizelmdahist = 10000
          nlmdahist = 0
+         allocate (ostghist(sizelmdahist))
          allocate (osthhist(sizelmdahist))
          allocate (osthist(sizelmdahist))
          allocate (lmdaihist(sizelmdahist))
@@ -1434,6 +1487,7 @@ c
             ostnext(i) = 0
             lmdalhist(i) = 0.0d0
             lmdafhist(i) = 0.0d0
+            ostghist(i) = 0.0d0
             osthhist(i) = 0.0d0
             ostwlhist(i) = 0.0d0
             ostwfhist(i) = 0.0d0
@@ -1547,6 +1601,7 @@ c
             lmdafsum(i) = 0.0d0
             lmdafwt(i) = 0.0d0
          end do
+         call clearlmdabias
       end if
       return
       end

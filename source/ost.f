@@ -44,6 +44,7 @@ c     dvmetagrid     d(vmetagrid)/dlambda at each lambda bin
 c     metahhist      height of metadynamics gaussians
 c     metalhist      lambda center of metadynamics gaussians
 c     metawhist      lambda width of metadynamics gaussians
+c     ostghist       g bias at each saved gaussian before it was added
 c     osthhist       height of gaussians saved in histogram
 c     ostwfhist      flambda width of gaussians saved in histogram
 c     ostwlhist      lambda width of gaussians saved in histogram
@@ -106,6 +107,7 @@ c
       real*8, allocatable :: metahhist(:)
       real*8, allocatable :: metalhist(:)
       real*8, allocatable :: metawhist(:)
+      real*8, allocatable :: ostghist(:)
       real*8, allocatable :: osthhist(:)
       real*8, allocatable :: ostwfhist(:)
       real*8, allocatable :: ostwlhist(:)

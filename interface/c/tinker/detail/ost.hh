@@ -37,6 +37,7 @@ extern double* TINKER_MOD(ost, dvmetagrid);
 extern double* TINKER_MOD(ost, metahhist);
 extern double* TINKER_MOD(ost, metalhist);
 extern double* TINKER_MOD(ost, metawhist);
+extern double* TINKER_MOD(ost, ostghist);
 extern double* TINKER_MOD(ost, osthhist);
 extern double* TINKER_MOD(ost, ostwfhist);
 extern double* TINKER_MOD(ost, ostwlhist);

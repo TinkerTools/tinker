@@ -214,6 +214,7 @@ c
       use_elmdamap = .false.
       use_epdt = .false.
       use_fep = .false.
+      use_lmdadrop = .false.
       use_lmdafill = .true.
       use_lmdahold = .true.
       use_lmdamc = .false.

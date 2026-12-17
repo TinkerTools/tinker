@@ -54,6 +54,8 @@ c
      &   call test_eost_gkernelmax
       if (.not. skiptest(tname//'_fill','ost',2))
      &   call test_eost_fill
+      if (.not. skiptest(tname//'_drop','ost',2))
+     &   call test_eost_drop
       if (.not. skiptest(tname//'_tempering','ost',2))
      &   call test_eost_tempering
       if (.not. skiptest(tname//'_ostdyn','ost',2))
@@ -803,7 +805,7 @@ c
 c
       subroutine eostrstrun (mode,ext)
       implicit none
-      integer ist,istep
+      integer ist,istep,istep0
       integer nval,nrow,nsaved
       real*8 tlmda
       logical exist
@@ -1005,6 +1007,68 @@ c
      &                        trim(tag)//' hot lambda stored')
             call eosthiststep (histfile,istep)
             call assert_int (istep,20,trim(tag)//' hot lambda step')
+         end if
+c
+c     a continued run may leave the oldest half of the samples out
+c     of the bias, which keeps the whole history, while ost refuses
+c     it with the kernel mean force
+c
+         if (mode.eq.'ABF' .or. mode.eq.'OST') then
+            call eosthiststep (histfile,istep0)
+            cmd = 'cp water2.key water2.bak ; '//
+     &            'echo "lambda-biasdrop 0.5" >> water2.key'
+            call execute_command_line (cmd)
+            call run_prog ('dynamic','water2 20 1.0 0.01 2 300',
+     &                     'out.txt',ist)
+            call assert_int (ist,0,trim(tag)//' drop status')
+            cmd = 'grep -q "Bias History Continued From" out.txt'
+            call execute_command_line (cmd,exitstat=ist)
+            call assert_int (ist,0,trim(tag)//' drop continues')
+            call eosthiststep (histfile,istep)
+            call assert_int (istep,istep0+20,
+     &                       trim(tag)//' drop history step')
+c
+c     a drop modifier other than NONE or a fraction stops the run
+c
+            cmd = 'cp water2.key water2.drop ; '//
+     &            'echo "lambda-biasdrop off" >> water2.key'
+            call execute_command_line (cmd)
+            call run_prog ('dynamic','water2 20 1.0 0.01 2 300',
+     &                     'out.txt',ist)
+            call execute_command_line ('mv water2.drop water2.key')
+            cmd = 'grep -q "Unknown LAMBDA-BIASDROP" out.txt'
+            call execute_command_line (cmd,exitstat=ist)
+            call assert_int (ist,0,trim(tag)//' drop word refused')
+c
+c     a fraction that is not a number stops the run
+c
+            cmd = 'cp water2.key water2.drop ; '//
+     &            'echo "lambda-biasdrop nan" >> water2.key'
+            call execute_command_line (cmd)
+            call run_prog ('dynamic','water2 20 1.0 0.01 2 300',
+     &                     'out.txt',ist)
+            call execute_command_line ('mv water2.drop water2.key')
+            cmd = 'grep -q "Must be Less Than One" out.txt'
+            call execute_command_line (cmd,exitstat=ist)
+            call assert_int (ist,0,trim(tag)//' drop nan refused')
+            call eosthiststep (histfile,istep)
+            call assert_int (istep,istep0+20,
+     &                       trim(tag)//' drop word step')
+            if (mode .eq. 'OST') then
+               call eosthistrows (mode,histfile,nrow,nsaved)
+               call assert_int (nrow,nsaved,trim(tag)//' drop rows')
+               cmd = 'echo "ost-meanforce kernel" >> water2.key'
+               call execute_command_line (cmd)
+               call run_prog ('dynamic','water2 20 1.0 0.01 2 300',
+     &                        'out.txt',ist)
+               cmd = 'grep -q "LAMBDA-BIASDROP Requires" out.txt'
+               call execute_command_line (cmd,exitstat=ist)
+               call assert_int (ist,0,trim(tag)//' drop kernel refused')
+               call eosthiststep (histfile,istep)
+               call assert_int (istep,istep0+20,
+     &                          trim(tag)//' drop refused step')
+            end if
+            call execute_command_line ('mv water2.bak water2.key')
          end if
       end if
       call popdir
@@ -2641,6 +2705,119 @@ c
       end
 c
 c
+c     #######################################################
+c     ##                                                   ##
+c     ##  subroutine test_eost_drop  --  kept ost samples  ##
+c     ##                                                   ##
+c     #######################################################
+c
+c
+c     "test_eost_drop" checks that the g bias at each saved gaussian
+c     is kept for LAMBDA-BIASDROP, that the kept mean force equals the
+c     sample mean force when nothing is dropped and otherwise weights
+c     the kept samples by exp(g/RT), and that the bias reads it while
+c     the free energy estimates keep every sample
+c
+c
+      subroutine test_eost_drop
+      use bath
+      use dlmda
+      use ost
+      use units
+      implicit none
+      integer i
+      real*8 rt,w5,w8
+      real*8 dgsave,f2
+      real*8 eb,db,ep,dp
+      real*8 ostgdep
+      real*8 lmdas(8),fs(8)
+      data lmdas / 0.5d0, 0.5d0, 0.25d0, 0.5d0,
+     &             0.25d0, 0.75d0, 0.5d0, 0.25d0 /
+      data fs / 0.5d0, 1.0d0, -0.5d0, 0.2d0,
+     &          1.5d0, -1.0d0, 0.8d0, -1.2d0 /
+c
+c
+c     save eight overlapping gaussians at steps 10 to 80 and build
+c     the kernels and the sample mean force from them
+c
+      call resetost (5,5,10)
+      use_ost = .true.
+      ostsampmean = .true.
+      oststdev = 4.0d0
+      nlmdahist = 8
+      do i = 1, nlmdahist
+         call sethist (i,lmdas(i),fs(i),2.0d0,0.3d0,1.0d0)
+         lmdaihist(i) = 10 * i
+      end do
+      call buildostindex
+      call buildgkernel
+      call buildfkernel
+c
+c     each sample keeps the bias of the gaussians saved before it
+c
+      call assert_real (ostghist(1),0.0d0,0.0d0,
+     &                  'ostghist first sample has no bias')
+      do i = 1, nlmdahist
+         call assert_real (ostghist(i),ostgdep(i),0.0d0,
+     &                     'ostghist matches ostgdep')
+      end do
+      call assert_logical (ostghist(8).gt.0.0d0,.true.,
+     &                     'ostghist later sample has a bias')
+c
+c     a cutoff before the first sample keeps every sample, and the
+c     kept mean force is then the sample mean force exactly
+c
+      dgsave = deltagsample
+      use_lmdadrop = .true.
+      lmdadropf = 0.05d0
+      call lmdadropupd (.true.)
+      call assert_int (nlmdadrop,0,'ost lmdadropupd early cutoff')
+      do i = 1, nlmda
+         call assert_real (lmdabmean(i),fsamplemean(i),0.0d0,
+     &                     'ost lmdadropupd no drop mean force')
+         call assert_real (lmdabwt(i),fsamplewt(i),0.0d0,
+     &                     'ost lmdadropupd no drop weight')
+      end do
+c
+c     dropping half the run keeps the samples after step 40, which
+c     are weighted by the bias saved for each of them
+c
+      lmdadropf = 0.5d0
+      call lmdadropupd (.true.)
+      call assert_int (nlmdadrop,4,'ost lmdadropupd drops to step 40')
+      rt = gasconst * kelvin
+      w5 = exp(ostghist(5)/rt)
+      w8 = exp(ostghist(8)/rt)
+      f2 = (w5*fs(5)+w8*fs(8)) / (w5+w8)
+      call assert_real (lmdabmean(2),f2,1.0d-10,
+     &                  'ost kept mean force weights by exp(g/RT)')
+      call assert_real (lmdabmean(3),fs(7),1.0d-12,
+     &                  'ost kept mean force single sample')
+      call assert_real (lmdabmean(4),fs(6),1.0d-12,
+     &                  'ost kept mean force upper bin')
+      call assert_real (lmdabwt(1),0.0d0,0.0d0,
+     &                  'ost kept weight of an empty bin')
+c
+c     the bias reads the kept mean force, while the sample estimate
+c     keeps every sample
+c
+      use_lmdafill = .false.
+      call efreebias (0.6d0,eb,db)
+      call efreeprof (0.6d0,lmdabmean,ep,dp)
+      call assert_real (eb,ep,0.0d0,'ost efreebias reads the kept bias')
+      call assert_real (db,dp,0.0d0,'ost efreebias kept bias slope')
+      call assert_real (deltagsample,dgsave,0.0d0,
+     &                  'ost drop leaves the sample estimate')
+      use_lmdadrop = .false.
+      call efreebias (0.6d0,eb,db)
+      call efreeprof (0.6d0,lmdafmean,ep,dp)
+      call assert_real (eb,ep,0.0d0,
+     &                  'ost efreebias without drop uses every sample')
+      use_ost = .false.
+      return
+      end
+c
+c
 c     #############################################################
 c     ##                                                         ##
 c     ##  subroutine test_eost_tempering  --  height decay test  ##
@@ -4176,6 +4353,7 @@ c
 c
 c     clear any previous allocation
 c
+      if (allocated(ostghist))  deallocate (ostghist)
       if (allocated(osthhist))  deallocate (osthhist)
       if (allocated(osthist))  deallocate (osthist)
       if (allocated(lmdaihist))  deallocate (lmdaihist)
@@ -4225,9 +4403,11 @@ c
       dedlstd = 0.0d0
       deffdl = 0.0d0
       use_lmdacv = .false.
+      use_lmdadrop = .false.
       use_lmdafill = .false.
       use_lmdahold = .true.
       lmdafillr = 0.1d0
+      lmdadropf = 0.5d0
       lmdacvstd = 0.0d0
       lmdacvrat = 0.0d0
       use_ost = .false.
@@ -4270,6 +4450,7 @@ c
       allocate (lmdaflist(lmdaintv))
       allocate (lmdalhist(sizelmdahist))
       allocate (lmdafhist(sizelmdahist))
+      allocate (ostghist(sizelmdahist))
       allocate (osthhist(sizelmdahist))
       allocate (ostwlhist(sizelmdahist))
       allocate (ostwfhist(sizelmdahist))
@@ -4287,6 +4468,7 @@ c
          ostnext(i) = 0
          lmdalhist(i) = 0.0d0
          lmdafhist(i) = 0.0d0
+         ostghist(i) = 0.0d0
          osthhist(i) = 0.0d0
          ostwlhist(i) = 0.0d0
          ostwfhist(i) = 0.0d0

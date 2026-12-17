@@ -942,6 +942,10 @@ c
      &                     'lmdamode abf allocates lmdafsum')
       call assert_logical (allocated(lmdafwt),.true.,
      &                     'lmdamode abf allocates lmdafwt')
+      call assert_logical (allocated(lmdabmean),.true.,
+     &                     'lmdamode abf allocates lmdabmean')
+      call assert_logical (allocated(ostghist),.false.,
+     &                     'lmdamode abf allocates no ostghist')
       call assert_logical (allocated(osthist),.false.,
      &                     'lmdamode abf allocates no osthist')
       call assert_logical (allocated(osthead),.false.,

@@ -166,9 +166,11 @@ c
       ostnext(nlmdahist) = osthead(ilmda,iflmda)
       osthead(ilmda,iflmda) = nlmdahist
 c
-c     add the new gaussian to both mean forces and the kernels
+c     add the new gaussian to both mean forces and the kernels, then
+c     to the mean force of the samples that LAMBDA-BIASDROP keeps
 c
       call addosthist (nlmdahist)
+      call lmdadropupd (.false.)
       return
       end
 c
@@ -1154,6 +1156,10 @@ c
       rtmp(oldsize+1:newsize) = 0.0d0
       call move_alloc (rtmp,lmdafhist)
       allocate (rtmp(newsize))
+      rtmp(1:oldsize) = ostghist(1:oldsize)
+      rtmp(oldsize+1:newsize) = 0.0d0
+      call move_alloc (rtmp,ostghist)
+      allocate (rtmp(newsize))
       rtmp(1:oldsize) = osthhist(1:oldsize)
       rtmp(oldsize+1:newsize) = 0.0d0
       call move_alloc (rtmp,osthhist)
@@ -1602,54 +1608,34 @@ c
 c     "addfsample" adds saved gaussian "ihist" to the sample mean
 c     force; its dU/dlambda center counts in the lambda bin of
 c     its lambda center with weight exp(g/RT), and g is the bias the
-c     dynamics felt there before this gaussian was added; the weights
-c     undo that bias on the atoms, so they use the bath temperature
+c     dynamics felt there before this gaussian was added, which is
+c     saved in "ostghist"; the weights undo that bias on the atoms,
+c     so they use the bath temperature
 c
 c     note the sums of a bin are kept relative to the largest g they
-c     hold, "gsamplemax", and rescaled when a sample raises it, so no
-c     weight exceeds one and the exponential cannot overflow
+c     hold, "gsamplemax", as "addbinsample" describes
 c
 c
       subroutine addfsample (ihist)
-      use bath
       use dlmda
       use ost
-      use units
       implicit none
       integer ihist
       integer ilmda
       integer lmdabin
-      real*8 g,w,rt
-      real*8 scale
       real*8 ostgdep
 c
 c
-c     get the lambda bin and the bias at the gaussian center
+c     get the lambda bin and save the bias at the gaussian center
 c
-      rt = gasconst * kelvin
       ilmda = lmdabin(lmdalhist(ihist))
-      g = ostgdep(ihist)
-c
-c     the first sample of a bin sets its reference, and a larger g
-c     becomes the reference after the old sums are rescaled
-c
-      w = 1.0d0
-      if (fsamplewt(ilmda) .eq. 0.0d0) then
-         gsamplemax(ilmda) = g
-      else if (g .gt. gsamplemax(ilmda)) then
-         scale = exp((gsamplemax(ilmda)-g)/rt)
-         fsamplesum(ilmda) = fsamplesum(ilmda) * scale
-         fsamplewt(ilmda) = fsamplewt(ilmda) * scale
-         gsamplemax(ilmda) = g
-      else
-         w = exp((g-gsamplemax(ilmda))/rt)
-      end if
+      ostghist(ihist) = ostgdep(ihist)
 c
 c     add the weighted sample and update the sample mean force
 c
-      fsamplesum(ilmda) = fsamplesum(ilmda) + w*lmdafhist(ihist)
-      fsamplewt(ilmda) = fsamplewt(ilmda) + w
-      fsamplemean(ilmda) = fsamplesum(ilmda) / fsamplewt(ilmda)
+      call addbinsample (ilmda,lmdafhist(ihist),ostghist(ihist),
+     &                   .true.,fsamplesum,fsamplewt,gsamplemax,
+     &                   fsamplemean)
       return
       end
 c
@@ -1794,7 +1780,8 @@ c
 c
 c     "allocostmean" allocates the ost arrays with one value per
 c     lambda bin: the kernel and the sample mean force with their
-c     reference biases, and the mean force of the lambda bins
+c     reference biases, the mean force of the lambda bins, and the
+c     empty mean force of the samples that LAMBDA-BIASDROP keeps
 c
 c
       subroutine allocostmean
@@ -1827,6 +1814,10 @@ c
       allocate (fsamplewt(nlmda))
       allocate (gkernelmax(nlmda))
       allocate (gsamplemax(nlmda))
+c
+c     allocate and empty the mean force that LAMBDA-BIASDROP keeps
+c
+      call clearlmdabias
       return
       end
 c
@@ -2017,8 +2008,9 @@ c     #########################################################
 c
 c
 c     "rdost" reads a saved ost bias history from the external
-c     .ost file, then rebuilds the histogram lookup and bias
-c     kernels; used to continue an ost simulation
+c     .ost file, then rebuilds the histogram lookup, the bias kernels
+c     and the mean force of the samples LAMBDA-BIASDROP keeps; used to
+c     continue an ost simulation
 c
 c
       subroutine rdost
@@ -2058,7 +2050,8 @@ c     read the gaussian history entries
 c
       call rdosthist (ihis,ostfile)
 c
-c     rebuild the kernels from the saved gaussians
+c     rebuild the kernels from the saved gaussians, then the mean
+c     force of the samples that LAMBDA-BIASDROP keeps
 c
       if (fastkernel) then
          call buildkernels
@@ -2066,6 +2059,7 @@ c
          call buildgkernel
          call buildfkernel
       end if
+      call lmdadropupd (.true.)
       return
       end
 c
@@ -2099,6 +2093,7 @@ c
 c
 c     reallocate ost arrays to match the history file
 c
+      if (allocated(ostghist))  deallocate (ostghist)
       if (allocated(osthhist))  deallocate (osthhist)
       if (allocated(osthist))  deallocate (osthist)
       if (allocated(lmdaihist))  deallocate (lmdaihist)
@@ -2114,6 +2109,7 @@ c
       if (allocated(gkernel))  deallocate (gkernel)
       if (allocated(glfkernel))  deallocate (glfkernel)
       if (allocated(glkernel))  deallocate (glkernel)
+      allocate (ostghist(sizelmdahist))
       allocate (osthhist(sizelmdahist))
       allocate (osthist(sizelmdahist))
       allocate (lmdaihist(sizelmdahist))
@@ -2145,6 +2141,7 @@ c
          ostnext(i) = 0
          lmdalhist(i) = 0.0d0
          lmdafhist(i) = 0.0d0
+         ostghist(i) = 0.0d0
          osthhist(i) = 0.0d0
          ostwlhist(i) = 0.0d0
          ostwfhist(i) = 0.0d0

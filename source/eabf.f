@@ -48,8 +48,9 @@ c     ############################################################
 c
 c
 c     "abfdeposit" records the lambda and dU/dlambda average of one
-c     accepted interval, adds it to the mean force of its lambda bin
-c     and updates the free energy estimate
+c     accepted interval, adds it to the mean force of its lambda bin,
+c     updates the free energy estimate and the mean force of the
+c     samples that LAMBDA-BIASDROP keeps
 c
 c
       subroutine abfdeposit
@@ -67,6 +68,7 @@ c
       lmdafhist(nlmdahist) = dedlavg
       call addabfhist (nlmdahist)
       lmdadeltag = efreetot()
+      call lmdadropupd (.false.)
       return
       end
 c
@@ -354,8 +356,8 @@ c
 c
 c     "rdabf" reads a saved abf history from the external .abf file
 c     into the abf sample arrays, then rebuilds the mean force of every
-c     lambda bin; used both to continue an abf simulation and for
-c     analysis
+c     lambda bin and the mean force of the samples LAMBDA-BIASDROP
+c     keeps; used to continue an abf simulation
 c
 c
       subroutine rdabf
@@ -393,6 +395,10 @@ c
 c     read the interval samples and rebuild the mean force
 c
       call rdabfhist (ihis,abffile)
+c
+c     build the mean force of the samples that LAMBDA-BIASDROP keeps
+c
+      call lmdadropupd (.true.)
       return
       end
 c
@@ -449,6 +455,7 @@ c
          lmdallist(i) = 0.0d0
          lmdaflist(i) = 0.0d0
       end do
+      call clearlmdabias
 c
 c     read the saved interval samples
 c

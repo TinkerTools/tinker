@@ -29,6 +29,7 @@ c     lmdawin       index of the current sequential lambda window
 c     lmdawineq     equilibration steps in the current lambda window
 c     lmdawinlen    total dynamics steps in the current lambda window
 c     nlmda         number of lambda bins
+c     nlmdadrop     oldest history entries left out of the bias
 c     nlmdahist     number of saved lambda bias history entries
 c     nlmdamcacc    number of accepted Monte Carlo lambda moves
 c     nlmdamctry    number of attempted Monte Carlo lambda moves
@@ -77,6 +78,7 @@ c     lmdacvstd     max interval deviation of dU/dlambda
 c     lmdaddgdl     current dDeltaG/dlambda of the lambda bias
 c     lmdadeltag    current free energy estimate of the lambda bias
 c     lmdadfdl      saved bias free energy derivative for dynamics
+c     lmdadropf     fraction of the run whose samples the bias drops
 c     lmdadt        time step of the theta lambda coordinate
 c     lmdafillr     lambda reach of the bias fill of unsampled bins
 c     lmdafric      friction coefficient of theta lambda coordinate
@@ -116,11 +118,20 @@ c     depvirdl      polarization virial lambda derivative
 c     devvirdl      van der Waals virial lambda derivative
 c     dvirdl        total virial lambda derivative
 c     bdplorig      original bdpl
+c     lmdabgmax     largest g of the kept ost samples in each bin
+c     lmdabmean     mean force of each lambda bin from the samples
+c                     that LAMBDA-BIASDROP keeps, which the bias reads
+c                     in place of lmdafmean; zero in a bin without
+c                     kept data
+c     lmdabsum      weighted dU/dlambda sum of the kept samples, for
+c                     ost scaled by lmdabgmax as lmdafsum is
+c     lmdabwt       total weight of the kept samples of each bin
 c     lmdafhist     dU/dlambda value of each history entry
 c     lmdaflist     dU/dlambda values saved within an interval
 c     lmdafmean     mean force of each lambda bin that drives lambda,
 c                     zero in a bin without data; the bias reads a
-c                     filled copy built in "efreebias"; for ost it is
+c                     filled copy built in "efreebias", or lmdabmean
+c                     under LAMBDA-BIASDROP; for ost it is
 c                     a copy of the kernel or the sample mean force,
 c                     whichever OST-MEANFORCE selects
 c     lmdafsum      weighted dU/dlambda sum of each lambda bin
@@ -165,6 +176,7 @@ c     use_elmdamap  flag that elambda follows the main lambda map
 c     use_epdt      flag governing use of polarization dual topology
 c     use_fep       flag to use free energy perturbation over windows
 c     use_lmdacv    flag to gate interval samples by convergence
+c     use_lmdadrop  flag that the bias drops the oldest samples
 c     use_lmdafill  flag to fill unsampled bins of the bias mean force
 c     use_lmdahold  flag that ost and abf hold lambda to equilibrate and
 c                     average, else lambda moves at every step
@@ -219,6 +231,7 @@ c
       integer lmdawineq
       integer lmdawinlen
       integer nlmda
+      integer nlmdadrop
       integer nlmdahist
       integer nlmdamcacc
       integer nlmdamctry
@@ -267,6 +280,7 @@ c
       real*8 lmdaddgdl
       real*8 lmdadeltag
       real*8 lmdadfdl
+      real*8 lmdadropf
       real*8 lmdadt
       real*8 lmdafillr
       real*8 lmdafric
@@ -306,6 +320,10 @@ c
       real*8 devvirdl(3,3)
       real*8 dvirdl(3,3)
       real*8, allocatable :: bdplorig(:)
+      real*8, allocatable :: lmdabgmax(:)
+      real*8, allocatable :: lmdabmean(:)
+      real*8, allocatable :: lmdabsum(:)
+      real*8, allocatable :: lmdabwt(:)
       real*8, allocatable :: lmdafhist(:)
       real*8, allocatable :: lmdaflist(:)
       real*8, allocatable :: lmdafmean(:)
@@ -342,6 +360,7 @@ c
       logical use_epdt
       logical use_fep
       logical use_lmdacv
+      logical use_lmdadrop
       logical use_lmdafill
       logical use_lmdahold
       logical use_lmdamc

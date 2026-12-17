@@ -468,10 +468,20 @@ double efreetot_();
 #define tinker_f_efreetot efreetot_
 void efreebias_(double* lmda, double* eflmda, double* dfdl);
 #define tinker_f_efreebias efreebias_
+void efreefill_(double* lmda, double* fprof, double* fwt, double* eflmda, double* dfdl);
+#define tinker_f_efreefill efreefill_
 int lmdasampled_(int* ilmda);
 #define tinker_f_lmdasampled lmdasampled_
 void lmdafill_(int* nbin, double* fsamp, int* sampled, int* nreach, double* fbias);
 #define tinker_f_lmdafill lmdafill_
+void addlmdabias_(int* ihist);
+#define tinker_f_addlmdabias addlmdabias_
+void addbinsample_(int* ilmda, double* f, double* g, int* weighted, double* fsum, double* fwt, double* gmax, double* fmean);
+#define tinker_f_addbinsample addbinsample_
+void lmdadropupd_(int* full);
+#define tinker_f_lmdadropupd lmdadropupd_
+void clearlmdabias_();
+#define tinker_f_clearlmdabias clearlmdabias_
 void setlmdasched_(int* nwin, int* nwinset);
 #define tinker_f_setlmdasched setlmdasched_
 void initlmdawin_(int* nstep);

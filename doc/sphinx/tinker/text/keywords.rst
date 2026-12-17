@@ -789,25 +789,25 @@ LAMBDA PARTICLE KEYWORDS
    :header-rows: 0
 
    * -
+     - LAMBDA-BIASDROP
      - LAMBDA-BIASFILL
      - LAMBDA-CONVCRI
-     - LAMBDA-DERIV
    * -
+     - LAMBDA-DERIV
      - LAMBDA-DERIV2
      - LAMBDA-DT
-     - LAMBDA-EQRATIO
    * -
+     - LAMBDA-EQRATIO
      - LAMBDA-FRICTION
      - LAMBDA-MASS
-     - LAMBDA-MC-MOVE
    * -
+     - LAMBDA-MC-MOVE
      - LAMBDA-MC-TRIAL
      - LAMBDA-PROPAGATE
-     - LAMBDA-TEMPERATURE
    * -
+     - LAMBDA-TEMPERATURE
      - LAMBDA-THETA-ALPHA
      - LAMBDA-THETA-MAP
-     -
 
 LAMBDA WINDOW KEYWORDS
 ^^^^^^^^^^^^^^^^^^^^^^
@@ -2209,6 +2209,12 @@ ISORATIO [real]
 
 LAMBDA [real]
    Sets the value of the lambda scaling parameters for electrostatic, vdw and torsional interactions during free energy calculations and similar. The real number modifier sets the position along path from the initial state (lambda=0) to the final state (lambda=1). Alternatively, this parameter can set the state of decoupling or annihilation for specified groups from none (lambda=1) to complete (lambda=0). The groups involved in the scaling are given separately via LIGAND or MUTATE keywords. When lambda is sampled by LAMBDA-MODE OST, META or ABF, the value sets the starting lambda, with a default of 1. For TI or FEP, a LAMBDA value of 0 starts the evenly spaced LAMBDA-NWINDOW schedule at lambda equal to 0, while an explicit LAMBDA-WINDOW schedule always starts at its first window.
+
+.. index:: LAMBDA-BIASDROP
+.. _KEY-LAMBDA-BIASDROP:
+
+LAMBDA-BIASDROP [real / NONE]
+   Leaves the oldest samples out of the bias of orthogonal space tempering and the adaptive biasing force, so that samples taken before the system had relaxed, such as a binding site that filled with water early in the run, cannot hold a barrier in place for the rest of it. A real modifier between zero and one is the fraction of the run so far whose samples are left out: an interval sample, or for orthogonal space tempering a deposited gaussian, counts in the bias only when it was saved after that fraction of the dynamics step of the newest sample, and the newest sample always counts. The window grows with the run, so the bias still converges. For orthogonal space tempering the kept samples form the sample mean force, each weighted by exp(g/kT) with the bias g it was deposited under, while the g kernel keeps every gaussian; the keyword therefore requires OST-MEANFORCE SAMPLE and stops the calculation with KERNEL. A bin left without kept samples is filled as LAMBDA-BIASFILL describes. Only the bias changes: the free energy estimates printed by the dynamics output and written to the history file, and the analysis by ANALYZELMDA, use every sample, and the history file keeps every sample, so the fraction may be changed when a run is continued. The kept mean force is rebuilt from the kept samples once the cutoff has passed a hundredth of them, so between rebuilds the oldest samples may lag the cutoff by up to that many. NONE or a fraction of zero keeps every sample, a negative fraction is taken as its absolute value, and a fraction of one or more, or any word other than NONE, stops the calculation. The keyword with no modifier drops the first half of the run, and in the absence of the LAMBDA-BIASDROP keyword every sample is kept. Metadynamics, TI and FEP ignore the keyword.
 
 .. index:: LAMBDA-BIASFILL
 .. _KEY-LAMBDA-BIASFILL:
