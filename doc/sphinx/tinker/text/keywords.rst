@@ -572,6 +572,10 @@ MOLECULAR AND STOCHASTIC DYNAMICS KEYWORDS
      - REMOVE-INERTIA
      - RESPA-INNER
      - TORSION-BIAS-INTERVAL
+   * -
+     - TORSION-BIAS-NBIN
+     -
+     -
 
 THERMOSTAT AND BAROSTAT KEYWORDS
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -3478,7 +3482,13 @@ TORSION-BIAS [4 integers & up to 6 real/real/integer triples]
 .. _KEY-TORSION-BIAS-INTERVAL:
 
 TORSION-BIAS-INTERVAL [integer]
-   Sets the number of dynamics steps between samples of the torsional bias energy written to the .bias file when TORSION-BIAS terms are in use. In a thermodynamic integration or free energy perturbation run over lambda windows, only steps in the production portion of each window are sampled. Values below one are reset to one, and the default in the absence of the TORSION-BIAS-INTERVAL keyword is 100 steps.
+   Sets the number of dynamics steps between samples of the torsional bias energy written to the .bias file when TORSION-BIAS terms are in use. In a thermodynamic integration or free energy perturbation run over lambda windows, only steps in the production portion of each window are sampled. At each saved frame, dynamics prints the running correction c = -kT ln <exp(B/kT)> of the lambda window of the latest sample, or of its lambda bin out of the equal bins set by TORSION-BIAS-NBIN when lambda moves during an orthogonal space tempering, metadynamics or adaptive biasing force run, where the samples are weighted as in the ANALYZELMDA program; for a schedule of lambda windows, or a moving lambda over more than one bin, it also prints the change in correction from the lowest to the highest lambda window or bin sampled so far, shown as n/a until two of them hold samples. A run that continues the .bias file of a bias history counts the samples already in the file. At the end of the run the correction of a fixed lambda is printed, or the correction of each window or bin and the change. Values below one are reset to one, and the default in the absence of the TORSION-BIAS-INTERVAL keyword is 100 steps.
+
+.. index:: TORSION-BIAS-NBIN
+.. _KEY-TORSION-BIAS-NBIN:
+
+TORSION-BIAS-NBIN [integer]
+   Sets the number of equal lambda bins over which the running torsional bias correction is found when lambda moves during an orthogonal space tempering, metadynamics or adaptive biasing force run with TORSION-BIAS or TORTORS-BIAS terms. The correction of each bin averages over the lambda values sampled within it, so the bins at lambda 0 and 1 stand for the end states only as closely as the correction is constant across their width, while narrower bins hold fewer samples and give noisier values. The ANALYZELMDA program uses the value from its keyfile as the default number of bins, and a number given on its command line overrides it. Values below one are reset to one, and the default in the absence of the TORSION-BIAS-NBIN keyword is 20 bins.
 
 .. index:: TORSION4
 .. _KEY-TORSION4:

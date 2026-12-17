@@ -3244,6 +3244,26 @@ void tbiasdyn_(int* istep);
 #define tinker_f_tbiasdyn tbiasdyn_
 void tbiasadd_(int* istep, double* lmda, double* b, double* vost);
 #define tinker_f_tbiasadd tbiasadd_
+void tbiasnbin_(int* nbin);
+#define tinker_f_tbiasnbin tbiasnbin_
+void tbiaspool_(double* lmda, double* b, double* vost);
+#define tinker_f_tbiaspool tbiaspool_
+int tbiasbin_(double* lmda, int* nbin);
+#define tinker_f_tbiasbin tbiasbin_
+void tbiaswin_(double* wkey, int* nwin, double* wl, int* k);
+#define tinker_f_tbiaswin tbiaswin_
+void tbiasacc_(double* b, double* v, double* kt, int* n, double* s);
+#define tinker_f_tbiasacc tbiasacc_
+void tbiasmerge_(double* s, double* t, double* kt);
+#define tinker_f_tbiasmerge tbiasmerge_
+double tbiascw_(double* s, double* kt);
+#define tinker_f_tbiascw tbiascw_
+void tbiaschange_(double* dc, int* found);
+#define tinker_f_tbiaschange tbiaschange_
+int tbiashaschg_();
+#define tinker_f_tbiashaschg tbiashaschg_
+void prttbiaslog_();
+#define tinker_f_prttbiaslog prttbiaslog_
 void savetbias_();
 #define tinker_f_savetbias savetbias_
 void tbiascorr_();
@@ -3264,7 +3284,7 @@ void tbiasrows_(char* fname, int* nrow, int* kstep, double* time, double* lmda, 
 inline void tinker_f_tbiasrows(tinker_fchars fname, int* nrow, int* kstep, double* time, double* lmda, double* ener, double* vost, int* nbad, int* lastbad, tinker_fchars badrec) {
     return tbiasrows_(fname.string, nrow, kstep, time, lmda, ener, vost, nbad, lastbad, badrec.string, fname.capacity, badrec.capacity);
 }
-void tbiassum_(int* n, double* b, double* v, double* kt, double* amax, double* asum, double* asum2, double* vmax, double* vsum);
+void tbiassum_(int* n, double* b, double* v, double* kt, double* s);
 #define tinker_f_tbiassum tbiassum_
 void tbiaslse_(double* xmax, double* xsum, double* ymax, double* ysum, double* kt);
 #define tinker_f_tbiaslse tbiaslse_

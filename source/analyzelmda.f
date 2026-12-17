@@ -2308,19 +2308,23 @@ c     the error comes from bootstrap trials that resample contiguous
 c     blocks of the samples of a window, so it does account for
 c     correlation shorter than a block
 c
+c     the running correction after each sample is written to a time
+c     series file by "tbiasseries"
+c
 c
       subroutine tbiascalc (histfile)
       use iounit
       use units
       implicit none
       integer i,j,k,m,n
-      integer ibias,ifree
+      integer ibias,ifree,iser
       integer nrow,nwin,nall
       integer nblk,nbst,ibst
       integer maxblk,lo,hi
       integer nq,nr,nbin,ib
       integer intv,nrec,nbad
       integer barnbst
+      integer tbiasbin
       integer freeunit
       integer trimtext
       integer, allocatable :: kstep(:)
@@ -2330,14 +2334,15 @@ c
       integer, allocatable :: wrow(:)
       integer, allocatable :: wblk(:)
       real*8 temp,kt,skip
-      real*8 dt,ratio,tol,lmda
-      real*8 amax,as,as2,wmax,ws
-      real*8 kasum2
+      real*8 dt,ratio,tol
       real*8 cb,bsum,bsum2
+      real*8 s(5)
+      real*8 tbiascw
       real*8 dc,dcse
       real*8 barsd,random
       real*8, allocatable :: rtime(:)
       real*8, allocatable :: rlmda(:)
+      real*8, allocatable :: rwl(:)
       real*8, allocatable :: rener(:)
       real*8, allocatable :: rvost(:)
       real*8, allocatable :: vals(:)
@@ -2346,12 +2351,9 @@ c
       real*8, allocatable :: wc(:)
       real*8, allocatable :: wess(:)
       real*8, allocatable :: wse(:)
-      real*8, allocatable :: kamax(:)
-      real*8, allocatable :: kasum(:)
-      real*8, allocatable :: kwmax(:)
-      real*8, allocatable :: kwsum(:)
+      real*8, allocatable :: ksum(:,:)
       logical exist,found,lastbad
-      logical isbias,binned,endbin
+      logical isbias,binned
       character*4 smode
       character*6 wname
       character*240 record
@@ -2359,6 +2361,7 @@ c
       character*240 badrec
       character*240 biasfile
       character*240 freefile
+      character*240 serfile
       character*(*) histfile
       external random
 c
@@ -2409,11 +2412,12 @@ c
       end if
       kt = gasconst * temp
 c
-c     a lambda that moves during the run is split into bins
+c     a lambda that moves during the run is split into bins, as
+c     many as TORSION-BIAS-NBIN gives unless the command line does
 c
       binned = (smode.eq.'OST ' .or. smode.eq.'META'
      &             .or. smode.eq.'ABF ')
-      nbin = 20
+      call tbiasnbin (nbin)
       if (binned) then
          call nextarg (string,exist)
          if (exist)  read (string,*,err=90,end=90)  nbin
@@ -2426,6 +2430,7 @@ c
       allocate (kstep(nrec))
       allocate (rtime(nrec))
       allocate (rlmda(nrec))
+      allocate (rwl(nrec))
       allocate (rener(nrec))
       allocate (rvost(nrec))
       allocate (rwin(nrec))
@@ -2457,6 +2462,8 @@ c
       do i = 1, nall
          if (rtime(i) .gt. skip) then
             nrow = nrow + 1
+            kstep(nrow) = kstep(i)
+            rtime(nrow) = rtime(i)
             rlmda(nrow) = rlmda(i)
             rener(nrow) = rener(i)
             rvost(nrow) = rvost(i)
@@ -2469,22 +2476,23 @@ c
          call fatal
       end if
 c
-c     replace a moving lambda by the center of its bin
+c     the window of each sample is its lambda, or the center of its
+c     bin when lambda moves
 c
-      if (binned) then
-         do i = 1, nrow
-            lmda = min(1.0d0,max(0.0d0,rlmda(i)))
-            ib = min(nbin,int(lmda*dble(nbin))+1)
-            rlmda(i) = (dble(ib)-0.5d0) / dble(nbin)
-         end do
-      end if
+      do i = 1, nrow
+         rwl(i) = rlmda(i)
+         if (binned) then
+            ib = tbiasbin (rlmda(i),nbin)
+            rwl(i) = (dble(ib)-0.5d0) / dble(nbin)
+         end if
+      end do
 c
 c     find the windows from the lambda values of the samples
 c
       tol = 1.0d-6
       nwin = 0
       do i = 1, nrow
-         call addlmdawin (rlmda(i),tol,nwin,wlmda)
+         call addlmdawin (rwl(i),tol,nwin,wlmda)
       end do
       call sortlmdawin (nwin,wlmda)
 c
@@ -2497,15 +2505,12 @@ c
       allocate (wess(nwin))
       allocate (wse(nwin))
       allocate (wblk(nwin))
-      allocate (kamax(maxblk))
-      allocate (kasum(maxblk))
-      allocate (kwmax(maxblk))
-      allocate (kwsum(maxblk))
+      allocate (ksum(5,maxblk))
 c
 c     assign each sample to its window, count those of each and
 c     list the samples of each window in file order
 c
-      call grouplmdawin (nrow,rlmda,tol,nwin,wlmda,rwin,wcnt,
+      call grouplmdawin (nrow,rwl,tol,nwin,wlmda,rwin,wcnt,
      &                   woff,wrow)
 c
 c     find the correction and effective sample size of each window,
@@ -2518,16 +2523,15 @@ c
             vals(k) = rener(wrow(woff(j)+k))
             vwgt(k) = rvost(wrow(woff(j)+k))
          end do
-         call tbiassum (n,vals,vwgt,kt,amax,as,as2,wmax,ws)
-         wc(j) = -amax - kt*log(as) + wmax + kt*log(ws)
-         wess(j) = as * as / as2
+         call tbiassum (n,vals,vwgt,kt,s)
+         wc(j) = tbiascw (s,kt)
+         wess(j) = s(2)**2 / s(3)
          nblk = min(maxblk,n)
          wblk(j) = nblk
          wse(j) = 0.0d0
          if (nblk .ge. 2) then
 c
-c     block i ends at sample i*n/nblk, found without overflow; the
-c     block sums of squares are not needed
+c     block i ends at sample i*n/nblk, found without overflow
 c
             nq = n / nblk
             nr = mod(n,nblk)
@@ -2535,8 +2539,7 @@ c
             do i = 1, nblk
                lo = hi + 1
                hi = i*nq + (i*nr)/nblk
-               call tbiassum (hi-lo+1,vals(lo),vwgt(lo),kt,kamax(i),
-     &                        kasum(i),kasum2,kwmax(i),kwsum(i))
+               call tbiassum (hi-lo+1,vals(lo),vwgt(lo),kt,ksum(1,i))
             end do
             bsum = 0.0d0
             bsum2 = 0.0d0
@@ -2545,16 +2548,12 @@ c
                   m = int(dble(nblk)*random()) + 1
                   if (m .gt. nblk)  m = nblk
                   if (i .eq. 1) then
-                     amax = kamax(m)
-                     as = kasum(m)
-                     wmax = kwmax(m)
-                     ws = kwsum(m)
+                     s = ksum(:,m)
                   else
-                     call tbiaslse (amax,as,kamax(m),kasum(m),kt)
-                     call tbiaslse (wmax,ws,kwmax(m),kwsum(m),kt)
+                     call tbiasmerge (s,ksum(1,m),kt)
                   end if
                end do
-               cb = -amax - kt*log(as) + wmax + kt*log(ws)
+               cb = tbiascw (s,kt)
                bsum = bsum + cb
                bsum2 = bsum2 + cb*cb
             end do
@@ -2626,7 +2625,7 @@ c
      &              'Effective',4x,'Correction',7x,'+/-',/)
          do j = 1, nwin
             k = j
-            if (binned)  k = nint(wlmda(j)*dble(nbin)+0.5d0)
+            if (binned)  k = tbiasbin (wlmda(j),nbin)
             if (wblk(j) .ge. 2) then
                write (ifree,300)  k,wlmda(j),wcnt(j),wess(j),wc(j),
      &                            wse(j)
@@ -2637,21 +2636,12 @@ c
             end if
          end do
 c
-c     the change in correction from the lowest to highest lambda,
-c     which added to a free energy change found under the bias gives
-c     the free energy change of the unbiased force field; for bins
-c     it needs samples in the bins at both ends of lambda
+c     the change in correction from the lowest to highest sampled
+c     lambda, which added to a free energy change found under the
+c     bias over the same range gives that of the unbiased force
+c     field; the lowest and highest lambda show the range covered
 c
-         endbin = .true.
-         if (binned) then
-            endbin = (nint(wlmda(1)*dble(nbin)+0.5d0) .eq. 1 .and.
-     &                nint(wlmda(nwin)*dble(nbin)+0.5d0) .eq. nbin)
-         end if
-         if (.not. endbin) then
-            write (ifree,315)
-  315       format (/,' Correction Change Needs Samples in the Bins',
-     &                 ' at Lambda 0 and 1')
-         else if (nwin .ge. 2) then
+         if (nwin .ge. 2) then
             write (ifree,320)  wlmda(1),wlmda(nwin)
   320       format (/,' Lowest Lambda',23x,f12.4,
      &              /,' Highest Lambda',22x,f12.4)
@@ -2671,14 +2661,24 @@ c
 c     close the output file and report its name
 c
       close (unit=ifree)
+c
+c     write the running correction after each sample
+c
+      call lmdaopen ('series',iser,serfile)
+      call tbiasseries (iser,temp,smode,binned,nbin,nrow,kstep,rtime,
+     &                  rlmda,rener,rvost,rwin,nwin,wlmda)
+      close (unit=iser)
       write (iout,350)  freefile(1:trimtext(freefile))
   350 format (/,' Bias Correction Written To :  ',a)
+      write (iout,360)  serfile(1:trimtext(serfile))
+  360 format (' Time Series Written To :  ',a)
 c
 c     perform deallocation of some local arrays
 c
       deallocate (kstep)
       deallocate (rtime)
       deallocate (rlmda)
+      deallocate (rwl)
       deallocate (rener)
       deallocate (rvost)
       deallocate (rwin)
@@ -2692,10 +2692,168 @@ c
       deallocate (wess)
       deallocate (wse)
       deallocate (wblk)
-      deallocate (kamax)
-      deallocate (kasum)
-      deallocate (kwmax)
-      deallocate (kwsum)
+      deallocate (ksum)
+      return
+      end
+c
+c
+c     ###############################################################
+c     ##                                                           ##
+c     ##  subroutine tbiasseries  --  bias correction time series  ##
+c     ##                                                           ##
+c     ###############################################################
+c
+c
+c     "tbiasseries" writes the "nrow" bias samples used by
+c     "tbiascalc", in file order, each followed by the running
+c     correction and effective sample size of its lambda window or
+c     bin over the samples so far; the lambda is listed unless it
+c     is fixed, the g kernel bias only for orthogonal space
+c     tempering, and the window or bin number when there is more
+c     than one or lambda moves, along with the running change in
+c     correction from the lowest to the highest lambda sampled so
+c     far when there is more than one window, shown as n/a until a
+c     second window has samples
+c
+c     note "rwin" gives the window of each sample among the "nwin"
+c     windows or bin centers of "wl", in order of increasing lambda,
+c     so the last value for each window is its final correction
+c
+c
+      subroutine tbiasseries (iunit,temp,smode,binned,nbin,nrow,
+     &                        kstep,time,lmda,ener,vost,rwin,nwin,wl)
+      use units
+      implicit none
+      integer i,j,k,p
+      integer klo,khi
+      integer iunit,nbin
+      integer tbiasbin
+      integer nrow,nwin
+      integer kstep(*)
+      integer rwin(*)
+      integer, allocatable :: wcnt(:)
+      real*8 temp,kt,dc
+      real*8 tbiascw
+      real*8 time(*)
+      real*8 lmda(*)
+      real*8 ener(*)
+      real*8 vost(*)
+      real*8 wl(*)
+      real*8, allocatable :: wsum(:,:)
+      logical binned
+      logical lcol,ocol
+      logical wcol,ccol
+      character*4 smode
+      character*240 line
+c
+c
+c     choose the columns written for this kind of run
+c
+      lcol = (smode .ne. 'NONE')
+      ocol = (smode .eq. 'OST ')
+      wcol = (nwin.gt.1 .or. binned)
+      ccol = (nwin .ge. 2)
+c
+c     write the temperature and the column labels
+c
+      kt = gasconst * temp
+      write (iunit,10)  temp
+   10 format (/,' Torsion Bias Time Series :',
+     &        //,3x,'Temperature Used',6x,1p,d20.10,' K')
+      if (binned) then
+         write (iunit,20)  nbin
+   20    format (3x,'Lambda Bins',11x,i20)
+      end if
+      line = '    Sample        Step     Time (ps)'
+      p = 36
+      if (lcol) then
+         line(p+1:p+12) = '      Lambda'
+         p = p + 12
+      end if
+      line(p+1:p+20) = '         Bias Energy'
+      p = p + 20
+      if (ocol) then
+         line(p+1:p+20) = '            OST Bias'
+         p = p + 20
+      end if
+      if (wcol) then
+         line(p+1:p+8) = '  Window'
+         if (binned)  line(p+1:p+8) = '     Bin'
+         p = p + 8
+      end if
+      line(p+1:p+32) = '          Correction   Effective'
+      p = p + 32
+      if (ccol) then
+         line(p+1:p+20) = '   Correction Change'
+         p = p + 20
+      end if
+      write (iunit,30)  line(1:p)
+   30 format (/,a,/)
+c
+c     perform dynamic allocation of some local arrays
+c
+      allocate (wcnt(nwin))
+      allocate (wsum(5,nwin))
+      do j = 1, nwin
+         wcnt(j) = 0
+      end do
+c
+c     add each sample to its window and write the running values,
+c     where the windows are in order of lambda, so the lowest and
+c     highest sampled so far follow from the window of each sample
+c
+      klo = nwin + 1
+      khi = 0
+      do i = 1, nrow
+         j = rwin(i)
+         call tbiasacc (ener(i),vost(i),kt,wcnt(j),wsum(1,j))
+         klo = min(klo,j)
+         khi = max(khi,j)
+         line = ' '
+         write (line(1:36),40)  i,kstep(i),time(i)
+   40    format (i10,i12,f14.4)
+         p = 36
+         if (lcol) then
+            write (line(p+1:p+12),50)  lmda(i)
+   50       format (f12.6)
+            p = p + 12
+         end if
+         write (line(p+1:p+20),60)  ener(i)
+   60    format (1p,d20.10)
+         p = p + 20
+         if (ocol) then
+            write (line(p+1:p+20),60)  vost(i)
+            p = p + 20
+         end if
+         if (wcol) then
+            k = j
+            if (binned)  k = tbiasbin (wl(j),nbin)
+            write (line(p+1:p+8),70)  k
+   70       format (i8)
+            p = p + 8
+         end if
+         write (line(p+1:p+20),60)  tbiascw(wsum(1,j),kt)
+         p = p + 20
+         write (line(p+1:p+12),80)  wsum(2,j)**2/wsum(3,j)
+   80    format (f12.1)
+         p = p + 12
+         if (ccol) then
+            if (khi .gt. klo) then
+               dc = tbiascw(wsum(1,khi),kt) - tbiascw(wsum(1,klo),kt)
+               write (line(p+1:p+20),60)  dc
+            else
+               line(p+1:p+20) = '                 n/a'
+            end if
+            p = p + 20
+         end if
+         write (iunit,90)  line(1:p)
+   90    format (a)
+      end do
+c
+c     perform deallocation of some local arrays
+c
+      deallocate (wcnt)
+      deallocate (wsum)
       return
       end
 c

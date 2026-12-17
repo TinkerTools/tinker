@@ -226,6 +226,10 @@ c
          end if
       end if
 c
+c     print the running correction for any torsional bias
+c
+      call prttbiaslog
+c
 c     print the acceptance of any Monte Carlo lambda moves
 c
       if (use_lmdamc .and. (use_ostdyn .or. use_metadyn

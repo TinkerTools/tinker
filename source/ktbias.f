@@ -15,13 +15,15 @@ c
 c     "ktbias" reads the "torsion-bias" keywords and assigns a bias
 c     to each torsional angle whose atom classes match a line, or
 c     whose atoms a line gives, along with the number of dynamics
-c     steps between samples of the bias
+c     steps between samples of the bias and the number of lambda
+c     bins for its running correction when lambda moves
 c
 c     keywords:
 c
 c     TORSION-BIAS   [cla]  [clb]  [clc]  [cld]  [V1  ph1  n1  ...]
 c     TORSION-BIAS   [-ia]  [-ib]  [-ic]  [-id]  [V1  ph1  n1  ...]
 c     TORSION-BIAS-INTERVAL  [steps]
+c     TORSION-BIAS-NBIN  [bins]
 c     TORTORS-BIAS   [cla]  [clb]  [clc]  [cld]  [cle]  [nx]  [ny]
 c     TORTORS-BIAS   [-ia]  [-ib]  [-ic]  [-id]  [-ie]  [nx]  [ny]
 c
@@ -97,6 +99,10 @@ c
       ntbterm = 0
       tbiasrun = .false.
       tbiasint = 100
+c
+c     get the number of lambda bins for the running correction
+c
+      call tbiasnbin (tbnbin)
 c
 c     nothing is assigned when the torsional bias term is off
 c

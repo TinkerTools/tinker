@@ -49,6 +49,8 @@ c
      &   call test_tbias_add
       if (.not. skiptest(tname//'_append','tbias',1))
      &   call test_tbias_append
+      if (.not. skiptest(tname//'_running','tbias',1))
+     &   call test_tbias_running
       if (.not. skiptest(tname//'_window','tbias',2))
      &   call test_tbias_window
       if (.not. skiptest(tname//'_refuse','tbias',3))
@@ -729,9 +731,10 @@ c     "test_tbias_add" stores more given samples than the first
 c     allocation of the sample buffer holds, in a run continued from
 c     an earlier one, and checks that every sample is kept across the
 c     growth of the buffer with its step offset, that the bias energy
-c     component is left alone, that the running average matches the
-c     direct average of the samples, and that the bias file rows give
-c     the step, time, lambda, bias energy and OST bias of each sample
+c     component is left alone, that each lambda keeps its own running
+c     correction across the growth of the window arrays, and that the
+c     bias file rows give the step, time, lambda, bias energy and OST
+c     bias of each sample
 c
 c
       subroutine test_tbias_add
@@ -744,9 +747,8 @@ c
       parameter (nadd=70)
       integer i,k,nrow
       integer krow(4)
-      real*8 kt,corr,cref
+      real*8 corr
       real*8 dstep,dlmda,dener,dvost
-      real*8 tbias_avgref
       real*8 tbiascval
       real*8 b(nadd),tab(5,nadd)
       logical found
@@ -798,12 +800,18 @@ c
       call assert_real (dener,0.0d0,0.0d0,tname//' energies kept')
       call assert_real (dvost,0.0d0,0.0d0,tname//' OST biases kept')
 c
-c     the running sum must match the direct exponential average
+c     each lambda has its own window, at the lambda as the file
+c     records it, past the first allocation of the window arrays,
+c     and the latest holds the last sample alone, whose OST weight
+c     cancels
 c
-      kt = gasconst * 300.0d0
-      cref = tbias_avgref (nadd,b,kt)
+      call assert_logical (nadd.gt.tbnbin,.true.,
+     &                     tname//' window arrays must grow')
+      call assert_int (ntbwin,nadd,tname//' one window per lambda')
+      call assert_real (tbwlmda(nadd),0.01d0*dble(nadd),1.0d-12,
+     &                  tname//' last window lambda')
       corr = tbiascval ()
-      call assert_real (corr,cref,1.0d-12,tname//' running average')
+      call assert_real (corr,-b(nadd),1.0d-12,tname//' latest window')
 c
 c     the samples are written to the bias file
 c
@@ -846,8 +854,10 @@ c     would sample, that a record cut short without a line end is
 c     removed before new samples are appended, that a history with no
 c     earlier steps starts a new version of the file, that a history
 c     with earlier steps but no bias file starts one after its steps,
-c     and that the bias terms in the file header must match those in
-c     use
+c     that the samples already in a continued file count toward the
+c     running correction and are printed at the end of a run before
+c     any new sample, and that the bias terms in the file header must
+c     match those in use
 c
 c
       subroutine test_tbias_append
@@ -857,8 +867,12 @@ c
       use tbias
       implicit none
       integer istep,nrow,unit
+      integer k,n
+      real*8 wl0,c0
       integer freeunit
       real*8 tab(5,10)
+      real*8 tbiascw
+      real*8 tbias_avgref
       logical found,exist
       logical tbiasmatch
       character*80 add(4)
@@ -895,12 +909,25 @@ c
       call prttbiashead (0.001d0)
       call assert_int (tbstep0,10,tname//' last step')
       call assert_real (tbtime0,0.010d0,1.0d-12,tname//' last time')
+      call assert_int (ntbwin,1,tname//' file rows pooled bins')
+      call assert_int (tbwcnt(1),2,tname//' file rows pooled')
+      call assert_int (ntbsamp,0,tname//' file rows not run samples')
+      call tbias_endrow (1,k,wl0,n,c0,found)
+      call assert_logical (found,.true.,tname//' end table unsampled')
+      call assert_int (n,2,tname//' end table file samples')
       call tbiasdyn (5)
       call savetbias
       inquire (file='trpcage.bias_2',exist=exist)
       call assert_logical (exist,.false.,tname//' same file')
       call tbias_table ('trpcage.bias',10,nrow,tab,found)
       call assert_int (nrow,3,tname//' appended rows')
+c
+c     the running correction covers the earlier and new samples
+c
+      call assert_int (tbwcnt(1),3,tname//' pooled with new sample')
+      call assert_real (tbiascw(tbwsum(1,1),tbkt),
+     &                  tbias_avgref(nrow,tab(4,1:nrow),tbkt),1.0d-6,
+     &                  tname//' pooled correction')
       call assert_real (tab(1,nrow),15.0d0,0.0d0,
      &                  tname//' appended step')
       call assert_real (tab(2,nrow),0.015d0,1.0d-12,
@@ -987,6 +1014,248 @@ c
       lmdasampmode = 'NONE'
       call popdir
       call tnist_clean ('tbias_append')
+      call final
+      return
+      end
+c
+c
+c     ##########################################################
+c     ##                                                      ##
+c     ##  subroutine test_tbias_running  --  running windows  ##
+c     ##                                                      ##
+c     ##########################################################
+c
+c
+c     "test_tbias_running" stores given samples in an OST run, whose
+c     samples fall in 20 lambda bins weighted by the g kernel bias,
+c     and in a TI run over a schedule of three windows, and checks
+c     the running correction and effective size of each bin or
+c     window against direct sums over its samples, that the change
+c     in correction runs between the lowest and highest lambda
+c     sampled so far, printed as n/a until two bins or windows hold
+c     samples, at each number of printed digits, that the end table
+c     lists the windows in order of lambda, that a lambda just below
+c     a bin edge falls in the bin of the lambda the file records,
+c     that TORSION-BIAS-NBIN sets the bins, and that a single bin
+c     has no change in correction
+c
+c     the OST samples are those of tb_ost.bias in test_tbias_analyze
+c
+c
+      subroutine test_tbias_running
+      use bath
+      use dlmda
+      use inform
+      use tbias
+      use units
+      implicit none
+      integer i,k,n
+      integer idig,dsave
+      integer ndig(3)
+      real*8 kt,dc,c1,ess
+      real*8 wl0,c0
+      real*8 value,err,tol
+      real*8 sl(6),sb(6),sv(6)
+      real*8 tbiascw
+      logical found
+      character*80 add(4)
+      character*(*) tname
+      parameter (tname='test_tbias_running')
+      data sl  / 0.0d0, 0.01d0, 0.5d0, 0.99d0, 0.99d0, 1.0d0 /
+      data sb  / 0.0d0, 1.0d0, 0.0d0, 2.0d0, 2.0d0, 2.0d0 /
+      data sv  / 0.0d0, 1.0d0, 0.0d0, 0.0d0, 0.5d0, 3.0d0 /
+      data ndig  / 4, 6, 8 /
+c
+c
+      call tbias_scratch ('tbias_running')
+      add(1) = 'tbiasterm only'
+      add(2) = 'torsion-bias 3 1 2 3 2.0 180.0 2'
+      call tbias_load (2,add)
+      kelvin = 300.0d0
+      kt = gasconst * 300.0d0
+c
+c     an OST run splits the samples into lambda bins
+c
+      use_ostdyn = .true.
+      lmdasampmode = 'OST'
+      lmdastep = 0
+      call prttbiashead (0.001d0)
+      call assert_logical (tbbinned,.true.,tname//' OST binned')
+      call assert_int (tbnbin,20,tname//' default bins')
+      do i = 1, 2
+         call tbiasadd (i,sl(i),sb(i),sv(i))
+      end do
+      call tbiaschange (dc,found)
+      call assert_logical (found,.false.,tname//' one bin')
+      dsave = digits
+      do idig = 1, 3
+         digits = ndig(idig)
+         call tbias_logchg ('n/a',found)
+         call assert_logical (found,.true.,tname//' OST log n/a')
+      end do
+c
+c     a second bin gives the change between the sampled bins, which
+c     is printed to the precision of the other values
+c
+      call tbiasadd (3,sl(3),sb(3),sv(3))
+      call tbias_wref (2,sb(1),sv(1),kt,c1,ess)
+      call tbiaschange (dc,found)
+      call assert_logical (found,.true.,tname//' two bins')
+      call assert_real (dc,-c1,1.0d-12,tname//' partial change')
+      do idig = 1, 3
+         digits = ndig(idig)
+         tol = 0.6d0 * 10.0d0**(-ndig(idig))
+         call tbias_capture ('log')
+         call barfind ('tbias_capture.txt','Correction Change',found,
+     &                 value,err)
+         call assert_real (value,-c1,tol,tname//' OST log change')
+         call barfind ('tbias_capture.txt',' Bias Correction  ',found,
+     &                 value,err)
+         call assert_real (value,0.0d0,tol,tname//' OST log value')
+         call fephas ('tbias_capture.txt','kcal/mol',found)
+         call assert_logical (found,.true.,tname//' OST log units')
+      end do
+      digits = dsave
+      do i = 4, 6
+         call tbiasadd (i,sl(i),sb(i),sv(i))
+      end do
+      call assert_int (ntbwin,3,tname//' OST bins')
+      call assert_int (tbwlast,3,tname//' OST latest bin')
+      call assert_real (tbwlmda(1),0.025d0,1.0d-12,
+     &                  tname//' OST bin center')
+      call assert_int (tbwcnt(1),2,tname//' OST bin 1 samples')
+      call assert_int (tbwcnt(3),3,tname//' OST bin 20 samples')
+c
+c     each bin matches the direct sums over its samples
+c
+      call tbias_wref (2,sb(1),sv(1),kt,c1,ess)
+      call assert_real (tbiascw(tbwsum(1,1),kt),c1,1.0d-12,
+     &                  tname//' OST bin 1 correction')
+      call assert_real (tbwsum(2,1)**2/tbwsum(3,1),ess,1.0d-12,
+     &                  tname//' OST bin 1 size')
+      call assert_real (c1,-kt*log((1.0d0+exp(2.0d0/kt))
+     &                     /(1.0d0+exp(1.0d0/kt))),1.0d-12,
+     &                  tname//' OST bin 1 closed form')
+      call tbias_wref (3,sb(4),sv(4),kt,c0,ess)
+      call assert_real (tbiascw(tbwsum(1,3),kt),c0,1.0d-12,
+     &                  tname//' OST bin 20 correction')
+      call assert_real (tbwsum(2,3)**2/tbwsum(3,3),ess,1.0d-12,
+     &                  tname//' OST bin 20 size')
+      call tbiaschange (dc,found)
+      call assert_logical (found,.true.,tname//' OST change found')
+      call assert_real (dc,-2.0d0-c1,1.0d-12,tname//' OST change')
+c
+c     a TI run keeps one window per lambda, listed as first sampled,
+c     and finds the change once two windows hold samples
+c
+      tbiasrun = .false.
+      use_ostdyn = .false.
+      lmdasampmode = 'TI'
+      if (allocated(lmdawinlist))  deallocate (lmdawinlist)
+      allocate (lmdawinlist(3))
+      nlmdawin = 3
+      lmdawinlist(1) = 1.0d0
+      lmdawinlist(2) = 0.5d0
+      lmdawinlist(3) = 0.0d0
+      call prttbiashead (0.001d0)
+      call assert_logical (tbbinned,.false.,tname//' TI windows')
+      call tbiasadd (1,1.0d0,2.0d0,0.0d0)
+      call tbiaschange (dc,found)
+      call assert_logical (found,.false.,tname//' one window')
+      call tbias_logchg ('n/a',found)
+      call assert_logical (found,.true.,tname//' TI log n/a')
+      call tbiasadd (2,0.5d0,0.5d0,0.0d0)
+      call tbiaschange (dc,found)
+      call assert_logical (found,.true.,tname//' two windows')
+      call assert_real (dc,-1.5d0,1.0d-12,tname//' TI partial change')
+      call tbiasadd (3,0.0d0,0.0d0,0.0d0)
+      call tbiasadd (4,0.0d0,1.0d0,0.0d0)
+      call assert_int (ntbwin,3,tname//' TI window count')
+      call tbiaschange (dc,found)
+      call assert_logical (found,.true.,tname//' TI change found')
+      c1 = -kt * log(0.5d0*(1.0d0+exp(1.0d0/kt)))
+      call assert_real (dc,-2.0d0-c1,1.0d-12,tname//' TI change')
+      call tbias_logchg ('kcal/mol',found)
+      call assert_logical (found,.true.,tname//' TI log change')
+c
+c     the end table lists the windows in lambda order, leaving the
+c     running sums in the order the windows were first sampled
+c
+      call assert_int (tbwlast,3,tname//' TI latest window')
+      call tbias_endrow (1,k,wl0,n,c0,found)
+      call assert_logical (found,.true.,tname//' end table')
+      call assert_real (wl0,0.0d0,0.0d0,tname//' end first lambda')
+      call assert_int (n,2,tname//' end first samples')
+      call assert_real (c0,c1,1.0d-4,tname//' end first correction')
+      call tbias_endrow (3,k,wl0,n,c0,found)
+      call assert_real (wl0,1.0d0,0.0d0,tname//' end last lambda')
+      call assert_int (tbwlast,3,tname//' end keeps latest window')
+      call assert_real (tbwlmda(1),1.0d0,0.0d0,
+     &                  tname//' end keeps window order')
+c
+c     a lambda just below a bin edge is written to the file as the
+c     edge itself, which starts the next bin, so the running
+c     correction puts it in that bin too
+c
+      tbiasrun = .false.
+      lmdasampmode = 'OST'
+      use_ostdyn = .true.
+      call prttbiashead (0.001d0)
+      call tbiasadd (1,0.04999996d0,1.0d0,0.0d0)
+      call assert_int (ntbwin,1,tname//' edge bin count')
+      call assert_real (tbwlmda(1),0.075d0,1.0d-12,
+     &                  tname//' edge sample in next bin')
+      use_ostdyn = .false.
+c
+c     the keyword sets two bins, which split the OST samples in half
+c
+      tbiasrun = .false.
+      call final
+      add(3) = 'torsion-bias-nbin 2'
+      call tbias_load (3,add)
+      call assert_int (tbnbin,2,tname//' keyword bins')
+      kelvin = 300.0d0
+      use_ostdyn = .true.
+      lmdasampmode = 'OST'
+      call prttbiashead (0.001d0)
+      do i = 1, 6
+         call tbiasadd (i,sl(i),sb(i),sv(i))
+      end do
+      call assert_int (ntbwin,2,tname//' keyword bin count')
+      call assert_real (tbwlmda(2),0.75d0,1.0d-12,
+     &                  tname//' keyword bin center')
+      call tbias_wref (4,sb(3),sv(3),kt,c0,ess)
+      call assert_real (tbiascw(tbwsum(1,2),kt),c0,1.0d-12,
+     &                  tname//' keyword bin correction')
+      tbiasrun = .false.
+      use_ostdyn = .false.
+      call final
+      add(3) = 'torsion-bias-nbin 0'
+      call tbias_load (3,add)
+      call assert_int (tbnbin,1,tname//' keyword bins reset')
+      kelvin = 300.0d0
+      use_ostdyn = .true.
+      lmdasampmode = 'OST'
+      call prttbiashead (0.001d0)
+      do i = 1, 6
+         call tbiasadd (i,sl(i),sb(i),sv(i))
+      end do
+      call assert_int (ntbwin,1,tname//' single bin count')
+      call tbiaschange (dc,found)
+      call assert_logical (found,.false.,tname//' single bin change')
+      call tbias_capture ('log')
+      call fephas ('tbias_capture.txt','Correction Change',found)
+      call assert_logical (found,.false.,tname//' single bin no line')
+      call tbias_capture ('end')
+      call fephas ('tbias_capture.txt','Needs Samples',found)
+      call assert_logical (found,.false.,tname//' single bin no need')
+      call fephas ('tbias_capture.txt','Correction Change',found)
+      call assert_logical (found,.false.,tname//' single bin no end')
+      tbiasrun = .false.
+      use_ostdyn = .false.
+      lmdasampmode = 'NONE'
+      call popdir
+      call tnist_clean ('tbias_running')
       call final
       return
       end
@@ -1248,9 +1517,10 @@ c
 c
 c     "test_tbias_dynamic" runs short dynamics with a bias and checks
 c     the bias file header and samples, that the printed correction
-c     matches the samples in the file, that a second run writes a new
-c     version of the file, and that a run at constant energy writes
-c     the samples but prints no correction
+c     matches the samples in the file, that each saved frame prints
+c     the running correction of the samples so far, that a second
+c     run writes a new version of the file, and that a run at
+c     constant energy writes the samples but prints no correction
 c
 c
       subroutine test_tbias_dynamic
@@ -1261,6 +1531,8 @@ c
       real*8 kt,cref
       real*8 tbias_avgref
       real*8 tab(5,10)
+      real*8 vlog(10)
+      integer nlog
       logical found,exist
       character*(*) tname
       parameter (tname='test_tbias_dynamic')
@@ -1290,6 +1562,18 @@ c
       call barfind ('out.txt','Bias Correction :',found,value,err)
       call assert_logical (found,.true.,tname//' correction printed')
       call assert_real (value,cref,1.0d-4,tname//' correction value')
+c
+c     the frames saved at steps 10 and 20 print the running value
+c
+      call tbias_logvals ('out.txt',' Bias Correction     ',10,nlog,
+     &                    vlog)
+      call assert_int (nlog,2,tname//' frame corrections')
+      call assert_real (vlog(1),tbias_avgref(2,tab(4,1:2),kt),
+     &                  1.0d-4,tname//' first frame correction')
+      call assert_real (vlog(2),cref,1.0d-4,
+     &                  tname//' last frame correction')
+      call fephas ('out.txt','Correction Change',found)
+      call assert_logical (found,.false.,tname//' fixed lambda change')
 c
 c     a second run keeps the first file and starts a new version
 c
@@ -1328,7 +1612,8 @@ c     answers: two samples at 300 K whose correction and effective
 c     sample size have closed forms, the same file with the first
 c     sample skipped, two lambda windows of constant bias, lambda
 c     bins of a moving lambda with and without OST weights, and a
-c     file with no samples, which is refused
+c     file with no samples, which is refused; the time series of
+c     each holds the running values, ending at the final ones
 c
 c     tb_two.bias holds biases 0 and 1 at times 0.1 and 0.2 ps, and
 c     tb_win.bias holds biases 0 and 0 at lambda 0 and 2 and 2 at
@@ -1348,6 +1633,8 @@ c
       real*8 c1,c2
       real*8 wl(4),wc(4)
       real*8 we(4),ws(4)
+      real*8 st(10,8)
+      integer nsr,nsc
       logical found
       character*4 mfile(2)
       data mfile  / 'meta', 'abf ' /
@@ -1377,6 +1664,12 @@ c
       call barfind ('tb_two.biasenergy','Bias Samples Used :',found,
      &              value,err)
       call assert_real (value,2.0d0,0.0d0,tname//' two used')
+      call tbias_sertab ('tb_two.series',8,nsr,nsc,st)
+      call assert_int (nsr,2,tname//' two series rows')
+      call assert_int (nsc,6,tname//' two series columns')
+      call assert_real (st(5,1),0.0d0,eps,tname//' two series first')
+      call assert_real (st(5,2),cref,eps,tname//' two series last')
+      call assert_real (st(6,2),eref,0.06d0,tname//' two series size')
 c
 c     the first sample skipped by time
 c
@@ -1388,6 +1681,10 @@ c
       call barfind ('tb_two.biasenergy','Bias Samples Used :',found,
      &              value,err)
       call assert_real (value,1.0d0,0.0d0,tname//' skip used')
+      call tbias_sertab ('tb_two.series',8,nsr,nsc,st)
+      call assert_int (nsr,1,tname//' skip series rows')
+      call assert_real (st(2,1),200.0d0,0.0d0,tname//' skip step')
+      call assert_real (st(5,1),-1.0d0,eps,tname//' skip series value')
       call lmdawipe ('tb_two')
 c
 c     one correction per lambda window, in order of lambda
@@ -1409,6 +1706,16 @@ c
       call barfind ('tb_win.biasenergy','Highest Lambda',found,
      &              value,err)
       call assert_real (value,1.0d0,eps,tname//' window highest')
+      call tbias_sertab ('tb_win.series',8,nsr,nsc,st)
+      call assert_int (nsr,4,tname//' window series rows')
+      call assert_int (nsc,9,tname//' window series columns')
+      call assert_real (st(4,3),1.0d0,eps,tname//' window lambda')
+      call assert_real (st(6,3),2.0d0,0.0d0,tname//' window series id')
+      call assert_real (st(9,2),1.0d99,0.0d0,
+     &                  tname//' window series no change')
+      call assert_real (st(7,4),-2.0d0,eps,tname//' window series last')
+      call assert_real (st(9,4),-2.0d0,eps,
+     &                  tname//' window series change')
       call lmdawipe ('tb_win')
 c
 c     OST samples in the default 20 bins, weighted by the OST bias
@@ -1431,9 +1738,22 @@ c
       call barfind ('tb_ost.biasenergy','Correction Change',found,
      &              value,err)
       call assert_real (value,-2.0d0-c1,eps,tname//' ost change')
-      call fephas ('tb_ost.biasenergy','Needs Samples in the Bins',
-     &             found)
-      call assert_logical (found,.false.,tname//' ost end bins found')
+c
+c     the series lists the OST bias, the bin and the running change
+c
+      call tbias_sertab ('tb_ost.series',8,nsr,nsc,st)
+      call assert_int (nsr,6,tname//' ost series rows')
+      call assert_int (nsc,10,tname//' ost series columns')
+      call assert_real (st(6,5),0.5d0,eps,tname//' ost series bias')
+      call assert_real (st(7,4),20.0d0,0.0d0,tname//' ost series bin')
+      call assert_real (st(8,2),c1,eps,tname//' ost series bin 1')
+      call assert_real (st(8,6),-2.0d0,eps,tname//' ost series bin 20')
+      call assert_real (st(10,2),1.0d99,0.0d0,
+     &                  tname//' ost series no change')
+      call assert_real (st(10,3),-c1,eps,
+     &                  tname//' ost series partial change')
+      call assert_real (st(10,4),-2.0d0-c1,eps,
+     &                  tname//' ost series change')
       call lmdawipe ('tb_ost')
 c
 c     the same samples in two bins given on the command line
@@ -1452,17 +1772,42 @@ c
       call assert_real (wc(2),c2,eps,tname//' ost two bin 2')
       call lmdawipe ('tb_ost')
 c
-c     no change in correction once the bin at lambda 0 is skipped
+c     with the bin at lambda 0 skipped, the change runs from the
+c     lowest bin that holds samples
 c
       call run_prog ('analyzelmda','6 tb_ost 0.25','out.txt',ist)
       call tbias_wins ('tb_ost.biasenergy',nwin,wl,we,wc,ws)
       call assert_int (nwin,2,tname//' ost skipped bin count')
-      call fephas ('tb_ost.biasenergy','Needs Samples in the Bins',
-     &             found)
-      call assert_logical (found,.true.,tname//' ost end bin needed')
-      call fephas ('tb_ost.biasenergy','Correction Change  ',found)
-      call assert_logical (found,.false.,tname//' ost no change')
+      call barfind ('tb_ost.biasenergy','Lowest Lambda',found,
+     &              value,err)
+      call assert_real (value,0.525d0,eps,tname//' ost skipped lowest')
+      call barfind ('tb_ost.biasenergy','Correction Change',found,
+     &              value,err)
+      call assert_real (value,-2.0d0,eps,tname//' ost skipped change')
+      call tbias_sertab ('tb_ost.series',8,nsr,nsc,st)
+      call assert_int (nsr,4,tname//' ost skipped series rows')
+      call assert_int (nsc,10,tname//' ost skipped series columns')
+      call assert_real (st(10,4),-2.0d0,eps,
+     &                  tname//' ost skipped series change')
       call lmdawipe ('tb_ost')
+c
+c     the keyfile sets the default number of bins, and the command
+c     line overrides it
+c
+      call execute_command_line ('cp tb_ost.bias tb_nbin.bias ; '//
+     &   'echo "torsion-bias-nbin 2" > tb_nbin.key')
+      call run_prog ('analyzelmda','6 tb_nbin','out.txt',ist)
+      call barfind ('tb_nbin.biasenergy','Lambda Bins :',found,
+     &              value,err)
+      call assert_real (value,2.0d0,0.0d0,tname//' keyfile bins')
+      call tbias_wins ('tb_nbin.biasenergy',nwin,wl,we,wc,ws)
+      call assert_real (wc(2),c2,eps,tname//' keyfile bin 2')
+      call run_prog ('analyzelmda','6 tb_nbin 0 4','out.txt',ist)
+      call barfind ('tb_nbin.biasenergy_2','Lambda Bins :',found,
+     &              value,err)
+      call assert_real (value,4.0d0,0.0d0,tname//' command line bins')
+      call lmdawipe ('tb_nbin')
+      call execute_command_line ('rm -f tb_nbin.bias tb_nbin.key')
 c
 c     metadynamics and adaptive biasing force bins, with no weights
 c
@@ -1479,6 +1824,12 @@ c
      &                     tname//' '//trim(mfile(i))//' bin 1')
          call assert_real (wc(2),-3.0d0,eps,
      &                     tname//' '//trim(mfile(i))//' bin 2')
+         call tbias_sertab ('tb_'//trim(mfile(i))//'.series',8,nsr,
+     &                      nsc,st)
+         call assert_int (nsc,9,
+     &                    tname//' '//trim(mfile(i))//' series columns')
+         call assert_real (st(9,2),-2.0d0,eps,
+     &                     tname//' '//trim(mfile(i))//' series change')
          call lmdawipe ('tb_'//trim(mfile(i)))
       end do
 c
@@ -2532,6 +2883,258 @@ c
          s = s + exp((b(i)-bmax)/kt)
       end do
       tbias_avgref = -bmax - kt*log(s/dble(n))
+      return
+      end
+c
+c
+c     #############################################################
+c     ##                                                         ##
+c     ##  subroutine tbias_capture  --  printed bias correction  ##
+c     ##                                                         ##
+c     #############################################################
+c
+c
+c     "tbias_capture" writes to the file tbias_capture.txt the
+c     running correction a saved frame prints, for "kind" of 'log',
+c     or that the end of a run prints, for "kind" of 'end'
+c
+c
+      subroutine tbias_capture (kind)
+      use iounit
+      implicit none
+      integer isave
+      integer freeunit
+      character*(*) kind
+c
+c
+      isave = iout
+      iout = freeunit ()
+      open (unit=iout,file='tbias_capture.txt',status='replace')
+      if (kind .eq. 'log')  call prttbiaslog
+      if (kind .eq. 'end')  call tbiascorr
+      close (unit=iout)
+      iout = isave
+      return
+      end
+c
+c
+c     ############################################################
+c     ##                                                        ##
+c     ##  subroutine tbias_logchg  --  printed change of a log  ##
+c     ##                                                        ##
+c     ############################################################
+c
+c
+c     "tbias_logchg" prints the running correction of the current
+c     bias samples to a file and reports whether its correction
+c     change line holds the given text
+c
+c
+      subroutine tbias_logchg (text,found)
+      implicit none
+      integer ios
+      integer unit,freeunit
+      logical found
+      character*(*) text
+      character*240 line
+c
+c
+      call tbias_capture ('log')
+      found = .false.
+      unit = freeunit ()
+      open (unit=unit,file='tbias_capture.txt',status='old')
+   10 continue
+      read (unit,'(a)',iostat=ios)  line
+      if (ios .ne. 0)  goto 20
+      if (index(line,'Correction Change') .ne. 0)
+     &   found = (index(line,text) .ne. 0)
+      goto 10
+   20 continue
+      close (unit=unit,status='delete')
+      return
+      end
+c
+c
+c     #########################################################
+c     ##                                                     ##
+c     ##  subroutine tbias_endrow  --  row of the end table  ##
+c     ##                                                     ##
+c     #########################################################
+c
+c
+c     "tbias_endrow" prints the end of run correction of the current
+c     bias samples to a file and returns row "irow" of its table of
+c     windows or bins: the number, lambda, sample count and running
+c     correction, with "found" set if the row exists
+c
+c
+      subroutine tbias_endrow (irow,k,wl,n,c,found)
+      implicit none
+      integer i,ios
+      integer irow,k,n
+      integer unit,freeunit
+      real*8 wl,c
+      logical found
+      character*240 line
+c
+c
+      call tbias_capture ('end')
+      found = .false.
+      k = 0
+      n = 0
+      wl = 0.0d0
+      c = 0.0d0
+      unit = freeunit ()
+      open (unit=unit,file='tbias_capture.txt',status='old')
+   10 continue
+      read (unit,'(a)',iostat=ios)  line
+      if (ios .ne. 0)  goto 20
+      if (index(line,'Lambda   Samples') .eq. 0)  goto 10
+      read (unit,'(a)',iostat=ios)  line
+      do i = 1, irow
+         read (unit,'(a)',iostat=ios)  line
+         if (ios.ne.0 .or. line.eq.' ')  goto 20
+      end do
+      read (line,*,iostat=ios)  k,wl,n,c
+      found = (ios .eq. 0)
+   20 continue
+      close (unit=unit,status='delete')
+      return
+      end
+c
+c
+c     ###########################################################
+c     ##                                                       ##
+c     ##  subroutine tbias_logvals  --  values of a log label  ##
+c     ##                                                       ##
+c     ###########################################################
+c
+c
+c     "tbias_logvals" returns the first number after the label on
+c     each line of a file containing the label, up to "maxv" values
+c
+c
+      subroutine tbias_logvals (fname,label,maxv,nv,vals)
+      implicit none
+      integer k,ios
+      integer maxv,nv
+      integer unit,freeunit
+      real*8 vals(*)
+      character*(*) fname,label
+      character*240 line
+c
+c
+      nv = 0
+      unit = freeunit ()
+      open (unit=unit,file=fname,status='old',iostat=ios)
+      if (ios .ne. 0)  return
+   10 continue
+      read (unit,'(a)',iostat=ios)  line
+      if (ios .ne. 0)  goto 20
+      k = index(line,label)
+      if (k.eq.0 .or. nv.ge.maxv)  goto 10
+      nv = nv + 1
+      read (line(k+len(label):),*,iostat=ios)  vals(nv)
+      goto 10
+   20 continue
+      close (unit=unit)
+      return
+      end
+c
+c
+c     ##########################################################
+c     ##                                                      ##
+c     ##  subroutine tbias_sertab  --  rows of a bias series  ##
+c     ##                                                      ##
+c     ##########################################################
+c
+c
+c     "tbias_sertab" reads up to "maxr" rows of a torsion bias time
+c     series into "tab", one column per value, with "n/a" read as
+c     1.0d99; the number of columns "ncol" follows from the labels
+c
+c
+      subroutine tbias_sertab (fname,maxr,nrow,ncol,tab)
+      implicit none
+      integer i,k,ios
+      integer maxr,nrow,ncol
+      integer unit,freeunit
+      real*8 tab(10,*)
+      logical head
+      character*(*) fname
+      character*240 line
+c
+c
+      nrow = 0
+      ncol = 0
+      head = .false.
+      unit = freeunit ()
+      open (unit=unit,file=fname,status='old',iostat=ios)
+      if (ios .ne. 0)  return
+   10 continue
+      read (unit,'(a)',iostat=ios)  line
+      if (ios .ne. 0)  goto 20
+      if (.not. head) then
+         if (index(line,'Sample ').ne.0 .and.
+     &       index(line,'Time (ps)').ne.0) then
+            head = .true.
+            ncol = 6
+            if (index(line,'Lambda') .ne. 0)  ncol = ncol + 1
+            if (index(line,'OST Bias') .ne. 0)  ncol = ncol + 1
+            if (index(line,'  Window') .ne. 0)  ncol = ncol + 1
+            if (index(line,'     Bin') .ne. 0)  ncol = ncol + 1
+            if (index(line,'Correction Change') .ne. 0)
+     &         ncol = ncol + 1
+         end if
+         goto 10
+      end if
+      if (line.eq.' ' .or. nrow.ge.maxr)  goto 10
+      k = index(line,'n/a')
+      if (k .ne. 0)  line = line(1:k-1)//'1.0d99'//line(k+3:)
+      nrow = nrow + 1
+      read (line,*,iostat=ios)  (tab(i,nrow),i=1,ncol)
+      goto 10
+   20 continue
+      close (unit=unit)
+      return
+      end
+c
+c
+c     #############################################################
+c     ##                                                         ##
+c     ##  subroutine tbias_wref  --  direct weighted correction  ##
+c     ##                                                         ##
+c     #############################################################
+c
+c
+c     "tbias_wref" finds directly, without shifted sums, the
+c     correction -kT ln [sum exp((b+v)/kT) / sum exp(v/kT)] of "n"
+c     bias energies "b" with weights exp(v/kT), and the Kish size
+c     of the weights exp((b+v)/kT), as an independent reference for
+c     the sums of the code; the values must be small enough for the
+c     exponentials not to overflow
+c
+c
+      subroutine tbias_wref (n,b,v,kt,c,ess)
+      implicit none
+      integer i,n
+      real*8 kt,c,ess
+      real*8 w,sw,sw2,sv
+      real*8 b(*)
+      real*8 v(*)
+c
+c
+      sw = 0.0d0
+      sw2 = 0.0d0
+      sv = 0.0d0
+      do i = 1, n
+         w = exp((b(i)+v(i))/kt)
+         sw = sw + w
+         sw2 = sw2 + w*w
+         sv = sv + exp(v(i)/kt)
+      end do
+      c = -kt * log(sw/sv)
+      ess = sw * sw / sw2
       return
       end
 c

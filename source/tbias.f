@@ -43,8 +43,14 @@ c     tbvost     OST g kernel bias of each unwritten bias sample
 c     tbdt       dynamics time step in ps for the bias samples
 c     tbtime0    time of step tbstep0 in a continued bias file
 c     tbkt       thermal energy in kcal/mol for the bias average
-c     tbmax      largest bias energy sampled during this run
-c     tbsum      sum of exp((bias-tbmax)/kT) over the bias samples
+c     tbnbin     number of lambda bins of a moving lambda run
+c     ntbwin     number of lambda windows or bins with samples
+c     tbwlast    window or bin of the latest bias sample
+c     tbwcnt     number of bias samples in each window or bin
+c     tbwlmda    lambda value of each window or bin center
+c     tbwsum     shifted exponential sums of each window or bin
+c     tbwslot    window holding each lambda bin, or zero if none
+c     tbbinned   flag set when the samples are split into bins
 c     tbiasrun   flag set when dynamics samples the torsional bias
 c     tbiasfile  name of the file holding the bias energy samples
 c
@@ -58,6 +64,11 @@ c
       integer ntbsamp
       integer ntbbuf
       integer tbstep0
+      integer tbnbin
+      integer ntbwin
+      integer tbwlast
+      integer, allocatable :: tbwcnt(:)
+      integer, allocatable :: tbwslot(:)
       integer, allocatable :: itbias(:,:)
       integer, allocatable :: itgbias(:,:)
       integer, allocatable :: tgnx(:)
@@ -65,7 +76,6 @@ c
       integer, allocatable :: tbstep(:)
       real*8 tbdt,tbkt
       real*8 tbtime0
-      real*8 tbmax,tbsum
       real*8, allocatable :: tbias1(:,:)
       real*8, allocatable :: tbias2(:,:)
       real*8, allocatable :: tbias3(:,:)
@@ -81,7 +91,10 @@ c
       real*8, allocatable :: tblmda(:)
       real*8, allocatable :: tbener(:)
       real*8, allocatable :: tbvost(:)
+      real*8, allocatable :: tbwlmda(:)
+      real*8, allocatable :: tbwsum(:,:)
       logical tbiasrun
+      logical tbbinned
       character*240 tbiasfile
       character*240, allocatable :: tbterm(:)
       save
