@@ -468,6 +468,7 @@ c
       integer i,j,k
       integer next
       integer lmdanbin
+      integer keepn
       integer trimtext
       real*8 temp
       real*8 fillr
@@ -478,7 +479,8 @@ c
       character*8 propword
       character*8 sampword
       character*8 fillword
-      character*8 dropword
+      character*20 dropword
+      character*20 keepword
       character*20 keyword
       character*240 record
       character*240 string
@@ -501,6 +503,7 @@ c
       use_lmdadrop = .false.
       use_lmdafill = .true.
       use_lmdahold = .true.
+      use_lmdakeep = .false.
       use_lmdamc = .false.
       use_meta = .false.
       use_metadyn = .false.
@@ -618,16 +621,22 @@ c
       nlmdamctry = 0
       nlmdamcacc = 0
 c
-c     set default lambda bins and lambda bias free energy, fill
-c     unsampled bins of the bias within a lambda reach of 0.1, and
-c     keep every sample in the bias, with half the run dropped once
-c     LAMBDA-BIASDROP is given without a fraction
+c     set default lambda bins and lambda bias free energy
 c
       nlmda = 201
-      lmdafillr = 0.1d0
-      lmdadropf = 0.5d0
       lmdaddgdl = 0.0d0
       lmdadeltag = 0.0d0
+c
+c     fill unsampled bins of the bias within a lambda reach of 0.1
+c
+      lmdafillr = 0.1d0
+c
+c     keep every sample in the bias, where LAMBDA-BIASDROP without a
+c     fraction drops the first half of the run, and LAMBDA-BIASKEEPN
+c     without a count keeps the last 50000 samples
+c
+      lmdadropf = 0.5d0
+      lmdakeepn = 50000
 c
 c     set default convergence gate for accepting interval samples
 c
@@ -714,7 +723,7 @@ c
             lmdadropf = dropf
             goto 16
    15       continue
-            call getword (record,dropword,next)
+            call gettext (record,dropword,next)
             call upcase (dropword)
             if (dropword .eq. 'NONE') then
                use_lmdadrop = .false.
@@ -725,6 +734,25 @@ c
                call fatal
             end if
    16       continue
+         else if (keyword(1:17) .eq. 'LAMBDA-BIASKEEPN ') then
+            use_lmdakeep = .true.
+            lmdakeepn = 50000
+            string = record(next:240)
+            read (string,*,err=21,end=21)  keepn
+            lmdakeepn = keepn
+            goto 22
+   21       continue
+            call gettext (record,keepword,next)
+            call upcase (keepword)
+            if (keepword .eq. 'NONE') then
+               use_lmdakeep = .false.
+            else if (keepword .ne. ' ') then
+               write (iout,23)  keepword(1:trimtext(keepword))
+   23          format (/,' MUTATE_DLMDA  --  Unknown LAMBDA-BIASKEEPN',
+     &                    ' Modifier ',a)
+               call fatal
+            end if
+   22       continue
          else if (keyword(1:16) .eq. 'LAMBDA-MC-TRIAL ') then
             string = record(next:240)
             read (string,*,err=10,end=10)  lmdamctrial
@@ -888,6 +916,16 @@ c
          write (iout,17)  lmdadropf
    17    format (/,' MUTATE_DLMDA  --  LAMBDA-BIASDROP Fraction',f8.3,
      &              ' Must be Less Than One')
+         call fatal
+      end if
+c
+c     the most recent samples kept in the bias must include at least
+c     the newest one
+c
+      if (use_lmdakeep .and. lmdakeepn.lt.1) then
+         write (iout,24)  lmdakeepn
+   24    format (/,' MUTATE_DLMDA  --  LAMBDA-BIASKEEPN Count',i12,
+     &              ' Must be at Least One')
          call fatal
       end if
 c
@@ -1405,12 +1443,19 @@ c
       maxwlhist = wlhist
       maxwfhist = wfhist
 c
-c     the samples LAMBDA-BIASDROP leaves out can only be taken from
-c     the sample mean force, as the g kernel holds every gaussian
+c     the samples LAMBDA-BIASDROP or LAMBDA-BIASKEEPN leaves out can
+c     only be taken from the sample mean force, as the g kernel holds
+c     every gaussian
 c
       if (use_ost .and. use_lmdadrop .and. .not.ostsampmean) then
          write (iout,20)
    20    format (/,' MUTATE_OST  --  LAMBDA-BIASDROP Requires',
+     &              ' OST-MEANFORCE SAMPLE')
+         call fatal
+      end if
+      if (use_ost .and. use_lmdakeep .and. .not.ostsampmean) then
+         write (iout,30)
+   30    format (/,' MUTATE_OST  --  LAMBDA-BIASKEEPN Requires',
      &              ' OST-MEANFORCE SAMPLE')
          call fatal
       end if

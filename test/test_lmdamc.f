@@ -109,6 +109,8 @@ c
       call assert_logical (use_lmdadrop,.false.,'lmdamc default drop')
       call assert_real (lmdadropf,0.5d0,0.0d0,
      &                  'lmdamc default drop fraction')
+      call assert_logical (use_lmdakeep,.false.,'lmdamc default keep')
+      call assert_int (lmdakeepn,50000,'lmdamc default keep count')
       call assert_real (lmdakelvin,0.0d0,0.0d0,
      &                  'lmdamc default lambda temperature')
       call final
@@ -191,14 +193,34 @@ c
       call assert_logical (use_lmdadrop,.false.,'lmdamc drop zero')
       call final
 c
-c     a bare fill or drop keyword after one with a value gives the
-c     default reach and fraction
+c     only the most recent samples are kept in the bias with a count,
+c     the last 50000 with no count, and every sample with NONE
+c
+      call loadfix_keyadd ('ionwat','lmdamc_ionwat.key',
+     &                     'lambda-biaskeepn 1000')
+      call assert_logical (use_lmdakeep,.true.,'lmdamc keep on')
+      call assert_int (lmdakeepn,1000,'lmdamc keep count')
+      call final
+      call loadfix_keyadd ('ionwat','lmdamc_ionwat.key',
+     &                     'lambda-biaskeepn')
+      call assert_logical (use_lmdakeep,.true.,'lmdamc keep bare')
+      call assert_int (lmdakeepn,50000,'lmdamc keep bare count')
+      call final
+      call loadfix_keyadd ('ionwat','lmdamc_ionwat.key',
+     &                     'lambda-biaskeepn none')
+      call assert_logical (use_lmdakeep,.false.,'lmdamc keep none')
+      call final
+c
+c     a bare fill, drop or keep keyword after one with a value gives
+c     the default reach, fraction and count
 c
       call execute_command_line ('cp lmdamc_ionwat.key '//
      &                           'lmdamc_bare.key')
       call tnist_append ('lmdamc_bare.key','lambda-biasdrop 0.3')
       call tnist_append ('lmdamc_bare.key','lambda-biasfill 0.25')
       call tnist_append ('lmdamc_bare.key','lambda-biasfill')
+      call tnist_append ('lmdamc_bare.key','lambda-biaskeepn 1000')
+      call tnist_append ('lmdamc_bare.key','lambda-biaskeepn')
       call loadfix_keyadd ('ionwat','lmdamc_bare.key',
      &                     'lambda-biasdrop')
       call execute_command_line ('rm -f lmdamc_bare.key')
@@ -206,6 +228,8 @@ c
      &                  'lmdamc bare drop resets the fraction')
       call assert_real (lmdafillr,0.1d0,0.0d0,
      &                  'lmdamc bare fill resets the reach')
+      call assert_int (lmdakeepn,50000,
+     &                 'lmdamc bare keep resets the count')
       call final
 c
 c     the keywords turn on the moves and set their rate and size

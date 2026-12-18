@@ -791,23 +791,27 @@ LAMBDA PARTICLE KEYWORDS
    * -
      - LAMBDA-BIASDROP
      - LAMBDA-BIASFILL
-     - LAMBDA-CONVCRI
+     - LAMBDA-BIASKEEPN
    * -
+     - LAMBDA-CONVCRI
      - LAMBDA-DERIV
      - LAMBDA-DERIV2
-     - LAMBDA-DT
    * -
+     - LAMBDA-DT
      - LAMBDA-EQRATIO
      - LAMBDA-FRICTION
-     - LAMBDA-MASS
    * -
+     - LAMBDA-MASS
      - LAMBDA-MC-MOVE
      - LAMBDA-MC-TRIAL
-     - LAMBDA-PROPAGATE
    * -
+     - LAMBDA-PROPAGATE
      - LAMBDA-TEMPERATURE
      - LAMBDA-THETA-ALPHA
+   * -
      - LAMBDA-THETA-MAP
+     -
+     -
 
 LAMBDA WINDOW KEYWORDS
 ^^^^^^^^^^^^^^^^^^^^^^
@@ -2214,13 +2218,19 @@ LAMBDA [real]
 .. _KEY-LAMBDA-BIASDROP:
 
 LAMBDA-BIASDROP [real / NONE]
-   Leaves the oldest samples out of the bias of orthogonal space tempering and the adaptive biasing force, so that samples taken before the system had relaxed, such as a binding site that filled with water early in the run, cannot hold a barrier in place for the rest of it. A real modifier between zero and one is the fraction of the run so far whose samples are left out: an interval sample, or for orthogonal space tempering a deposited gaussian, counts in the bias only when it was saved after that fraction of the dynamics step of the newest sample, and the newest sample always counts. The window grows with the run, so the bias still converges. For orthogonal space tempering the kept samples form the sample mean force, each weighted by exp(g/kT) with the bias g it was deposited under, while the g kernel keeps every gaussian; the keyword therefore requires OST-MEANFORCE SAMPLE and stops the calculation with KERNEL. A bin left without kept samples is filled as LAMBDA-BIASFILL describes. Only the bias changes: the free energy estimates printed by the dynamics output and written to the history file, and the analysis by ANALYZELMDA, use every sample, and the history file keeps every sample, so the fraction may be changed when a run is continued. The kept mean force is rebuilt from the kept samples once the cutoff has passed a hundredth of them, so between rebuilds the oldest samples may lag the cutoff by up to that many. NONE or a fraction of zero keeps every sample, a negative fraction is taken as its absolute value, and a fraction of one or more, or any word other than NONE, stops the calculation. The keyword with no modifier drops the first half of the run, and in the absence of the LAMBDA-BIASDROP keyword every sample is kept. Metadynamics, TI and FEP ignore the keyword.
+   Leaves the oldest samples out of the bias of orthogonal space tempering and the adaptive biasing force, so that samples taken before the system had relaxed, such as a binding site that filled with water early in the run, cannot hold a barrier in place for the rest of it. A real modifier between zero and one is the fraction of the run so far whose samples are left out: an interval sample, or for orthogonal space tempering a deposited gaussian, counts in the bias only when it was saved after that fraction of the dynamics step of the newest sample, and the newest sample always counts. The window grows with the run, so the bias still converges. For orthogonal space tempering the kept samples form the sample mean force, each weighted by exp(g/kT) with the bias g it was deposited under, while the g kernel keeps every gaussian; the keyword therefore requires OST-MEANFORCE SAMPLE and stops the calculation with KERNEL. A bin left without kept samples is filled as LAMBDA-BIASFILL describes. Only the bias changes: the free energy estimates printed by the dynamics output and written to the history file, and the analysis by ANALYZELMDA, use every sample, and the history file keeps every sample, so the fraction may be changed when a run is continued. At each new sample the samples the cutoff has just passed are removed, so the kept samples match the cutoff exactly, at an average cost per sample that does not grow with the run; no sample is ever subtracted, so rounding does not build up over the run. NONE or a fraction of zero keeps every sample, a negative fraction is taken as its absolute value, and a fraction of one or more, or any word other than NONE, stops the calculation. The keyword with no modifier drops the first half of the run, and in the absence of the LAMBDA-BIASDROP keyword every sample is kept. LAMBDA-BIASKEEPN instead keeps a fixed number of the most recent samples, and the two may be combined. Metadynamics, TI and FEP ignore the keyword.
 
 .. index:: LAMBDA-BIASFILL
 .. _KEY-LAMBDA-BIASFILL:
 
 LAMBDA-BIASFILL [real / NONE]
    Selects how the bias of orthogonal space tempering and the adaptive biasing force treats lambda bins that hold no data yet, an ABF bin without an interval sample or an OST row without g kernel support. A nonnegative real modifier turns the fill on and sets its reach in lambda, so that a bin without data takes its mean force only from bins with data no farther than the reach. A gap between bins with data that is at most twice the reach wide, so that every bin in it is within reach of data, is filled by linear interpolation; in a wider gap, or below or above all the data, a bin within reach copies the mean force of the nearest bin with data, and any other bin uses a zero mean force. A reach of zero, or less than one bin width, fills no bin, and a reach of one or more fills every bin from the nearest data, however far away. NONE turns the fill off, so every bin without data uses a zero mean force and the bias is flat beyond the region already visited. The bias is zero until some bin holds data. The filled values only change where lambda is sampled, under Langevin or Monte Carlo propagation, since the bias depends on lambda alone; the free energy estimates, which the dynamics output prints as Estimated Delta G for the adaptive biasing force and as Kernel Delta G and Sample Delta G for orthogonal space tempering, and the analyzelmda mean force table always use the sampled data only, and the table marks the bins without data. The Current -ddG/dLambda value of the dynamics output is the slope of the bias itself, so in a filled bin it shows the filled value rather than an estimate. Filling can slow OST convergence when the mean force changes sign or grows sharply just past the visited region, as for some soft core van der Waals paths, and a smaller reach or NONE can then be the better choice. A negative reach is taken as its absolute value, and any other modifier turns the fill on with the default reach. The keyword with no modifier, and the default in the absence of the LAMBDA-BIASFILL keyword, is a reach of 0.1.
+
+.. index:: LAMBDA-BIASKEEPN
+.. _KEY-LAMBDA-BIASKEEPN:
+
+LAMBDA-BIASKEEPN [integer / NONE]
+   Keeps only the most recent samples in the bias of orthogonal space tempering and the adaptive biasing force. The integer modifier is the number of saved samples that count: an interval sample, or for orthogonal space tempering a deposited gaussian, counts in the bias only when it is among that many most recent samples, so a sampling interval rejected by LAMBDA-CONVCRI saves no sample and makes the kept samples span more simulation time. Unlike LAMBDA-BIASDROP, whose window grows with the run, the bias keeps the same length of memory throughout a run and never converges, so the count should be well above the number of samples over which the slowest motion of the system relaxes. The keyword may be combined with LAMBDA-BIASDROP, in which case a sample counts only if both keywords keep it. For orthogonal space tempering the kept samples form the sample mean force, and the keyword therefore requires OST-MEANFORCE SAMPLE and stops the calculation with KERNEL. A bin left without kept samples is filled as LAMBDA-BIASFILL describes. Only the bias changes: the free energy estimates printed by the dynamics output and written to the history file, and the analysis by ANALYZELMDA, use every sample, and the history file keeps every sample. At each new sample the oldest kept samples beyond the count are removed, so exactly the most recent samples are kept, at an average cost per sample that does not grow with the run; no sample is ever subtracted, so rounding does not build up over the run. NONE turns the limit off, and a count below one, or any word other than NONE, stops the calculation. The keyword with no modifier keeps the 50000 most recent samples, and in the absence of the LAMBDA-BIASKEEPN keyword every sample is kept. Metadynamics, TI and FEP ignore the keyword.
 
 .. index:: LAMBDA-CONVCRI
 .. _KEY-LAMBDA-CONVCRI:
@@ -2749,7 +2759,7 @@ OST-INTERPOLATE [NONE]
 .. _KEY-OST-MEANFORCE:
 
 OST-MEANFORCE [KERNEL / SAMPLE]
-   Selects which of the two mean forces dU/dlambda of orthogonal space tempering drives the bias that flattens the free energy along lambda. Both mean forces are always computed from the deposited gaussians, each with its own free energy estimate found by integrating it over lambda: the dynamics output prints them as Kernel Delta G and Sample Delta G, and ANALYZELMDA, which also reads this keyword, writes both in its time series, its Delta G values and its mean force table, along with the one used for the bias. The free energy saved in the history file is that of the selected mean force. SAMPLE averages the dU/dlambda of the deposited gaussians in the lambda bin of each, weighting each by exp(g/kT), where g is the bias the dynamics felt at its center before it was added and T is the bath temperature; the weight removes that bias whatever the shape of g. KERNEL instead weights the dU/dlambda bins of the g kernel at each lambda by exp(g/kT), which is valid only once g has flattened dU/dlambda at that lambda, and is smoothed over the WFHIST width. The bias at each gaussian is evaluated as chosen by OST-INTERPOLATE. Since both mean forces are rebuilt from the saved gaussians, the keyword may be changed when a run is continued or analyzed. Any other modifier stops the calculation, and the default in the absence of the OST-MEANFORCE keyword is SAMPLE.
+   Selects which of the two mean forces dU/dlambda of orthogonal space tempering drives the bias that flattens the free energy along lambda. Both mean forces are always computed from the deposited gaussians, each with its own free energy estimate found by integrating it over lambda: the dynamics output prints them as Kernel Delta G and Sample Delta G, and ANALYZELMDA, which also reads this keyword, writes both in its time series, its Delta G values and its mean force table, along with the one used for the bias. The free energy saved in the history file is that of the selected mean force. SAMPLE averages the dU/dlambda of the deposited gaussians in the lambda bin of each, weighting each by exp(g/kT), where g is the bias the dynamics felt at its center before it was added and T is the bath temperature; the weight removes that bias whatever the shape of g. KERNEL instead weights the dU/dlambda bins of the g kernel at each lambda by exp(g/kT), which is valid only once g has flattened dU/dlambda at that lambda, and is smoothed over the WFHIST width. The bias at each gaussian is evaluated as chosen by OST-INTERPOLATE. Since both mean forces are rebuilt from the saved gaussians, the keyword may be changed when a run is continued or analyzed. KERNEL stops a dynamics run when LAMBDA-BIASDROP or LAMBDA-BIASKEEPN limits the samples of the bias, since the g kernel keeps every gaussian. Any other modifier stops the calculation, and the default in the absence of the OST-MEANFORCE keyword is SAMPLE.
 
 .. index:: OST-STDDEV
 .. _KEY-OST-STDDEV:

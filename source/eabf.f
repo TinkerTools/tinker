@@ -50,7 +50,7 @@ c
 c     "abfdeposit" records the lambda and dU/dlambda average of one
 c     accepted interval, adds it to the mean force of its lambda bin,
 c     updates the free energy estimate and the mean force of the
-c     samples that LAMBDA-BIASDROP keeps
+c     samples the bias keeps
 c
 c
       subroutine abfdeposit
@@ -356,8 +356,8 @@ c
 c
 c     "rdabf" reads a saved abf history from the external .abf file
 c     into the abf sample arrays, then rebuilds the mean force of every
-c     lambda bin and the mean force of the samples LAMBDA-BIASDROP
-c     keeps; used to continue an abf simulation
+c     lambda bin and the mean force of the samples the bias keeps;
+c     used to continue an abf simulation
 c
 c
       subroutine rdabf
@@ -396,7 +396,7 @@ c     read the interval samples and rebuild the mean force
 c
       call rdabfhist (ihis,abffile)
 c
-c     build the mean force of the samples that LAMBDA-BIASDROP keeps
+c     build the mean force of the samples the bias keeps
 c
       call lmdadropupd (.true.)
       return

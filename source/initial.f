@@ -217,6 +217,7 @@ c
       use_lmdadrop = .false.
       use_lmdafill = .true.
       use_lmdahold = .true.
+      use_lmdakeep = .false.
       use_lmdamc = .false.
       use_mainlmda = .false.
       use_meta = .false.

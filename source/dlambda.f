@@ -3006,6 +3006,29 @@ c
       end
 c
 c
+c     ############################################################
+c     ##                                                        ##
+c     ##  function lmdabkeep -- test if the bias drops samples  ##
+c     ##                                                        ##
+c     ############################################################
+c
+c
+c     "lmdabkeep" tests whether LAMBDA-BIASDROP or LAMBDA-BIASKEEPN
+c     limits the samples the bias keeps, so that the bias reads the
+c     mean force of the kept samples in place of that of every sample
+c
+c
+      function lmdabkeep ()
+      use dlmda
+      implicit none
+      logical lmdabkeep
+c
+c
+      lmdabkeep = (use_lmdadrop .or. use_lmdakeep)
+      return
+      end
+c
+c
 c     ###############################################################
 c     ##                                                           ##
 c     ##  subroutine efreebias -- free energy for the lambda bias  ##
@@ -3021,9 +3044,10 @@ c     by "lmdafillr" if "use_lmdafill" is set; it is the only route
 c     by which filled values reach an energy or force, and no free
 c     energy estimate may call it
 c
-c     note with "use_lmdadrop" the profile is the mean force of the
-c     samples that LAMBDA-BIASDROP keeps, and a bin holds data when
-c     it has a kept sample
+c     note with "use_lmdadrop" or "use_lmdakeep" the profile is the
+c     mean force of the samples that LAMBDA-BIASDROP and
+c     LAMBDA-BIASKEEPN keep, and a bin holds data when it has a kept
+c     sample
 c
 c
       subroutine efreebias (lmda,eflmda,dfdl)
@@ -3031,11 +3055,12 @@ c
       implicit none
       real*8 lmda
       real*8 eflmda,dfdl
+      logical lmdabkeep
 c
 c
 c     integrate the kept or the full mean force with its weights
 c
-      if (use_lmdadrop) then
+      if (lmdabkeep ()) then
          call efreefill (lmda,lmdabmean,lmdabwt,eflmda,dfdl)
       else
          call efreefill (lmda,lmdafmean,lmdafwt,eflmda,dfdl)
@@ -3210,12 +3235,15 @@ c     ##                                                      ##
 c     ##########################################################
 c
 c
-c     "addlmdabias" adds saved history entry "ihist" to the mean force
-c     of the samples that LAMBDA-BIASDROP keeps, which drives lambda;
-c     an abf sample counts once, and an ost sample counts with the
-c     weight exp(g/RT) of the sample mean force, where g is the bias
-c     saved for it in "ostghist", so with no sample dropped the
-c     result equals the mean force of every sample
+c     "addlmdabias" adds saved history entry "ihist", newer than
+c     every kept entry, to the mean force of the samples the bias
+c     keeps, which drives lambda: it is linked as the newest kept
+c     entry of its lambda bin and added to the running total of the
+c     newer half of the bin; an abf sample counts once, and an ost
+c     sample counts with the weight exp(g/RT) of the sample mean
+c     force, where g is the bias saved for it in "ostghist", so with
+c     no sample dropped the result equals the mean force of every
+c     sample
 c
 c
       subroutine addlmdabias (ihist)
@@ -3223,18 +3251,220 @@ c
       use ost
       implicit none
       integer ihist
-      integer ilmda
+      integer ilmda,last
+      integer nsize
       integer lmdabin
       real*8 g
 c
 c
-c     add the sample, weighted by its saved bias for ost
+c     grow the links and stored totals along with the history
+c
+      nsize = size(lmdabnext)
+      if (ihist .gt. nsize)  call growlmdabias (max(2*nsize,ihist))
+c
+c     link the entry after the newest kept entry of its bin, where
+c     it starts the newer half if that half is empty
 c
       ilmda = lmdabin(lmdalhist(ihist))
+      last = lmdablast(ilmda)
+      lmdabnext(ihist) = 0
+      lmdabprev(ihist) = last
+      if (last .eq. 0) then
+         lmdabfirst(ilmda) = ihist
+      else
+         lmdabnext(last) = ihist
+      end if
+      lmdablast(ilmda) = ihist
+      if (lmdabsplit(ilmda) .eq. 0)  lmdabsplit(ilmda) = ihist
+c
+c     add the sample to the newer half, weighted by its saved bias
+c     for ost, and update the total of the bin
+c
       g = 0.0d0
       if (use_ost)  g = ostghist(ihist)
-      call addbinsample (ilmda,lmdafhist(ihist),g,use_ost,lmdabsum,
-     &                   lmdabwt,lmdabgmax,lmdabmean)
+      call addaggr (lmdabbs(ilmda),lmdabbw(ilmda),lmdabbg(ilmda),
+     &              lmdafhist(ihist),g,use_ost)
+      call lmdabintot (ilmda)
+      return
+      end
+c
+c
+c     ###############################################################
+c     ##                                                           ##
+c     ##  subroutine growlmdabias -- enlarge the kept entry lists  ##
+c     ##                                                           ##
+c     ###############################################################
+c
+c
+c     "growlmdabias" enlarges the links and stored totals of the kept
+c     history entries to "nsize" entries, keeping the present values
+c     and zeroing the rest
+c
+c
+      subroutine growlmdabias (nsize)
+      use dlmda
+      implicit none
+      integer nsize
+      integer nold
+      integer, allocatable :: itmp(:)
+      real*8, allocatable :: rtmp(:)
+c
+c
+c     enlarge each array in turn
+c
+      nold = size(lmdabnext)
+      allocate (itmp(nsize))
+      itmp(1:nold) = lmdabnext
+      itmp(nold+1:nsize) = 0
+      call move_alloc (itmp,lmdabnext)
+      allocate (itmp(nsize))
+      itmp(1:nold) = lmdabprev
+      itmp(nold+1:nsize) = 0
+      call move_alloc (itmp,lmdabprev)
+      allocate (rtmp(nsize))
+      rtmp(1:nold) = lmdabsufs
+      rtmp(nold+1:nsize) = 0.0d0
+      call move_alloc (rtmp,lmdabsufs)
+      allocate (rtmp(nsize))
+      rtmp(1:nold) = lmdabsufw
+      rtmp(nold+1:nsize) = 0.0d0
+      call move_alloc (rtmp,lmdabsufw)
+      allocate (rtmp(nsize))
+      rtmp(1:nold) = lmdabsufg
+      rtmp(nold+1:nsize) = 0.0d0
+      call move_alloc (rtmp,lmdabsufg)
+      return
+      end
+c
+c
+c     ###############################################################
+c     ##                                                           ##
+c     ##  subroutine sublmdabias -- remove the oldest kept sample  ##
+c     ##                                                           ##
+c     ###############################################################
+c
+c
+c     "sublmdabias" removes saved history entry "ihist", the oldest
+c     kept entry of its lambda bin, from the mean force of the samples
+c     the bias keeps; when the older half of the bin is empty, the
+c     newer half becomes the older half first, with the total from
+c     each of its entries to its newest one stored at that entry, so
+c     removing an entry only moves the start of the older half and
+c     nothing is ever subtracted
+c
+c     note each entry is moved into the older half at most once, so
+c     the cost per removal does not grow with the history on average
+c
+c
+      subroutine sublmdabias (ihist)
+      use dlmda
+      use ost
+      implicit none
+      integer ihist
+      integer ilmda
+      integer i,j
+      integer lmdabin
+      real*8 g
+c
+c
+c     when the older half is empty, move the newer half into it,
+c     going from the newest entry back to the oldest and storing at
+c     each entry the total from it to the newest entry
+c
+      ilmda = lmdabin(lmdalhist(ihist))
+      if (lmdabfirst(ilmda) .eq. lmdabsplit(ilmda)) then
+         j = lmdablast(ilmda)
+         g = 0.0d0
+         if (use_ost)  g = ostghist(j)
+         lmdabsufs(j) = lmdafhist(j)
+         lmdabsufw(j) = 1.0d0
+         lmdabsufg(j) = g
+         i = lmdabprev(j)
+         do while (i .ne. 0)
+            g = 0.0d0
+            if (use_ost)  g = ostghist(i)
+            call combaggr (lmdafhist(i),1.0d0,g,lmdabsufs(j),
+     &                     lmdabsufw(j),lmdabsufg(j),use_ost,
+     &                     lmdabsufs(i),lmdabsufw(i),lmdabsufg(i))
+            j = i
+            i = lmdabprev(j)
+         end do
+         lmdabsplit(ilmda) = 0
+         lmdabbs(ilmda) = 0.0d0
+         lmdabbw(ilmda) = 0.0d0
+         lmdabbg(ilmda) = 0.0d0
+      end if
+c
+c     unlink the entry from the start of the older half, then update
+c     the total of the bin
+c
+      lmdabfirst(ilmda) = lmdabnext(ihist)
+      if (lmdabfirst(ilmda) .eq. 0) then
+         lmdablast(ilmda) = 0
+         lmdabsplit(ilmda) = 0
+      else
+         lmdabprev(lmdabfirst(ilmda)) = 0
+      end if
+      call lmdabintot (ilmda)
+      return
+      end
+c
+c
+c     #################################################################
+c     ##                                                             ##
+c     ##  subroutine lmdabintot -- total of one bin of kept samples  ##
+c     ##                                                             ##
+c     #################################################################
+c
+c
+c     "lmdabintot" sets the weight, reference g and mean force of the
+c     samples the bias keeps in lambda bin "ilmda" by combining the
+c     total stored at the oldest entry of the older half with the
+c     running total of the newer half; with the older half empty, the
+c     bin total is the newer half total itself
+c
+c
+      subroutine lmdabintot (ilmda)
+      use dlmda
+      use ost
+      implicit none
+      integer ilmda
+      integer first,split
+      real*8 s,w,g
+c
+c
+c     an empty bin has no data
+c
+      first = lmdabfirst(ilmda)
+      split = lmdabsplit(ilmda)
+      if (first .eq. 0) then
+         lmdabwt(ilmda) = 0.0d0
+         lmdabgmax(ilmda) = 0.0d0
+         lmdabmean(ilmda) = 0.0d0
+         return
+      end if
+c
+c     combine the older half total with the newer half total
+c
+      if (first .ne. split) then
+         if (split .ne. 0) then
+            call combaggr (lmdabsufs(first),lmdabsufw(first),
+     &                     lmdabsufg(first),lmdabbs(ilmda),
+     &                     lmdabbw(ilmda),lmdabbg(ilmda),use_ost,
+     &                     s,w,g)
+         else
+            s = lmdabsufs(first)
+            w = lmdabsufw(first)
+            g = lmdabsufg(first)
+         end if
+      else
+         s = lmdabbs(ilmda)
+         w = lmdabbw(ilmda)
+         g = lmdabbg(ilmda)
+      end if
+      lmdabwt(ilmda) = w
+      lmdabgmax(ilmda) = g
+      lmdabmean(ilmda) = s / w
       return
       end
 c
@@ -3253,18 +3483,13 @@ c     exp(g/RT) that undoes the bias "g" it was deposited under, at
 c     the bath temperature, since that bias acted on the atoms
 c
 c     note weighted sums of a bin are kept relative to the largest g
-c     they hold, "gmax", which the first sample of a bin sets and a
-c     larger g replaces after the sums are rescaled, so no weight
-c     exceeds one and the exponential cannot overflow
+c     they hold, "gmax", as "addaggr" describes
 c
 c
       subroutine addbinsample (ilmda,f,g,weighted,fsum,fwt,gmax,fmean)
-      use bath
-      use units
       implicit none
       integer ilmda
-      real*8 f,g,w,rt
-      real*8 scale
+      real*8 f,g
       real*8 fsum(*)
       real*8 fwt(*)
       real*8 gmax(*)
@@ -3272,29 +3497,130 @@ c
       logical weighted
 c
 c
-c     find the weight of the sample, rescaling the sums when its
-c     bias raises the reference of the bin
+c     add the sample and update the mean force of the bin
 c
-      w = 1.0d0
+      call addaggr (fsum(ilmda),fwt(ilmda),gmax(ilmda),f,g,weighted)
+      fmean(ilmda) = fsum(ilmda) / fwt(ilmda)
+      return
+      end
+c
+c
+c     ##############################################################
+c     ##                                                          ##
+c     ##  subroutine addaggr -- add a sample to a weighted total  ##
+c     ##                                                          ##
+c     ##############################################################
+c
+c
+c     "addaggr" adds the dU/dlambda sample "f" to the total with sum
+c     "s" and weight "w", once or, if "weighted" is set, with the
+c     weight exp(gi/RT) that undoes the bias "gi" it was deposited
+c     under, at the bath temperature, since that bias acted on the
+c     atoms
+c
+c     note weighted totals are kept relative to the largest bias they
+c     hold, "g", which the first sample sets and a larger bias
+c     replaces after the total is rescaled, so no weight exceeds one
+c     and the exponential cannot overflow
+c
+c
+      subroutine addaggr (s,w,g,f,gi,weighted)
+      use bath
+      use units
+      implicit none
+      real*8 s,w,g
+      real*8 f,gi
+      real*8 ww,rt
+      real*8 scale
+      logical weighted
+c
+c
+c     find the weight of the sample, rescaling the total when its
+c     bias raises the reference
+c
+      ww = 1.0d0
       if (weighted) then
          rt = gasconst * kelvin
-         if (fwt(ilmda) .eq. 0.0d0) then
-            gmax(ilmda) = g
-         else if (g .gt. gmax(ilmda)) then
-            scale = exp((gmax(ilmda)-g)/rt)
-            fsum(ilmda) = fsum(ilmda) * scale
-            fwt(ilmda) = fwt(ilmda) * scale
-            gmax(ilmda) = g
+         if (w .eq. 0.0d0) then
+            g = gi
+         else if (gi .gt. g) then
+            scale = exp((g-gi)/rt)
+            s = s * scale
+            w = w * scale
+            g = gi
          else
-            w = exp((g-gmax(ilmda))/rt)
+            ww = exp((gi-g)/rt)
          end if
       end if
 c
-c     add the weighted sample and update the mean force of the bin
+c     add the weighted sample
 c
-      fsum(ilmda) = fsum(ilmda) + w*f
-      fwt(ilmda) = fwt(ilmda) + w
-      fmean(ilmda) = fsum(ilmda) / fwt(ilmda)
+      s = s + ww*f
+      w = w + ww
+      return
+      end
+c
+c
+c     ##########################################################
+c     ##                                                      ##
+c     ##  subroutine combaggr -- combine two weighted totals  ##
+c     ##                                                      ##
+c     ##########################################################
+c
+c
+c     "combaggr" combines the totals with sum "s1", weight "w1" and
+c     reference bias "g1", and "s2", "w2" and "g2", into "s", "w" and
+c     "g"; weighted totals are rescaled to the larger reference, so
+c     no weight exceeds one, and only nonnegative weights are added
+c
+c
+      subroutine combaggr (s1,w1,g1,s2,w2,g2,weighted,s,w,g)
+      use bath
+      use units
+      implicit none
+      real*8 s1,w1,g1
+      real*8 s2,w2,g2
+      real*8 s,w,g
+      real*8 ts,tw,tg
+      real*8 a1,a2,rt
+      logical weighted
+c
+c
+c     an empty total leaves the other one, and counted samples add
+c
+      if (w1 .eq. 0.0d0) then
+         ts = s2
+         tw = w2
+         tg = g2
+      else if (w2 .eq. 0.0d0) then
+         ts = s1
+         tw = w1
+         tg = g1
+      else if (.not. weighted) then
+         ts = s1 + s2
+         tw = w1 + w2
+         tg = 0.0d0
+c
+c     weighted totals are rescaled to the larger reference, whose own
+c     factor is exactly one
+c
+      else
+         rt = gasconst * kelvin
+         if (g1 .ge. g2) then
+            tg = g1
+            a1 = 1.0d0
+            a2 = exp((g2-g1)/rt)
+         else
+            tg = g2
+            a1 = exp((g1-g2)/rt)
+            a2 = 1.0d0
+         end if
+         ts = s1*a1 + s2*a2
+         tw = w1*a1 + w2*a2
+      end if
+      s = ts
+      w = tw
+      g = tg
       return
       end
 c
@@ -3307,30 +3633,36 @@ c     ##############################################################
 c
 c
 c     "lmdadropupd" updates the mean force of the samples that
-c     LAMBDA-BIASDROP keeps after a new history entry is saved, or
-c     builds it from the whole history if "full" is set; the entries
-c     saved at a step no later than the fraction "lmdadropf" of the
-c     step of the newest entry are left out, but never the newest
+c     LAMBDA-BIASDROP and LAMBDA-BIASKEEPN keep after a new history
+c     entry is saved, or builds it from the whole history if "full"
+c     is set; LAMBDA-BIASDROP leaves out the entries saved at a step
+c     no later than the fraction "lmdadropf" of the step of the
+c     newest entry, and LAMBDA-BIASKEEPN all but the "lmdakeepn" most
+c     recent entries, where an entry counts only if both keep it,
+c     and the newest is never left out
 c
-c     note the kept mean force is rebuilt from the kept entries only
-c     once the cutoff has passed at least a hundredth of them, and
-c     otherwise the newest entry is added, so the cost stays linear
-c     in the history length and the left out entries lag the cutoff
-c     by at most that hundredth
+c     note the entries saved since the last update are added and each
+c     entry the cutoff has passed is removed, so the kept entries
+c     match the cutoff exactly at an average cost per entry that does
+c     not grow with the history; each bin keeps its entries in an
+c     older half with stored totals and a newer half with a running
+c     total, so no entry is ever subtracted and rounding does not
+c     build up over the run
 c
 c
       subroutine lmdadropupd (full)
       use dlmda
       implicit none
       integer i
-      integer ndrop,nkeep
+      integer ndrop
       real*8 cut
       logical full
+      logical lmdabkeep
 c
 c
 c     nothing changes unless the bias drops the oldest samples
 c
-      if (.not. use_lmdadrop)  return
+      if (.not. lmdabkeep ())  return
 c
 c     count the leading entries saved no later than the cutoff step,
 c     where the steps never decrease along the history, so the count
@@ -3338,7 +3670,7 @@ c     moves forward from its last value
 c
       ndrop = nlmdadrop
       if (full)  ndrop = 0
-      if (nlmdahist .gt. 0) then
+      if (use_lmdadrop .and. nlmdahist.gt.0) then
          cut = lmdadropf * dble(lmdaihist(nlmdahist))
          do while (ndrop .lt. nlmdahist-1)
             if (dble(lmdaihist(ndrop+1)) .gt. cut)  exit
@@ -3346,18 +3678,31 @@ c
          end do
       end if
 c
-c     rebuild the kept mean force when asked or once the cutoff has
-c     passed enough entries, and otherwise add the newest entry
+c     leave out every entry but the most recent ones that are kept,
+c     a count that also only moves forward as the history grows
 c
-      nkeep = nlmdahist - ndrop
-      if (full .or. ndrop-nlmdadrop.ge.max(1,nkeep/100)) then
+      if (use_lmdakeep)  ndrop = max(ndrop,nlmdahist-lmdakeepn)
+c
+c     rebuild the kept mean force when asked or before the links
+c     exist, and otherwise add every entry saved since the last update
+c     and remove the entries the cutoff has passed
+c
+      if (full .or. .not.allocated(lmdabfirst)) then
          call clearlmdabias
          nlmdadrop = ndrop
          do i = nlmdadrop+1, nlmdahist
             call addlmdabias (i)
          end do
-      else if (nlmdahist .gt. nlmdadrop) then
-         call addlmdabias (nlmdahist)
+         nlmdabadd = nlmdahist
+      else
+         do i = nlmdabadd+1, nlmdahist
+            call addlmdabias (i)
+         end do
+         nlmdabadd = nlmdahist
+         do i = nlmdadrop+1, ndrop
+            call sublmdabias (i)
+         end do
+         nlmdadrop = ndrop
       end if
       return
       end
@@ -3370,15 +3715,18 @@ c     ##                                                           ##
 c     ###############################################################
 c
 c
-c     "clearlmdabias" allocates the mean force of the samples that
-c     LAMBDA-BIASDROP keeps at the current number of lambda bins if
-c     it is not already, and empties it with no entry left out
+c     "clearlmdabias" allocates the mean force of the samples the
+c     bias keeps at the current number of lambda bins if it is not
+c     already, and the links, stored totals and newer half totals of
+c     the kept entries when LAMBDA-BIASDROP or LAMBDA-BIASKEEPN is
+c     given, and empties them with no entry left out
 c
 c
       subroutine clearlmdabias
       use dlmda
       implicit none
       integer i
+      logical lmdabkeep
 c
 c
 c     allocate the arrays at the lambda bin count
@@ -3387,26 +3735,77 @@ c
          if (size(lmdabmean) .ne. nlmda) then
             deallocate (lmdabgmax)
             deallocate (lmdabmean)
-            deallocate (lmdabsum)
             deallocate (lmdabwt)
          end if
       end if
       if (.not. allocated(lmdabmean)) then
          allocate (lmdabgmax(nlmda))
          allocate (lmdabmean(nlmda))
-         allocate (lmdabsum(nlmda))
          allocate (lmdabwt(nlmda))
+      end if
+c
+c     the links between kept entries are needed only once samples
+c     can be left out, so without LAMBDA-BIASDROP or LAMBDA-BIASKEEPN
+c     they are freed
+c
+      if (allocated(lmdabfirst)) then
+         if (size(lmdabfirst).ne.nlmda .or.
+     &       .not.lmdabkeep()) then
+            deallocate (lmdabfirst)
+            deallocate (lmdablast)
+            deallocate (lmdabsplit)
+            deallocate (lmdabbs)
+            deallocate (lmdabbw)
+            deallocate (lmdabbg)
+         end if
+      end if
+      if (allocated(lmdabnext)) then
+         if (size(lmdabnext).lt.max(sizelmdahist,1) .or.
+     &       .not.lmdabkeep()) then
+            deallocate (lmdabnext)
+            deallocate (lmdabprev)
+            deallocate (lmdabsufs)
+            deallocate (lmdabsufw)
+            deallocate (lmdabsufg)
+         end if
+      end if
+      if (lmdabkeep ()) then
+         if (.not. allocated(lmdabfirst)) then
+            allocate (lmdabfirst(nlmda))
+            allocate (lmdablast(nlmda))
+            allocate (lmdabsplit(nlmda))
+            allocate (lmdabbs(nlmda))
+            allocate (lmdabbw(nlmda))
+            allocate (lmdabbg(nlmda))
+         end if
+         if (.not. allocated(lmdabnext)) then
+            allocate (lmdabnext(max(sizelmdahist,1)))
+            allocate (lmdabprev(max(sizelmdahist,1)))
+            allocate (lmdabsufs(max(sizelmdahist,1)))
+            allocate (lmdabsufw(max(sizelmdahist,1)))
+            allocate (lmdabsufg(max(sizelmdahist,1)))
+         end if
       end if
 c
 c     empty the kept mean force
 c
       nlmdadrop = 0
+      nlmdabadd = 0
       do i = 1, nlmda
          lmdabgmax(i) = 0.0d0
          lmdabmean(i) = 0.0d0
-         lmdabsum(i) = 0.0d0
          lmdabwt(i) = 0.0d0
       end do
+      if (allocated(lmdabfirst)) then
+         do i = 1, nlmda
+            lmdabfirst(i) = 0
+            lmdablast(i) = 0
+            lmdabsplit(i) = 0
+            lmdabbs(i) = 0.0d0
+            lmdabbw(i) = 0.0d0
+            lmdabbg(i) = 0.0d0
+         end do
+      end if
       return
       end
 c

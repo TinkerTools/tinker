@@ -466,6 +466,8 @@ void efreeprof_(double* lmda, double* fprof, double* eflmda, double* dfdl);
 #define tinker_f_efreeprof efreeprof_
 double efreetot_();
 #define tinker_f_efreetot efreetot_
+int lmdabkeep_();
+#define tinker_f_lmdabkeep lmdabkeep_
 void efreebias_(double* lmda, double* eflmda, double* dfdl);
 #define tinker_f_efreebias efreebias_
 void efreefill_(double* lmda, double* fprof, double* fwt, double* eflmda, double* dfdl);
@@ -476,8 +478,18 @@ void lmdafill_(int* nbin, double* fsamp, int* sampled, int* nreach, double* fbia
 #define tinker_f_lmdafill lmdafill_
 void addlmdabias_(int* ihist);
 #define tinker_f_addlmdabias addlmdabias_
+void growlmdabias_(int* nsize);
+#define tinker_f_growlmdabias growlmdabias_
+void sublmdabias_(int* ihist);
+#define tinker_f_sublmdabias sublmdabias_
+void lmdabintot_(int* ilmda);
+#define tinker_f_lmdabintot lmdabintot_
 void addbinsample_(int* ilmda, double* f, double* g, int* weighted, double* fsum, double* fwt, double* gmax, double* fmean);
 #define tinker_f_addbinsample addbinsample_
+void addaggr_(double* s, double* w, double* g, double* f, double* gi, int* weighted);
+#define tinker_f_addaggr addaggr_
+void combaggr_(double* s1, double* w1, double* g1, double* s2, double* w2, double* g2, int* weighted, double* s, double* w, double* g);
+#define tinker_f_combaggr combaggr_
 void lmdadropupd_(int* full);
 #define tinker_f_lmdadropupd lmdadropupd_
 void clearlmdabias_();

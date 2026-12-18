@@ -167,7 +167,7 @@ c
       osthead(ilmda,iflmda) = nlmdahist
 c
 c     add the new gaussian to both mean forces and the kernels, then
-c     to the mean force of the samples that LAMBDA-BIASDROP keeps
+c     to the mean force of the samples the bias keeps
 c
       call addosthist (nlmdahist)
       call lmdadropupd (.false.)
@@ -1781,7 +1781,7 @@ c
 c     "allocostmean" allocates the ost arrays with one value per
 c     lambda bin: the kernel and the sample mean force with their
 c     reference biases, the mean force of the lambda bins, and the
-c     empty mean force of the samples that LAMBDA-BIASDROP keeps
+c     empty mean force of the samples the bias keeps
 c
 c
       subroutine allocostmean
@@ -1815,7 +1815,7 @@ c
       allocate (gkernelmax(nlmda))
       allocate (gsamplemax(nlmda))
 c
-c     allocate and empty the mean force that LAMBDA-BIASDROP keeps
+c     allocate and empty the mean force of the samples the bias keeps
 c
       call clearlmdabias
       return
@@ -2009,7 +2009,7 @@ c
 c
 c     "rdost" reads a saved ost bias history from the external
 c     .ost file, then rebuilds the histogram lookup, the bias kernels
-c     and the mean force of the samples LAMBDA-BIASDROP keeps; used to
+c     and the mean force of the samples the bias keeps; used to
 c     continue an ost simulation
 c
 c
@@ -2051,7 +2051,7 @@ c
       call rdosthist (ihis,ostfile)
 c
 c     rebuild the kernels from the saved gaussians, then the mean
-c     force of the samples that LAMBDA-BIASDROP keeps
+c     force of the samples the bias keeps
 c
       if (fastkernel) then
          call buildkernels

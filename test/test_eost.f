@@ -56,6 +56,8 @@ c
      &   call test_eost_fill
       if (.not. skiptest(tname//'_drop','ost',2))
      &   call test_eost_drop
+      if (.not. skiptest(tname//'_dropupd','ost',2))
+     &   call test_eost_dropupd
       if (.not. skiptest(tname//'_tempering','ost',2))
      &   call test_eost_tempering
       if (.not. skiptest(tname//'_ostdyn','ost',2))
@@ -1030,24 +1032,24 @@ c
 c
 c     a drop modifier other than NONE or a fraction stops the run
 c
-            cmd = 'cp water2.key water2.drop ; '//
+            cmd = 'cp water2.key water2.tmp ; '//
      &            'echo "lambda-biasdrop off" >> water2.key'
             call execute_command_line (cmd)
             call run_prog ('dynamic','water2 20 1.0 0.01 2 300',
      &                     'out.txt',ist)
-            call execute_command_line ('mv water2.drop water2.key')
+            call execute_command_line ('mv water2.tmp water2.key')
             cmd = 'grep -q "Unknown LAMBDA-BIASDROP" out.txt'
             call execute_command_line (cmd,exitstat=ist)
             call assert_int (ist,0,trim(tag)//' drop word refused')
 c
 c     a fraction that is not a number stops the run
 c
-            cmd = 'cp water2.key water2.drop ; '//
+            cmd = 'cp water2.key water2.tmp ; '//
      &            'echo "lambda-biasdrop nan" >> water2.key'
             call execute_command_line (cmd)
             call run_prog ('dynamic','water2 20 1.0 0.01 2 300',
      &                     'out.txt',ist)
-            call execute_command_line ('mv water2.drop water2.key')
+            call execute_command_line ('mv water2.tmp water2.key')
             cmd = 'grep -q "Must be Less Than One" out.txt'
             call execute_command_line (cmd,exitstat=ist)
             call assert_int (ist,0,trim(tag)//' drop nan refused')
@@ -1068,6 +1070,64 @@ c
                call assert_int (istep,istep0+20,
      &                          trim(tag)//' drop refused step')
             end if
+            call execute_command_line ('mv water2.bak water2.key')
+c
+c     a continued run may keep only the most recent samples in the
+c     bias, while a count below one or another word is refused, as
+c     is the kernel mean force of ost
+c
+            call eosthiststep (histfile,istep0)
+            cmd = 'cp water2.key water2.bak ; '//
+     &            'echo "lambda-biaskeepn 2" >> water2.key'
+            call execute_command_line (cmd)
+            call run_prog ('dynamic','water2 20 1.0 0.01 2 300',
+     &                     'out.txt',ist)
+            call assert_int (ist,0,trim(tag)//' keep status')
+            cmd = 'grep -q "Bias History Continued From" out.txt'
+            call execute_command_line (cmd,exitstat=ist)
+            call assert_int (ist,0,trim(tag)//' keep continues')
+            call eosthiststep (histfile,istep)
+            call assert_int (istep,istep0+20,
+     &                       trim(tag)//' keep history step')
+            cmd = 'cp water2.key water2.tmp ; '//
+     &            'echo "lambda-biaskeepn 0" >> water2.key'
+            call execute_command_line (cmd)
+            call run_prog ('dynamic','water2 20 1.0 0.01 2 300',
+     &                     'out.txt',ist)
+            call execute_command_line ('mv water2.tmp water2.key')
+            cmd = 'grep -q "Must be at Least One" out.txt'
+            call execute_command_line (cmd,exitstat=ist)
+            call assert_int (ist,0,trim(tag)//' keep zero refused')
+            cmd = 'cp water2.key water2.tmp ; '//
+     &            'echo "lambda-biaskeepn off" >> water2.key'
+            call execute_command_line (cmd)
+            call run_prog ('dynamic','water2 20 1.0 0.01 2 300',
+     &                     'out.txt',ist)
+            call execute_command_line ('mv water2.tmp water2.key')
+            cmd = 'grep -q "Unknown LAMBDA-BIASKEEPN" out.txt'
+            call execute_command_line (cmd,exitstat=ist)
+            call assert_int (ist,0,trim(tag)//' keep word refused')
+            cmd = 'cp water2.key water2.tmp ; '//
+     &            'echo "lambda-biaskeepn 3000000000" >> water2.key'
+            call execute_command_line (cmd)
+            call run_prog ('dynamic','water2 20 1.0 0.01 2 300',
+     &                     'out.txt',ist)
+            call execute_command_line ('mv water2.tmp water2.key')
+            cmd = 'grep -q "Modifier 3000000000" out.txt'
+            call execute_command_line (cmd,exitstat=ist)
+            call assert_int (ist,0,trim(tag)//' keep huge refused')
+            if (mode .eq. 'OST') then
+               cmd = 'echo "ost-meanforce kernel" >> water2.key'
+               call execute_command_line (cmd)
+               call run_prog ('dynamic','water2 20 1.0 0.01 2 300',
+     &                        'out.txt',ist)
+               cmd = 'grep -q "LAMBDA-BIASKEEPN Requires" out.txt'
+               call execute_command_line (cmd,exitstat=ist)
+               call assert_int (ist,0,trim(tag)//' keep kernel refused')
+            end if
+            call eosthiststep (histfile,istep)
+            call assert_int (istep,istep0+20,
+     &                       trim(tag)//' keep refused step')
             call execute_command_line ('mv water2.bak water2.key')
          end if
       end if
@@ -2731,6 +2791,8 @@ c
       real*8 eb,db,ep,dp
       real*8 ostgdep
       real*8 lmdas(8),fs(8)
+c     the kept profiles are sized for the five bins of resetost
+      real*8 fdrop(5),wdrop(5)
       data lmdas / 0.5d0, 0.5d0, 0.25d0, 0.5d0,
      &             0.25d0, 0.75d0, 0.5d0, 0.25d0 /
       data fs / 0.5d0, 1.0d0, -0.5d0, 0.2d0,
@@ -2798,6 +2860,27 @@ c
       call assert_real (lmdabwt(1),0.0d0,0.0d0,
      &                  'ost kept weight of an empty bin')
 c
+c     keeping the four most recent samples alone leaves out the same
+c     samples, so it gives the same kept mean force exactly
+c
+      do i = 1, nlmda
+         fdrop(i) = lmdabmean(i)
+         wdrop(i) = lmdabwt(i)
+      end do
+      use_lmdadrop = .false.
+      use_lmdakeep = .true.
+      lmdakeepn = 4
+      call lmdadropupd (.true.)
+      call assert_int (nlmdadrop,4,'ost lmdadropupd keeps four')
+      do i = 1, nlmda
+         call assert_real (lmdabmean(i),fdrop(i),0.0d0,
+     &                     'ost keep matches the drop mean force')
+         call assert_real (lmdabwt(i),wdrop(i),0.0d0,
+     &                     'ost keep matches the drop weight')
+      end do
+      use_lmdakeep = .false.
+      use_lmdadrop = .true.
+c
 c     the bias reads the kept mean force, while the sample estimate
 c     keeps every sample
 c
@@ -2814,6 +2897,224 @@ c
       call assert_real (eb,ep,0.0d0,
      &                  'ost efreebias without drop uses every sample')
       use_ost = .false.
+      return
+      end
+c
+c
+c     ###########################################################
+c     ##                                                       ##
+c     ##  subroutine test_eost_dropupd  --  exact kept window  ##
+c     ##                                                       ##
+c     ###########################################################
+c
+c
+c     "test_eost_dropupd" checks that the samples the ost bias keeps
+c     are updated one at a time to match the cutoff exactly, that the
+c     removal of the sample holding the largest g of a bin, alone or
+c     as g falls along the bin, loses no precision, and that a long
+c     history under both limits stays equal to a full rebuild
+c
+c
+      subroutine test_eost_dropupd
+      use bath
+      use dlmda
+      use ost
+      implicit none
+      integer i,k
+      integer ntarget
+      logical ok,exact
+c
+c
+c     three samples, the first two in the bin at lambda 0.5 with the
+c     first one 30 kcal/mol higher in g, keeping only two samples
+c
+      kelvin = 300.0d0
+      call resetost (5,5,10)
+      use_ost = .true.
+      use_lmdakeep = .true.
+      lmdakeepn = 2
+      call clearlmdabias
+      call eostdropadd (1,0.5d0,10.0d0,30.0d0)
+      call eostdropadd (2,0.5d0,20.0d0,0.0d0)
+      call eostdropadd (3,0.25d0,30.0d0,0.0d0)
+c
+c     after the first sample is removed, the total of its bin is that
+c     of the kept sample alone, with its reference g and weight one
+c
+      call assert_int (nlmdadrop,1,'dropupd keeps the last two')
+      call assert_real (lmdabmean(3),20.0d0,1.0d-12,
+     &                  'dropupd removed largest g mean force')
+      call assert_real (lmdabwt(3),1.0d0,1.0d-12,
+     &                  'dropupd removed largest g weight')
+      call assert_real (lmdabgmax(3),0.0d0,0.0d0,
+     &                  'dropupd removed largest g reference')
+      ok = .true.
+      call eostdropcheck (ok)
+      call assert_logical (ok,.true.,'dropupd short history matches')
+c
+c     a bin whose deposit bias falls by 6 kcal/mol with each sample
+c     loses its largest g at every removal, and stays equal to a
+c     rebuild of the two samples it keeps after every deposit
+c
+      call resetost (5,5,10)
+      use_ost = .true.
+      use_lmdakeep = .true.
+      lmdakeepn = 2
+      call clearlmdabias
+      ok = .true.
+      do i = 1, 6
+         call eostdropadd (i,0.5d0,dble(i),-6.0d0*dble(i-1))
+         call eostdropcheck (ok)
+      end do
+      call assert_int (nlmdadrop,4,'dropupd falling g keeps two')
+      call assert_real (lmdabgmax(3),-24.0d0,0.0d0,
+     &                  'dropupd falling g reference')
+      call assert_logical (ok,.true.,'dropupd falling g matches')
+c
+c     a long history under both limits leaves out exactly the samples
+c     either limit drops, and stays equal to a full rebuild
+c
+      call resetost (5,5,3000)
+      use_ost = .true.
+      use_lmdadrop = .true.
+      lmdadropf = 0.5d0
+      use_lmdakeep = .true.
+      lmdakeepn = 300
+      call clearlmdabias
+      exact = .true.
+      ok = .true.
+      do i = 1, 3000
+         k = mod(7*i+i/3,5)
+         call eostdropadd (i,0.25d0*dble(k),
+     &                     dble(mod(13*i,29))-14.0d0,
+     &                     0.3d0*dble(mod(17*i,11))
+     &                       +merge(20.0d0,0.0d0,mod(i,97).eq.0))
+         ntarget = max(min(i/2,i-1),i-300)
+         if (nlmdadrop .ne. ntarget)  exact = .false.
+         call eostdropcheck (ok)
+      end do
+      call assert_logical (exact,.true.,'dropupd cutoff is exact')
+      call assert_logical (ok,.true.,'dropupd long history matches')
+c
+c     a full update of the long history keeps the same samples, and
+c     matches the rebuild too
+c
+      call lmdadropupd (.true.)
+      call assert_int (nlmdadrop,2700,'dropupd full update cutoff')
+      ok = .true.
+      call eostdropcheck (ok)
+      call assert_logical (ok,.true.,'dropupd full update matches')
+      use_ost = .false.
+      use_lmdadrop = .false.
+      use_lmdakeep = .false.
+      lmdakeepn = 50000
+      return
+      end
+c
+c
+c     ##############################################################
+c     ##                                                          ##
+c     ##  subroutine eostdropadd  --  save one sample and update  ##
+c     ##                                                          ##
+c     ##############################################################
+c
+c
+c     "eostdropadd" saves history entry "ihist" at step 10*ihist with
+c     the given lambda, dU/dlambda and deposit bias, then updates the
+c     samples the bias keeps as a deposit does
+c
+c
+      subroutine eostdropadd (ihist,lmda,dudl,g)
+      use dlmda
+      use ost
+      implicit none
+      integer ihist
+      real*8 lmda,dudl,g
+c
+c
+      lmdaihist(ihist) = 10 * ihist
+      lmdalhist(ihist) = lmda
+      lmdafhist(ihist) = dudl
+      ostghist(ihist) = g
+      nlmdahist = ihist
+      call lmdadropupd (.false.)
+      return
+      end
+c
+c
+c     ##########################################################
+c     ##                                                      ##
+c     ##  subroutine eostdropcheck  --  compare kept samples  ##
+c     ##                                                      ##
+c     ##########################################################
+c
+c
+c     "eostdropcheck" sets "ok" false if the linked entries of any
+c     lambda bin are not exactly its kept entries in the order they
+c     were saved, linked both ways, or if the kept mean force and
+c     weights differ from a rebuild over the kept entries
+c
+c
+      subroutine eostdropcheck (ok)
+      use bath
+      use dlmda
+      use ost
+      use units
+      implicit none
+      integer i,j,b
+      integer last,nseen
+      integer lmdabin
+c     the rebuilt profiles are sized for the five bins of resetost
+      real*8 rs(5),rw(5),rg(5),rm(5)
+      real*8 rt,wt
+      logical ok
+c
+c
+c     each bin lists only kept entries of that bin in saved order,
+c     and the lists together hold every kept entry
+c
+      nseen = 0
+      do b = 1, nlmda
+         last = 0
+         i = lmdabfirst(b)
+         do while (i .ne. 0)
+            if (i.le.nlmdadrop .or. i.gt.nlmdahist)  ok = .false.
+            if (lmdabin(lmdalhist(i)) .ne. b)  ok = .false.
+            if (i .le. last)  ok = .false.
+            if (lmdabprev(i) .ne. last)  ok = .false.
+            last = i
+            nseen = nseen + 1
+            i = lmdabnext(i)
+         end do
+         if (lmdablast(b) .ne. last)  ok = .false.
+      end do
+      if (nseen .ne. nlmdahist-nlmdadrop)  ok = .false.
+c
+c     rebuild the kept mean force and compare it
+c
+      do b = 1, nlmda
+         rs(b) = 0.0d0
+         rw(b) = 0.0d0
+         rg(b) = 0.0d0
+         rm(b) = 0.0d0
+      end do
+      do j = nlmdadrop+1, nlmdahist
+         b = lmdabin(lmdalhist(j))
+         call addbinsample (b,lmdafhist(j),ostghist(j),.true.,
+     &                      rs,rw,rg,rm)
+      end do
+c
+c     the weights of a bin are kept relative to its largest kept g,
+c     and are compared at the reference of the rebuild
+c
+      rt = gasconst * kelvin
+      do b = 1, nlmda
+         if (abs(lmdabmean(b)-rm(b)) .gt.
+     &       1.0d-10*max(1.0d0,abs(rm(b))))  ok = .false.
+         wt = lmdabwt(b) * exp((lmdabgmax(b)-rg(b))/rt)
+         if (abs(wt-rw(b)) .gt. 1.0d-10*max(1.0d0,abs(rw(b))))
+     &      ok = .false.
+      end do
       return
       end
 c
@@ -4406,8 +4707,10 @@ c
       use_lmdadrop = .false.
       use_lmdafill = .false.
       use_lmdahold = .true.
+      use_lmdakeep = .false.
       lmdafillr = 0.1d0
       lmdadropf = 0.5d0
+      lmdakeepn = 50000
       lmdacvstd = 0.0d0
       lmdacvrat = 0.0d0
       use_ost = .false.

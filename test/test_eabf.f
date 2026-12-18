@@ -32,6 +32,8 @@ c
       call test_eabf_fillbias
       call test_eabf_fillfull
       call test_eabf_drop
+      call test_eabf_keep
+      call test_eabf_flip
       call test_eabf_dyn
       call test_eabf_mean
       call test_eabf_gate
@@ -533,7 +535,7 @@ c
 c     "test_eabf_drop" checks that LAMBDA-BIASDROP builds the bias
 c     from the samples saved after the dropped fraction of the run,
 c     while the free energy estimate keeps every sample, and that
-c     deposits keep the left out samples within the rebuild lag
+c     each deposit leaves out exactly the samples the cutoff passed
 c
 c
       subroutine test_eabf_drop
@@ -542,12 +544,13 @@ c
       use mutant
       implicit none
       integer i
-      integer ntarget,nkeep
+      integer ntarget
       real*8 vbias,slope
       real*8 efreetot
       real*8 lmdas(10),fs(10)
+c     the kept profiles are sized for the five bins of resetabf
       real*8 fbm(5),fbw(5)
-      logical lagok,sameok
+      logical exact,sameok
       data lmdas / 0.25d0, 0.25d0, 0.5d0, 0.0d0, 0.5d0,
      &             0.5d0, 0.75d0, 0.5d0, 1.0d0, 0.75d0 /
       data fs / 100.0d0, 100.0d0, 50.0d0, 10.0d0, 50.0d0,
@@ -653,57 +656,361 @@ c
      &                     'lmdadropupd no drop weight')
       end do
 c
-c     the left out entries trail the cutoff by fewer than
-c     max(1,nkeep/100) entries, and the kept mean force matches a
-c     rebuild over the same samples exactly
+c     each deposit leaves out exactly the samples the cutoff has
+c     passed, and the kept mean force matches a full rebuild over the
+c     same samples, with equal counts
 c
       call resetabf (5,1200)
       use_abf = .true.
       use_abfdyn = .true.
       use_lmdadrop = .true.
       lmdadropf = 0.5d0
-      lagok = .true.
+      exact = .true.
       do i = 1, 1000
-         lmdastep = 10 * i
-         lmdaavg = 0.25d0 * dble(mod(i,5))
-         dedlavg = dble(mod(7*i,13)) - 6.0d0
-         call abfdeposit
+         call eabfdropdep (i)
          ntarget = min(i/2,i-1)
-         nkeep = i - ntarget
-         if (nlmdadrop .gt. ntarget)  lagok = .false.
-         if (ntarget-nlmdadrop .ge. max(1,nkeep/100))  lagok = .false.
+         if (nlmdadrop .ne. ntarget)  exact = .false.
       end do
-      call assert_logical (lagok,.true.,
-     &                     'abfdeposit drop lag within a hundredth')
-      call assert_logical (nlmdadrop.lt.500,.true.,
-     &                     'abfdeposit drop lag exercised')
+      call assert_logical (exact,.true.,
+     &                     'abfdeposit drop cutoff is exact')
+      call assert_int (nlmdadrop,500,'abfdeposit drop final cutoff')
       do i = 1, nlmda
          fbm(i) = lmdabmean(i)
          fbw(i) = lmdabwt(i)
-         lmdabmean(i) = 0.0d0
-         lmdabsum(i) = 0.0d0
-         lmdabwt(i) = 0.0d0
       end do
-      do i = nlmdadrop+1, nlmdahist
-         call addlmdabias (i)
-      end do
+      call lmdadropupd (.true.)
+      call assert_int (nlmdadrop,500,'lmdadropupd full update cutoff')
       sameok = .true.
+      do i = 1, nlmda
+         if (fbw(i) .ne. lmdabwt(i))  sameok = .false.
+         if (abs(fbm(i)-lmdabmean(i)) .gt.
+     &       1.0d-10*max(1.0d0,abs(lmdabmean(i))))  sameok = .false.
+      end do
+      call assert_logical (sameok,.true.,
+     &                     'abfdeposit drop matches a rebuild')
+c
+c     the links between kept samples exist only once samples can be
+c     left out
+c
+      call resetabf (5,20)
+      call assert_logical (allocated(lmdabfirst),.false.,
+     &                     'clearlmdabias no links without drop')
+      use_abf = .true.
+      use_abfdyn = .true.
+      use_lmdadrop = .true.
+      lmdadropf = 0.5d0
+      do i = 1, 8
+         call eabfdropdep (i)
+      end do
+      call assert_logical (allocated(lmdabfirst),.true.,
+     &                     'lmdadropupd links with drop')
+c
+c     an update of an empty history does nothing, the cutoff stays
+c     exact, an update without a new sample changes nothing, and a
+c     full rebuild agrees
+c
+      call resetabf (5,40)
+      use_abf = .true.
+      use_abfdyn = .true.
+      use_lmdadrop = .true.
+      lmdadropf = 0.5d0
+      call lmdadropupd (.false.)
+      call assert_int (nlmdadrop,0,'lmdadropupd empty history')
+      do i = 1, 30
+         call eabfdropdep (i)
+      end do
+      call assert_int (nlmdadrop,15,'lmdadropupd cutoff of thirty')
+      do i = 1, nlmda
+         fbm(i) = lmdabmean(i)
+         fbw(i) = lmdabwt(i)
+      end do
+      call lmdadropupd (.false.)
+      sameok = (nlmdadrop .eq. 15)
       do i = 1, nlmda
          if (fbm(i).ne.lmdabmean(i) .or. fbw(i).ne.lmdabwt(i))
      &      sameok = .false.
       end do
       call assert_logical (sameok,.true.,
-     &                     'abfdeposit drop matches a rebuild')
-c
-c     a full update then moves to the cutoff of the newest sample
-c
+     &                     'lmdadropupd repeated update no change')
       call lmdadropupd (.true.)
-      call assert_int (nlmdadrop,500,'lmdadropupd full update cutoff')
+      sameok = .true.
+      do i = 1, nlmda
+         if (fbw(i) .ne. lmdabwt(i))  sameok = .false.
+         if (abs(fbm(i)-lmdabmean(i)) .gt.
+     &       1.0d-10*max(1.0d0,abs(lmdabmean(i))))  sameok = .false.
+      end do
+      call assert_logical (sameok,.true.,
+     &                     'lmdadropupd repeated then rebuilt')
       use_lmdadrop = .false.
       use_lmdafill = .false.
       lmdafillr = 0.1d0
       use_abf = .false.
       use_abfdyn = .false.
+      return
+      end
+c
+c
+c     ##########################################################
+c     ##                                                      ##
+c     ##  subroutine test_eabf_keep  --  most recent samples  ##
+c     ##                                                      ##
+c     ##########################################################
+c
+c
+c     "test_eabf_keep" checks that LAMBDA-BIASKEEPN builds the bias
+c     from the most recent samples, alone or together with
+c     LAMBDA-BIASDROP, where a sample counts only if both keep it,
+c     and that deposits keep exactly the samples within both limits
+c
+c
+      subroutine test_eabf_keep
+      use dlmda
+      use energi
+      use mutant
+      implicit none
+      integer i
+      integer ntarget
+      real*8 lmdas(10),fs(10)
+c     the kept profiles are sized for the five bins of resetabf
+      real*8 fbm(5),fbw(5)
+      logical exact,sameok
+      data lmdas / 0.25d0, 0.25d0, 0.5d0, 0.0d0, 0.5d0,
+     &             0.5d0, 0.75d0, 0.5d0, 1.0d0, 0.75d0 /
+      data fs / 100.0d0, 100.0d0, 50.0d0, 10.0d0, 50.0d0,
+     &          20.0d0, -10.0d0, 30.0d0, -20.0d0, -30.0d0 /
+c
+c
+c     save the ten samples of test_eabf_drop at steps 10 to 100
+c
+      call resetabf (5,20)
+      use_abf = .true.
+      use_abfdyn = .true.
+      nlmdahist = 10
+      do i = 1, nlmdahist
+         lmdaihist(i) = 10 * i
+         lmdalhist(i) = lmdas(i)
+         lmdafhist(i) = fs(i)
+         call addabfhist (i)
+      end do
+c
+c     keeping the five most recent samples alone leaves out the
+c     same samples as dropping half the run, and gives its bias
+c
+      use_lmdadrop = .false.
+      use_lmdakeep = .true.
+      lmdakeepn = 5
+      call lmdadropupd (.true.)
+      call assert_int (nlmdadrop,5,'lmdadropupd keeps five samples')
+      call assert_real (lmdabmean(3),25.0d0,1.0d-12,
+     &                  'lmdadropupd keep mean force')
+      call assert_real (lmdabwt(3),2.0d0,0.0d0,
+     &                  'lmdadropupd keep sample count')
+      call assert_real (lmdabwt(2),0.0d0,0.0d0,
+     &                  'lmdadropupd keep empties the early bin')
+      use_lmdafill = .false.
+      lambda = 1.0d0
+      esum = 0.0d0
+      call eabfbias
+      call assert_real (lmdavbias,1.25d0,1.0d-12,
+     &                  'eabfbias keep bias energy at lambda 1')
+      call assert_real (lmdadfdl,-20.0d0,0.0d0,
+     &                  'eabfbias keep slope at lambda 1')
+      lambda = 0.6d0
+      call eabfbias
+      call assert_real (lmdavbias,-4.725d0,1.0d-12,
+     &                  'eabfbias keep bias energy inside a bin')
+      call assert_real (lmdadfdl,7.0d0,1.0d-12,
+     &                  'eabfbias keep slope inside a bin')
+c
+c     with both limits a sample counts only if both keep it, so the
+c     smaller count of three and the fraction each win in turn
+c
+      use_lmdadrop = .true.
+      lmdadropf = 0.5d0
+      lmdakeepn = 3
+      call lmdadropupd (.true.)
+      call assert_int (nlmdadrop,7,'lmdadropupd keep count wins')
+      lmdakeepn = 8
+      call lmdadropupd (.true.)
+      call assert_int (nlmdadrop,5,'lmdadropupd drop fraction wins')
+c
+c     a count above the history keeps every sample, and then the
+c     kept mean force is the mean force of the bins exactly
+c
+      use_lmdadrop = .false.
+      lmdakeepn = 10
+      call lmdadropupd (.true.)
+      call assert_int (nlmdadrop,0,'lmdadropupd keep whole history')
+      do i = 1, nlmda
+         call assert_real (lmdabmean(i),lmdafmean(i),0.0d0,
+     &                     'lmdadropupd keep all mean force')
+         call assert_real (lmdabwt(i),lmdafwt(i),0.0d0,
+     &                     'lmdadropupd keep all weight')
+      end do
+c
+c     each deposit keeps exactly the most recent samples
+c
+      call resetabf (5,1200)
+      use_abf = .true.
+      use_abfdyn = .true.
+      use_lmdadrop = .false.
+      use_lmdakeep = .true.
+      lmdakeepn = 300
+      exact = .true.
+      do i = 1, 1000
+         call eabfdropdep (i)
+         ntarget = max(0,i-300)
+         if (nlmdadrop .ne. ntarget)  exact = .false.
+      end do
+      call assert_logical (exact,.true.,
+     &                     'abfdeposit keep cutoff is exact')
+      call assert_int (nlmdadrop,700,'abfdeposit keep final cutoff')
+      do i = 1, nlmda
+         fbm(i) = lmdabmean(i)
+         fbw(i) = lmdabwt(i)
+      end do
+c
+c     a full update keeps the same samples, with the same mean force
+c
+      call lmdadropupd (.true.)
+      call assert_int (nlmdadrop,700,'lmdadropupd keep full update')
+      sameok = .true.
+      do i = 1, nlmda
+         if (fbw(i) .ne. lmdabwt(i))  sameok = .false.
+         if (abs(fbm(i)-lmdabmean(i)) .gt.
+     &       1.0d-10*max(1.0d0,abs(lmdabmean(i))))  sameok = .false.
+      end do
+      call assert_logical (sameok,.true.,
+     &                     'abfdeposit keep matches a rebuild')
+      use_lmdakeep = .false.
+      lmdakeepn = 50000
+      use_lmdafill = .false.
+      lmdafillr = 0.1d0
+      use_abf = .false.
+      use_abfdyn = .false.
+      return
+      end
+c
+c
+c     ##########################################################
+c     ##                                                      ##
+c     ##  subroutine test_eabf_flip  --  two halves of a bin  ##
+c     ##                                                      ##
+c     ##########################################################
+c
+c
+c     "test_eabf_flip" checks that the kept samples of one lambda bin
+c     stay equal to a rebuild after every deposit while the newer
+c     half of the bin is moved into the empty older half, and that
+c     the bin lists exactly the kept samples in the order saved
+c
+c
+      subroutine test_eabf_flip
+      use dlmda
+      implicit none
+      integer i,j,k
+c     the kept profiles are sized for the five bins of resetabf
+      real*8 fbm(5),fbw(5)
+      logical ok
+c
+c
+c     deposit twenty samples with fractional dU/dlambda into the bin
+c     at lambda 0.5, keeping the three most recent
+c
+      call resetabf (5,40)
+      use_abf = .true.
+      use_abfdyn = .true.
+      use_lmdakeep = .true.
+      lmdakeepn = 3
+      ok = .true.
+      do i = 1, 20
+         lmdastep = 10 * i
+         lmdaavg = 0.5d0
+         dedlavg = 0.1d0*dble(i) + 1.0d0/3.0d0
+         call abfdeposit
+         call eabfkeptref (fbm,fbw)
+         if (lmdabwt(3) .ne. fbw(3))  ok = .false.
+         if (abs(lmdabmean(3)-fbm(3)) .gt.
+     &       1.0d-12*max(1.0d0,abs(fbm(3))))  ok = .false.
+         j = lmdabfirst(3)
+         do k = nlmdadrop+1, nlmdahist
+            if (j .ne. k)  ok = .false.
+            j = lmdabnext(j)
+         end do
+         if (j .ne. 0)  ok = .false.
+c
+c     the older half is refilled when it runs out, at deposits 4, 8
+c     and so on, which leaves the newer half empty
+c
+         if (mod(i,4).eq.0 .and. lmdabsplit(3).ne.0)  ok = .false.
+         if (mod(i,4).eq.1 .and. lmdabsplit(3).ne.i)  ok = .false.
+      end do
+      call assert_logical (ok,.true.,'flip keeps the bin exact')
+      call assert_int (nlmdadrop,17,'flip keeps three samples')
+      use_lmdakeep = .false.
+      lmdakeepn = 50000
+      use_abf = .false.
+      use_abfdyn = .false.
+      return
+      end
+c
+c
+c     ########################################################
+c     ##                                                    ##
+c     ##  subroutine eabfdropdep  --  one abf test deposit  ##
+c     ##                                                    ##
+c     ########################################################
+c
+c
+c     "eabfdropdep" makes abf deposit "i" at step 10*i, with lambda
+c     and dU/dlambda that cycle through the five test bins
+c
+c
+      subroutine eabfdropdep (i)
+      use dlmda
+      implicit none
+      integer i
+c
+c
+      lmdastep = 10 * i
+      lmdaavg = 0.25d0 * dble(mod(i,5))
+      dedlavg = dble(mod(7*i,13)) - 6.0d0
+      call abfdeposit
+      return
+      end
+c
+c
+c     ###########################################################
+c     ##                                                       ##
+c     ##  subroutine eabfkeptref  --  kept mean force by hand  ##
+c     ##                                                       ##
+c     ###########################################################
+c
+c
+c     "eabfkeptref" rebuilds the mean force "fm" and count "fw" of
+c     the kept abf samples in each of the five test bins, adding the
+c     samples in the order they were saved
+c
+c
+      subroutine eabfkeptref (fm,fw)
+      use dlmda
+      implicit none
+      integer i,b
+      integer lmdabin
+      real*8 fm(5),fw(5)
+      real*8 fs(5),fg(5)
+c
+c
+      do b = 1, 5
+         fm(b) = 0.0d0
+         fw(b) = 0.0d0
+         fs(b) = 0.0d0
+         fg(b) = 0.0d0
+      end do
+      do i = nlmdadrop+1, nlmdahist
+         b = lmdabin(lmdalhist(i))
+         call addbinsample (b,lmdafhist(i),0.0d0,.false.,fs,fw,fg,fm)
+      end do
       return
       end
 c

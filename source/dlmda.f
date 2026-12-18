@@ -20,6 +20,7 @@ c     elmdaexp      exponent for electrostatic exponential mapping
 c     elmdainvn     inverse-power exponent for electrostatic mapping
 c     epdtexp       polarization lambda exponent for dual topology
 c     lmdaintv      steps in each adaptive bias sample interval
+c     lmdakeepn     most recent history entries the bias may keep
 c     lmdamctrial   mean number of steps between lambda trial moves
 c     lmdanpa       steps propagating the lambda particle
 c     lmdanpb       steps equilibrating at the frozen lambda
@@ -29,6 +30,7 @@ c     lmdawin       index of the current sequential lambda window
 c     lmdawineq     equilibration steps in the current lambda window
 c     lmdawinlen    total dynamics steps in the current lambda window
 c     nlmda         number of lambda bins
+c     nlmdabadd     history entries added to the kept mean force
 c     nlmdadrop     oldest history entries left out of the bias
 c     nlmdahist     number of saved lambda bias history entries
 c     nlmdamcacc    number of accepted Monte Carlo lambda moves
@@ -45,6 +47,12 @@ c     sizelmdahist  allocation size of the lambda bias history
 c     vlmdaapmn     power exponent for van der Waals asymmetric map
 c     vlmdaexp      exponent for van der Waals exponential mapping
 c     vlmdainvn     inverse-power exponent for van der Waals mapping
+c     lmdabfirst    oldest kept history entry of each lambda bin
+c     lmdablast     newest kept history entry of each lambda bin
+c     lmdabnext     next newer kept history entry in the same bin
+c     lmdabprev     next older kept history entry in the same bin
+c     lmdabsplit    first kept entry of the newer half of each bin, 0
+c                     when that half is empty
 c     lmdaihist     step at which each history entry was saved
 c     lmdawinend    last dynamics step belonging to each lambda window
 c     cvlmdaapmrho  endpoint slope ratio for collective variable map
@@ -118,22 +126,29 @@ c     depvirdl      polarization virial lambda derivative
 c     devvirdl      van der Waals virial lambda derivative
 c     dvirdl        total virial lambda derivative
 c     bdplorig      original bdpl
-c     lmdabgmax     largest g of the kept ost samples in each bin
+c     lmdabbg       reference g of the newer half total of each bin
+c     lmdabbs       weighted dU/dlambda sum of the newer half of each
+c                     bin, relative to lmdabbg for ost
+c     lmdabbw       total weight of the newer half of each bin
+c     lmdabgmax     reference g of the kept ost samples in each bin
 c     lmdabmean     mean force of each lambda bin from the samples
-c                     that LAMBDA-BIASDROP keeps, which the bias reads
-c                     in place of lmdafmean; zero in a bin without
-c                     kept data
-c     lmdabsum      weighted dU/dlambda sum of the kept samples, for
-c                     ost scaled by lmdabgmax as lmdafsum is
-c     lmdabwt       total weight of the kept samples of each bin
+c                     the bias keeps under LAMBDA-BIASDROP or
+c                     LAMBDA-BIASKEEPN, which the bias reads in place
+c                     of lmdafmean; zero in a bin without kept data
+c     lmdabsufg     reference g of the total from each kept entry of
+c                     the older half of its bin to the end of that half
+c     lmdabsufs     weighted dU/dlambda sum of that total
+c     lmdabsufw     total weight of that total
+c     lmdabwt       total weight of the kept samples of each bin,
+c                     relative to lmdabgmax for ost
 c     lmdafhist     dU/dlambda value of each history entry
 c     lmdaflist     dU/dlambda values saved within an interval
 c     lmdafmean     mean force of each lambda bin that drives lambda,
 c                     zero in a bin without data; the bias reads a
 c                     filled copy built in "efreebias", or lmdabmean
-c                     under LAMBDA-BIASDROP; for ost it is
-c                     a copy of the kernel or the sample mean force,
-c                     whichever OST-MEANFORCE selects
+c                     under LAMBDA-BIASDROP or LAMBDA-BIASKEEPN; for
+c                     ost it is a copy of the kernel or the sample
+c                     mean force, whichever OST-MEANFORCE selects
 c     lmdafsum      weighted dU/dlambda sum of each lambda bin
 c     lmdafwt       total weight of each lambda bin, a sample count
 c                     for abf; for ost both are scaled by a factor of
@@ -176,8 +191,11 @@ c     use_elmdamap  flag that elambda follows the main lambda map
 c     use_epdt      flag governing use of polarization dual topology
 c     use_fep       flag to use free energy perturbation over windows
 c     use_lmdacv    flag to gate interval samples by convergence
-c     use_lmdadrop  flag that the bias drops the oldest samples
+c     use_lmdadrop  flag that the bias drops the oldest fraction of
+c                     the run
 c     use_lmdafill  flag to fill unsampled bins of the bias mean force
+c     use_lmdakeep  flag that the bias keeps only the most recent
+c                     lmdakeepn history entries
 c     use_lmdahold  flag that ost and abf hold lambda to equilibrate and
 c                     average, else lambda moves at every step
 c     use_lmdamc    flag to move lambda by Monte Carlo trial moves
@@ -222,6 +240,7 @@ c
       integer elmdainvn
       integer epdtexp
       integer lmdaintv
+      integer lmdakeepn
       integer lmdamctrial
       integer lmdanpa
       integer lmdanpb
@@ -231,6 +250,7 @@ c
       integer lmdawineq
       integer lmdawinlen
       integer nlmda
+      integer nlmdabadd
       integer nlmdadrop
       integer nlmdahist
       integer nlmdamcacc
@@ -247,6 +267,11 @@ c
       integer vlmdaapmn
       integer vlmdaexp
       integer vlmdainvn
+      integer, allocatable :: lmdabfirst(:)
+      integer, allocatable :: lmdablast(:)
+      integer, allocatable :: lmdabnext(:)
+      integer, allocatable :: lmdabprev(:)
+      integer, allocatable :: lmdabsplit(:)
       integer, allocatable :: lmdaihist(:)
       integer, allocatable :: lmdawinend(:)
       real*8 cvlmdaapmrho
@@ -320,9 +345,14 @@ c
       real*8 devvirdl(3,3)
       real*8 dvirdl(3,3)
       real*8, allocatable :: bdplorig(:)
+      real*8, allocatable :: lmdabbg(:)
+      real*8, allocatable :: lmdabbs(:)
+      real*8, allocatable :: lmdabbw(:)
       real*8, allocatable :: lmdabgmax(:)
       real*8, allocatable :: lmdabmean(:)
-      real*8, allocatable :: lmdabsum(:)
+      real*8, allocatable :: lmdabsufg(:)
+      real*8, allocatable :: lmdabsufs(:)
+      real*8, allocatable :: lmdabsufw(:)
       real*8, allocatable :: lmdabwt(:)
       real*8, allocatable :: lmdafhist(:)
       real*8, allocatable :: lmdaflist(:)
@@ -362,6 +392,7 @@ c
       logical use_lmdacv
       logical use_lmdadrop
       logical use_lmdafill
+      logical use_lmdakeep
       logical use_lmdahold
       logical use_lmdamc
       logical use_mainlmda
