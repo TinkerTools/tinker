@@ -964,6 +964,10 @@ void grpvec_(int* ia, int* ib, double* xr, double* yr, double* zr, int* intermol
 #define tinker_f_grpvec grpvec_
 void grpchk_();
 #define tinker_f_grpchk grpchk_
+void fixvec_(int* ia, int* ib, double* xr, double* yr, double* zr);
+#define tinker_f_fixvec fixvec_
+double fixval_(int* ia, int* ib, int* ic, int* id);
+#define tinker_f_fixval fixval_
 
 // egeom1.f
 void egeom1_();

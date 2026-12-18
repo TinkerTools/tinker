@@ -50,10 +50,6 @@ c
       real*8 xtu,ytu,ztu
       real*8 rt2,ru2
       real*8 rtru,rcb
-      real*8 xia,yia,zia
-      real*8 xib,yib,zib
-      real*8 xic,yic,zic
-      real*8 xid,yid,zid
       real*8 xab,yab,zab
       real*8 xba,yba,zba
       real*8 xcb,ycb,zcb
@@ -174,11 +170,8 @@ c
          if (use_group)  call groups (proceed,fgrp,ia,ib,0,0,0,0)
          if (proceed)  proceed = (use(ia) .or. use(ib))
          if (proceed) then
-            xr = x(ia) - x(ib)
-            yr = y(ia) - y(ib)
-            zr = z(ia) - z(ib)
+            call fixvec (ia,ib,xr,yr,zr)
             intermol = (molcule(ia) .ne. molcule(ib))
-            if (use_bounds .and. intermol)  call image (xr,yr,zr)
             r = sqrt(xr*xr + yr*yr + zr*zr)
             force = dfix(1,i)
             df1 = dfix(2,i)
@@ -225,21 +218,8 @@ c
          if (use_group)  call groups (proceed,fgrp,ia,ib,ic,0,0,0)
          if (proceed)  proceed = (use(ia) .or. use(ib) .or. use(ic))
          if (proceed) then
-            xia = x(ia)
-            yia = y(ia)
-            zia = z(ia)
-            xib = x(ib)
-            yib = y(ib)
-            zib = z(ib)
-            xic = x(ic)
-            yic = y(ic)
-            zic = z(ic)
-            xab = xia - xib
-            yab = yia - yib
-            zab = zia - zib
-            xcb = xic - xib
-            ycb = yic - yib
-            zcb = zic - zib
+            call fixvec (ia,ib,xab,yab,zab)
+            call fixvec (ic,ib,xcb,ycb,zcb)
             rab2 = max(xab*xab+yab*yab+zab*zab,eps)
             rcb2 = max(xcb*xcb+ycb*ycb+zcb*zcb,eps)
             dot = xab*xcb + yab*ycb + zab*zcb
@@ -293,28 +273,10 @@ c
          if (proceed)  proceed = (use(ia) .or. use(ib) .or.
      &                              use(ic) .or. use(id))
          if (proceed) then
-            xia = x(ia)
-            yia = y(ia)
-            zia = z(ia)
-            xib = x(ib)
-            yib = y(ib)
-            zib = z(ib)
-            xic = x(ic)
-            yic = y(ic)
-            zic = z(ic)
-            xid = x(id)
-            yid = y(id)
-            zid = z(id)
-            xba = xib - xia
-            yba = yib - yia
-            zba = zib - zia
-            xcb = xic - xib
-            ycb = yic - yib
-            zcb = zic - zib
+            call fixvec (ib,ia,xba,yba,zba)
+            call fixvec (ic,ib,xcb,ycb,zcb)
             rcb = sqrt(max(xcb*xcb+ycb*ycb+zcb*zcb,eps))
-            xdc = xid - xic
-            ydc = yid - yic
-            zdc = zid - zic
+            call fixvec (id,ic,xdc,ydc,zdc)
             xt = yba*zcb - ycb*zba
             yt = zba*xcb - zcb*xba
             zt = xba*ycb - xcb*yba

@@ -25,6 +25,10 @@ c
       call test_geom_angle
       call test_geom_torsion
       call test_geom_position
+      call test_geom_multi
+      call test_geom_latshift
+      call test_geom_multi_grad
+      call test_geom_multi_hess
       call test_geom_duplex ('cube')
       call test_geom_duplex ('oct')
       call test_geom_duplex_grad
@@ -174,6 +178,8 @@ c
       if (kind .eq. 'angle')  cnt = nafix
       if (kind .eq. 'torsion')  cnt = ntfix
       if (kind .eq. 'position')  cnt = npfix
+      if (kind .eq. 'all')  cnt = npfix + ndfix + nafix + ntfix
+     &                                + ngfix
       call assert_int (cnt,refcnt,tpre//tname//' count')
       e = energy ()
       call assert_real (esum,ref_e,eps_e,tpre//tname//' energy (v0)')
@@ -198,6 +204,174 @@ c     clean up
 c
       deallocate (derivs)
       deallocate (refg)
+      call popdir
+      call final
+      return
+      end
+c
+c
+c     ##########################################################
+c     ##                                                      ##
+c     ##  subroutine test_geom_multi  --  several restraints  ##
+c     ##                                                      ##
+c     ##########################################################
+c
+c
+c     "test_geom_multi" checks keys holding several distance, angle
+c     and torsional restraints, and one of each kind together, with
+c     values below, inside and above their windows, default targets
+c     and atoms of different molecules across the box edge
+c
+c
+      subroutine test_geom_multi
+      implicit none
+c
+c
+      call test_geom_case ('distance_multi','geom.6.txt','distance',
+     &                     'geom_distance_multi',1.0d-4,1.0d-4,1.0d-3)
+      call test_geom_case ('angle_multi','geom.7.txt','angle',
+     &                     'geom_angle_multi',1.0d-4,1.0d-4,1.0d-3)
+      call test_geom_case ('torsion_multi','geom.8.txt','torsion',
+     &                     'geom_torsion_multi',1.0d-4,1.0d-4,1.0d-3)
+      call test_geom_case ('restrain_all','geom.9.txt','all',
+     &                     'geom_restrain_all',1.0d-4,1.0d-4,1.0d-3)
+      return
+      end
+c
+c
+c     ########################################################
+c     ##                                                    ##
+c     ##  subroutine test_geom_latshift  --  lattice moves  ##
+c     ##                                                    ##
+c     ########################################################
+c
+c
+c     "test_geom_latshift" moves each molecule of the local frame
+c     fixture by a different lattice vector, which must leave the
+c     energy, gradient, virial and analysis of every restraint key
+c     unchanged; restraints with default targets must also have no
+c     energy before and after the moves
+c
+c
+      subroutine test_geom_latshift
+      use atoms
+      use energi
+      use virial
+      implicit none
+      integer ikey,nkey
+      parameter (nkey=5)
+      real*8 energy,e,e0,ea0,eps
+      real*8 vir0(3,3)
+      real*8, allocatable :: g0(:,:)
+      real*8, allocatable :: derivs(:,:)
+      logical skiptest
+      character*14 key(nkey)
+      character*40 lab
+      character*(*) tname
+      parameter (tname='test_geom_latshift')
+      data key  / 'distance_multi', 'angle_multi', 'torsion_multi',
+     &            'restrain_all', 'default_multi' /
+c
+c
+      if (skiptest(tname,'geom amoeba',2))  return
+      call pushdir ('file/geom')
+      eps = 1.0d-9
+      do ikey = 1, nkey
+         lab = tname//' '//trim(key(ikey))
+         call loadfix ('test_local_frame2',trim(key(ikey))//'.key')
+         allocate (g0(3,n))
+         allocate (derivs(3,n))
+c
+c     values with the molecules as read
+c
+         call gradient (e0,g0)
+         vir0 = vir
+         call analysis (e)
+         ea0 = eg
+         if (key(ikey) .eq. 'default_multi') then
+            call assert_real (e0,0.0d0,eps,trim(lab)//' zero')
+         end if
+c
+c     values with each molecule moved by a lattice vector
+c
+         call geom_molshift
+         e = energy ()
+         call assert_real (e,e0,eps,trim(lab)//' (v0)')
+         call gradient (e,derivs)
+         call assert_real (e,e0,eps,trim(lab)//' grad-e (v1)')
+         call assert_grad (derivs,g0,n,eps,trim(lab)//' grad (v1)')
+         call assert_grad (vir,vir0,3,eps,trim(lab)//' virial (v1)')
+         call analysis (e)
+         call assert_real (eg,ea0,eps,trim(lab)//' (v3)')
+         deallocate (g0)
+         deallocate (derivs)
+         call final
+      end do
+      call popdir
+      return
+      end
+c
+c
+c     ##############################################################
+c     ##                                                          ##
+c     ##  subroutine test_geom_multi_grad  --  combined gradient  ##
+c     ##                                                          ##
+c     ##############################################################
+c
+c
+c     "test_geom_multi_grad" compares the analytical gradient and
+c     diagonal virial of one restraint of each kind, with each
+c     molecule moved by a lattice vector, against central
+c     differences of the energy
+c
+c
+      subroutine test_geom_multi_grad
+      implicit none
+      logical skiptest
+      character*(*) tname
+      parameter (tname='test_geom_multi_grad')
+c
+c
+      if (skiptest(tname,'geom amoeba',3))  return
+      call pushdir ('file/geom')
+      call loadfix ('test_local_frame2','restrain_all.key')
+      call geom_molshift
+      call geom_fdgrad (tname)
+      call popdir
+      call final
+      return
+      end
+c
+c
+c     #############################################################
+c     ##                                                         ##
+c     ##  subroutine test_geom_multi_hess  --  combined Hessian  ##
+c     ##                                                         ##
+c     #############################################################
+c
+c
+c     "test_geom_multi_hess" compares rows of the analytical Hessian
+c     of one restraint of each kind, with each molecule moved by a
+c     lattice vector, against central differences of the gradient;
+c     the rows are those of atoms in restraints across the box edge
+c
+c
+      subroutine test_geom_multi_hess
+      implicit none
+      integer nsel
+      integer iatom(4)
+      logical skiptest
+      character*(*) tname
+      parameter (tname='test_geom_multi_hess')
+      parameter (nsel=4)
+      data iatom  / 1, 2, 3, 6 /
+c
+c
+      if (skiptest(tname,'geom amoeba',3))  return
+      call pushdir ('file/geom')
+      call loadfix ('test_local_frame2','restrain_all.key')
+      call geom_molshift
+      call geom_fdhess (nsel,iatom,tname)
       call popdir
       call final
       return
@@ -294,23 +468,13 @@ c
 c
       subroutine test_geom_duplex_grad
       use atoms
-      use boxes
-      use virial
       implicit none
-      integer i,j
-      real*8 energy,e,eps,save
-      real*8 eplus,eminus,scale
-      real*8 vnum
       real*8, allocatable :: x0(:)
       real*8, allocatable :: y0(:)
       real*8, allocatable :: z0(:)
-      real*8, allocatable :: derivs(:,:)
-      real*8, allocatable :: numg(:,:)
       logical skiptest
-      character*1 axis(3)
       character*(*) tname
       parameter (tname='test_geom_duplex_grad')
-      data axis  / 'x', 'y', 'z' /
 c
 c
       if (skiptest(tname,'geom charmm',3))  return
@@ -319,74 +483,16 @@ c
       allocate (x0(n))
       allocate (y0(n))
       allocate (z0(n))
-      allocate (derivs(3,n))
-      allocate (numg(3,n))
       x0(1:n) = x(1:n)
       y0(1:n) = y(1:n)
       z0(1:n) = z(1:n)
       call geom_dnaturn (3,x0,y0,z0)
       call bounds
       call geom_dnashift (2)
-      call gradient (e,derivs)
-c
-c     numerical gradient by central differences of the energy
-c
-      eps = 1.0d-5
-      do i = 1, n
-         do j = 1, 3
-            if (j .eq. 1)  save = x(i)
-            if (j .eq. 2)  save = y(i)
-            if (j .eq. 3)  save = z(i)
-            if (j .eq. 1)  x(i) = save + eps
-            if (j .eq. 2)  y(i) = save + eps
-            if (j .eq. 3)  z(i) = save + eps
-            eplus = energy ()
-            if (j .eq. 1)  x(i) = save - eps
-            if (j .eq. 2)  y(i) = save - eps
-            if (j .eq. 3)  z(i) = save - eps
-            eminus = energy ()
-            if (j .eq. 1)  x(i) = save
-            if (j .eq. 2)  y(i) = save
-            if (j .eq. 3)  z(i) = save
-            numg(j,i) = (eplus-eminus) / (2.0d0*eps)
-         end do
-      end do
-      call assert_grad (derivs,numg,n,1.0d-6,tname//' gradient')
-c
-c     diagonal virial from strains of coordinates and box
-c
-      do j = 1, 3
-         eplus = 0.0d0
-         eminus = 0.0d0
-         do i = 1, 2
-            scale = 1.0d0 + eps
-            if (i .eq. 2)  scale = 1.0d0 - eps
-            if (j .eq. 1)  x(1:n) = x(1:n) * scale
-            if (j .eq. 2)  y(1:n) = y(1:n) * scale
-            if (j .eq. 3)  z(1:n) = z(1:n) * scale
-            if (j .eq. 1)  xbox = xbox * scale
-            if (j .eq. 2)  ybox = ybox * scale
-            if (j .eq. 3)  zbox = zbox * scale
-            call lattice
-            if (i .eq. 1)  eplus = energy ()
-            if (i .eq. 2)  eminus = energy ()
-            if (j .eq. 1)  x(1:n) = x(1:n) / scale
-            if (j .eq. 2)  y(1:n) = y(1:n) / scale
-            if (j .eq. 3)  z(1:n) = z(1:n) / scale
-            if (j .eq. 1)  xbox = xbox / scale
-            if (j .eq. 2)  ybox = ybox / scale
-            if (j .eq. 3)  zbox = zbox / scale
-            call lattice
-         end do
-         vnum = (eplus-eminus) / (2.0d0*eps)
-         call assert_real (vir(j,j),vnum,1.0d-5,
-     &                     tname//' virial '//axis(j))
-      end do
+      call geom_fdgrad (tname)
       deallocate (x0)
       deallocate (y0)
       deallocate (z0)
-      deallocate (derivs)
-      deallocate (numg)
       call popdir
       call final
       return
@@ -520,19 +626,9 @@ c
 c
       subroutine test_geom_duplex_hess
       use atoms
-      use hescut
       implicit none
-      integer i,j,k,m,ii,jj,isel
-      integer index,nsel
-      integer, allocatable :: hindex(:)
-      integer, allocatable :: hinit(:,:)
-      integer, allocatable :: hstop(:,:)
+      integer nsel
       integer iatom(3)
-      real*8 e,eps,old,worst
-      real*8, allocatable :: h(:)
-      real*8, allocatable :: hdiag(:,:)
-      real*8, allocatable :: g(:,:)
-      real*8, allocatable :: g0(:,:)
       real*8, allocatable :: x0(:)
       real*8, allocatable :: y0(:)
       real*8, allocatable :: z0(:)
@@ -546,13 +642,6 @@ c
       if (skiptest(tname,'geom charmm',3))  return
       call pushdir ('file/geom')
       call loadfix ('bdna3','bdna3_cube.key')
-      allocate (hindex(3*n*(3*n-1)/2))
-      allocate (hinit(3,n))
-      allocate (hstop(3,n))
-      allocate (h(3*n*(3*n-1)/2))
-      allocate (hdiag(3,n))
-      allocate (g(3,n))
-      allocate (g0(3,n))
       allocate (x0(n))
       allocate (y0(n))
       allocate (z0(n))
@@ -562,47 +651,7 @@ c
       call geom_dnaturn (3,x0,y0,z0)
       call bounds
       call geom_dnashift (2)
-      hesscut = 0.0d0
-      call hessian (h,hinit,hstop,hindex,hdiag)
-c
-c     largest difference over the selected rows
-c
-      eps = 1.0d-5
-      worst = 0.0d0
-      do isel = 1, nsel
-         i = iatom(isel)
-         do j = 1, 3
-            if (j .eq. 1)  old = x(i)
-            if (j .eq. 2)  old = y(i)
-            if (j .eq. 3)  old = z(i)
-            do m = 1, 2
-               if (j .eq. 1)  x(i) = old + (dble(m)-1.5d0)*eps
-               if (j .eq. 2)  y(i) = old + (dble(m)-1.5d0)*eps
-               if (j .eq. 3)  z(i) = old + (dble(m)-1.5d0)*eps
-               if (m .eq. 1)  call gradient (e,g0)
-               if (m .eq. 2)  call gradient (e,g)
-            end do
-            if (j .eq. 1)  x(i) = old
-            if (j .eq. 2)  y(i) = old
-            if (j .eq. 3)  z(i) = old
-            worst = max(worst,abs(hdiag(j,i)-(g(j,i)-g0(j,i))/eps))
-            do k = hinit(j,i), hstop(j,i)
-               index = hindex(k)
-               jj = mod(index,3)
-               if (jj .eq. 0)  jj = 3
-               ii = (index+2) / 3
-               worst = max(worst,abs(h(k)-(g(jj,ii)-g0(jj,ii))/eps))
-            end do
-         end do
-      end do
-      call assert_real (worst,0.0d0,1.0d-7,tname//' rows')
-      deallocate (hindex)
-      deallocate (hinit)
-      deallocate (hstop)
-      deallocate (h)
-      deallocate (hdiag)
-      deallocate (g)
-      deallocate (g0)
+      call geom_fdhess (nsel,iatom,tname)
       deallocate (x0)
       deallocate (y0)
       deallocate (z0)
@@ -909,5 +958,222 @@ c
          y(i) = y(i) + sgn*lvec(j,2)
          z(i) = z(i) + sgn*lvec(j,3)
       end do
+      return
+      end
+c
+c
+c     ###############################################################
+c     ##                                                           ##
+c     ##  subroutine geom_molshift  --  move molecules by lattice  ##
+c     ##                                                           ##
+c     ###############################################################
+c
+c
+c     "geom_molshift" moves each molecule by a different lattice
+c     vector, without wrapping; the first molecule, Na+ of the local
+c     frame fixture, moves by minus the sum of the lattice vectors,
+c     next to the other molecules
+c
+c
+      subroutine geom_molshift
+      use atoms
+      use boxes
+      use molcul
+      implicit none
+      integer i,j,k,m,mm
+      integer ks(3,6)
+      real*8 t(3)
+      data ks  / -1, -1, -1,   1, 0, 0,   0, -1, 0,
+     &            0, 0, 1,     1, 1, 0,  -1, 0, 1 /
+c
+c
+      do m = 1, nmol
+         mm = mod(m-1,6) + 1
+         do j = 1, 3
+            t(j) = ks(1,mm)*lvec(1,j) + ks(2,mm)*lvec(2,j)
+     &                + ks(3,mm)*lvec(3,j)
+         end do
+         do i = imol(1,m), imol(2,m)
+            k = kmol(i)
+            x(k) = x(k) + t(1)
+            y(k) = y(k) + t(2)
+            z(k) = z(k) + t(3)
+         end do
+      end do
+      return
+      end
+c
+c
+c     #############################################################
+c     ##                                                         ##
+c     ##  subroutine geom_fdgrad  --  gradient and virial check  ##
+c     ##                                                         ##
+c     #############################################################
+c
+c
+c     "geom_fdgrad" compares the analytical gradient and diagonal
+c     virial at the current coordinates against central differences
+c     of the energy, from moved atoms and from strains of the
+c     coordinates and box
+c
+c
+      subroutine geom_fdgrad (tname)
+      use atoms
+      use boxes
+      use virial
+      implicit none
+      integer i,j
+      real*8 energy,e,eps,save
+      real*8 eplus,eminus,scale
+      real*8 vnum
+      real*8, allocatable :: derivs(:,:)
+      real*8, allocatable :: numg(:,:)
+      character*1 axis(3)
+      character*(*) tname
+      data axis  / 'x', 'y', 'z' /
+c
+c
+      allocate (derivs(3,n))
+      allocate (numg(3,n))
+      call gradient (e,derivs)
+c
+c     numerical gradient by central differences of the energy
+c
+      eps = 1.0d-5
+      do i = 1, n
+         do j = 1, 3
+            if (j .eq. 1)  save = x(i)
+            if (j .eq. 2)  save = y(i)
+            if (j .eq. 3)  save = z(i)
+            if (j .eq. 1)  x(i) = save + eps
+            if (j .eq. 2)  y(i) = save + eps
+            if (j .eq. 3)  z(i) = save + eps
+            eplus = energy ()
+            if (j .eq. 1)  x(i) = save - eps
+            if (j .eq. 2)  y(i) = save - eps
+            if (j .eq. 3)  z(i) = save - eps
+            eminus = energy ()
+            if (j .eq. 1)  x(i) = save
+            if (j .eq. 2)  y(i) = save
+            if (j .eq. 3)  z(i) = save
+            numg(j,i) = (eplus-eminus) / (2.0d0*eps)
+         end do
+      end do
+      call assert_grad (derivs,numg,n,1.0d-6,tname//' gradient')
+c
+c     diagonal virial from strains of coordinates and box
+c
+      do j = 1, 3
+         eplus = 0.0d0
+         eminus = 0.0d0
+         do i = 1, 2
+            scale = 1.0d0 + eps
+            if (i .eq. 2)  scale = 1.0d0 - eps
+            if (j .eq. 1)  x(1:n) = x(1:n) * scale
+            if (j .eq. 2)  y(1:n) = y(1:n) * scale
+            if (j .eq. 3)  z(1:n) = z(1:n) * scale
+            if (j .eq. 1)  xbox = xbox * scale
+            if (j .eq. 2)  ybox = ybox * scale
+            if (j .eq. 3)  zbox = zbox * scale
+            call lattice
+            if (i .eq. 1)  eplus = energy ()
+            if (i .eq. 2)  eminus = energy ()
+            if (j .eq. 1)  x(1:n) = x(1:n) / scale
+            if (j .eq. 2)  y(1:n) = y(1:n) / scale
+            if (j .eq. 3)  z(1:n) = z(1:n) / scale
+            if (j .eq. 1)  xbox = xbox / scale
+            if (j .eq. 2)  ybox = ybox / scale
+            if (j .eq. 3)  zbox = zbox / scale
+            call lattice
+         end do
+         vnum = (eplus-eminus) / (2.0d0*eps)
+         call assert_real (vir(j,j),vnum,1.0d-5,
+     &                     tname//' virial '//axis(j))
+      end do
+      deallocate (derivs)
+      deallocate (numg)
+      return
+      end
+c
+c
+c     #####################################################
+c     ##                                                 ##
+c     ##  subroutine geom_fdhess  --  Hessian row check  ##
+c     ##                                                 ##
+c     #####################################################
+c
+c
+c     "geom_fdhess" compares the rows of the analytical Hessian for
+c     the selected atoms at the current coordinates against central
+c     differences of the gradient ("testhess" itself skips the
+c     numerical Hessian above 300 atoms)
+c
+c
+      subroutine geom_fdhess (nsel,iatom,tname)
+      use atoms
+      use hescut
+      implicit none
+      integer i,j,k,m,ii,jj,isel
+      integer nsel,index
+      integer iatom(*)
+      integer, allocatable :: hindex(:)
+      integer, allocatable :: hinit(:,:)
+      integer, allocatable :: hstop(:,:)
+      real*8 e,eps,old,worst
+      real*8, allocatable :: h(:)
+      real*8, allocatable :: hdiag(:,:)
+      real*8, allocatable :: g(:,:)
+      real*8, allocatable :: g0(:,:)
+      character*(*) tname
+c
+c
+      allocate (hindex(3*n*(3*n-1)/2))
+      allocate (hinit(3,n))
+      allocate (hstop(3,n))
+      allocate (h(3*n*(3*n-1)/2))
+      allocate (hdiag(3,n))
+      allocate (g(3,n))
+      allocate (g0(3,n))
+      hesscut = 0.0d0
+      call hessian (h,hinit,hstop,hindex,hdiag)
+c
+c     largest difference over the selected rows
+c
+      eps = 1.0d-5
+      worst = 0.0d0
+      do isel = 1, nsel
+         i = iatom(isel)
+         do j = 1, 3
+            if (j .eq. 1)  old = x(i)
+            if (j .eq. 2)  old = y(i)
+            if (j .eq. 3)  old = z(i)
+            do m = 1, 2
+               if (j .eq. 1)  x(i) = old + (dble(m)-1.5d0)*eps
+               if (j .eq. 2)  y(i) = old + (dble(m)-1.5d0)*eps
+               if (j .eq. 3)  z(i) = old + (dble(m)-1.5d0)*eps
+               if (m .eq. 1)  call gradient (e,g0)
+               if (m .eq. 2)  call gradient (e,g)
+            end do
+            if (j .eq. 1)  x(i) = old
+            if (j .eq. 2)  y(i) = old
+            if (j .eq. 3)  z(i) = old
+            worst = max(worst,abs(hdiag(j,i)-(g(j,i)-g0(j,i))/eps))
+            do k = hinit(j,i), hstop(j,i)
+               index = hindex(k)
+               jj = mod(index,3)
+               if (jj .eq. 0)  jj = 3
+               ii = (index+2) / 3
+               worst = max(worst,abs(h(k)-(g(jj,ii)-g0(jj,ii))/eps))
+            end do
+         end do
+      end do
+      call assert_real (worst,0.0d0,1.0d-7,tname//' rows')
+      deallocate (hindex)
+      deallocate (hinit)
+      deallocate (hstop)
+      deallocate (h)
+      deallocate (hdiag)
+      deallocate (g)
+      deallocate (g0)
       return
       end

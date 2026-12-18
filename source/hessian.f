@@ -40,10 +40,7 @@ c
       real*8 hmax,percent
       real*8 h(*)
       real*8 hdiag(3,*)
-      logical first
       logical, allocatable :: keep(:)
-      save first
-      data first  / .true. /
 c
 c
 c     refresh sublambdas and their dependent parameter state
@@ -117,12 +114,9 @@ c
 c
 c     perform dynamic allocation of some global arrays
 c
-      if (first) then
-         first = .false.
-         if (.not. allocated(hessx))  allocate (hessx(3,n))
-         if (.not. allocated(hessy))  allocate (hessy(3,n))
-         if (.not. allocated(hessz))  allocate (hessz(3,n))
-      end if
+      if (.not. allocated(hessx))  allocate (hessx(3,n))
+      if (.not. allocated(hessy))  allocate (hessy(3,n))
+      if (.not. allocated(hessz))  allocate (hessz(3,n))
 c
 c     perform dynamic allocation of some local arrays
 c

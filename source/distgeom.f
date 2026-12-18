@@ -30,7 +30,6 @@ c
       use files
       use inform
       use iounit
-      use kvdws
       use math
       use refer
       use restrn
@@ -79,10 +78,10 @@ c
       call angles
       call torsions
 c
-c     get force field vdw radii and any modifications
+c     get the force field parameters; nothing here uses vdw
+c     parameters, which would need "katom" to set atom classes
 c
       call field
-      call kvdw
 c
 c     get distance bound and torsional angle restraints
 c
@@ -124,7 +123,9 @@ c
          end if
       end do
 c
-c     optionally, assign atomic radii from force field vdw radii
+c     optionally, assign atomic radii from force field vdw radii,
+c     after calls to "katom" and "kvdw" to set them up, and with
+c     "use kvdws" restored for "rad" and "use vdwpot" for "vdwindex"
 c
 c     do i = 1, n
 c        if (type(i) .ne. 0) then

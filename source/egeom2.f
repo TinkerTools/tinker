@@ -30,7 +30,6 @@ c
       use group
       use hessn
       use math
-      use molcul
       use restrn
       implicit none
       integer i,j,k,m
@@ -48,10 +47,6 @@ c
       real*8 de,d2eddt2
       real*8 d2e(3,3)
       real*8 dedphi,d2edphi2
-      real*8 xia,yia,zia
-      real*8 xib,yib,zib
-      real*8 xic,yic,zic
-      real*8 xid,yid,zid
       real*8 xab,yab,zab
       real*8 xba,yba,zba
       real*8 xcb,ycb,zcb
@@ -168,9 +163,9 @@ c
             xr = 0.0d0
             yr = 0.0d0
             zr = 0.0d0
-            if (kpfix(1,i) .ne. 0)  xr = x(ia) - xpfix(kpos)
-            if (kpfix(2,i) .ne. 0)  yr = y(ia) - ypfix(kpos)
-            if (kpfix(3,i) .ne. 0)  zr = z(ia) - zpfix(kpos)
+            if (kpfix(1,kpos) .ne. 0)  xr = x(ia) - xpfix(kpos)
+            if (kpfix(2,kpos) .ne. 0)  yr = y(ia) - ypfix(kpos)
+            if (kpfix(3,kpos) .ne. 0)  zr = z(ia) - zpfix(kpos)
             if (use_bounds)  call image (xr,yr,zr)
             r2 = xr*xr + yr*yr + zr*zr
             r = sqrt(r2)
@@ -183,7 +178,8 @@ c     scale the interaction based on its group membership
 c
             if (use_group)  deddt = deddt * fgrp
 c
-c     set the chain rule terms for the Hessian elements
+c     set the chain rule terms for the Hessian elements; an axis
+c     left out of a plane restraint has no curvature
 c
             r = max(r,eps)
             r2 = r * r
@@ -192,15 +188,18 @@ c
             termx = term * xr
             termy = term * yr
             termz = term * zr
-            d2e(1,1) = termx*xr + de
+            d2e(1,1) = termx*xr
             d2e(1,2) = termx*yr
             d2e(1,3) = termx*zr
             d2e(2,1) = d2e(1,2)
-            d2e(2,2) = termy*yr + de
+            d2e(2,2) = termy*yr
             d2e(2,3) = termy*zr
             d2e(3,1) = d2e(1,3)
             d2e(3,2) = d2e(2,3)
-            d2e(3,3) = termz*zr + de
+            d2e(3,3) = termz*zr
+            if (kpfix(1,kpos) .ne. 0)  d2e(1,1) = d2e(1,1) + de
+            if (kpfix(2,kpos) .ne. 0)  d2e(2,2) = d2e(2,2) + de
+            if (kpfix(3,kpos) .ne. 0)  d2e(3,3) = d2e(3,3) + de
 c
 c     increment diagonal and off-diagonal Hessian elements
 c
@@ -225,11 +224,7 @@ c
                ib = ia
                ia = i
             end if
-            xr = x(ia) - x(ib)
-            yr = y(ia) - y(ib)
-            zr = z(ia) - z(ib)
-            intermol = (molcule(ia) .ne. molcule(ib))
-            if (use_bounds .and. intermol)  call image (xr,yr,zr)
+            call fixvec (ia,ib,xr,yr,zr)
             r2 = xr*xr + yr*yr + zr*zr
             r = sqrt(r2)
             force = dfix(1,kdist)
@@ -287,21 +282,8 @@ c
          if (proceed .and. use_group)
      &      call groups (proceed,fgrp,ia,ib,ic,0,0,0)
          if (proceed) then
-            xia = x(ia)
-            yia = y(ia)
-            zia = z(ia)
-            xib = x(ib)
-            yib = y(ib)
-            zib = z(ib)
-            xic = x(ic)
-            yic = y(ic)
-            zic = z(ic)
-            xab = xia - xib
-            yab = yia - yib
-            zab = zia - zib
-            xcb = xic - xib
-            ycb = yic - yib
-            zcb = zic - zib
+            call fixvec (ia,ib,xab,yab,zab)
+            call fixvec (ic,ib,xcb,ycb,zcb)
             rab2 = max(xab*xab+yab*yab+zab*zab,eps)
             rcb2 = max(xcb*xcb+ycb*ycb+zcb*zcb,eps)
             xp = ycb*zab - zcb*yab
@@ -634,28 +616,10 @@ c
          if (proceed .and. use_group)
      &      call groups (proceed,fgrp,ia,ib,ic,id,0,0)
          if (proceed) then
-            xia = x(ia)
-            yia = y(ia)
-            zia = z(ia)
-            xib = x(ib)
-            yib = y(ib)
-            zib = z(ib)
-            xic = x(ic)
-            yic = y(ic)
-            zic = z(ic)
-            xid = x(id)
-            yid = y(id)
-            zid = z(id)
-            xba = xib - xia
-            yba = yib - yia
-            zba = zib - zia
-            xcb = xic - xib
-            ycb = yic - yib
-            zcb = zic - zib
+            call fixvec (ib,ia,xba,yba,zba)
+            call fixvec (ic,ib,xcb,ycb,zcb)
             rcb = sqrt(max(xcb*xcb+ycb*ycb+zcb*zcb,eps))
-            xdc = xid - xic
-            ydc = yid - yic
-            zdc = zid - zic
+            call fixvec (id,ic,xdc,ydc,zdc)
             xt = yba*zcb - ycb*zba
             yt = zba*xcb - zcb*xba
             zt = xba*ycb - xcb*yba
@@ -720,12 +684,12 @@ c
 c
 c     abbreviations for first derivative chain rule terms
 c
-            xca = xic - xia
-            yca = yic - yia
-            zca = zic - zia
-            xdb = xid - xib
-            ydb = yid - yib
-            zdb = zid - zib
+            xca = xba + xcb
+            yca = yba + ycb
+            zca = zba + zcb
+            xdb = xcb + xdc
+            ydb = ycb + ydc
+            zdb = zcb + zdc
             dphidxt = (yt*zcb - ycb*zt) / (rt2*rcb)
             dphidyt = (zt*xcb - zcb*xt) / (rt2*rcb)
             dphidzt = (xt*ycb - xcb*yt) / (rt2*rcb)

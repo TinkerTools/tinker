@@ -20,13 +20,14 @@ c
       use atoms
       use bound
       use couple
+      use group
       use iounit
       use keys
-      use molcul
       use potent
       use restrn
+      use sizes
       implicit none
-      integer i,j,next
+      integer i,j,ig,next
       integer ia,ib,ic,id
       real*8 p1,p2,p3,p4,p5
       real*8 d1,d2,d3
@@ -34,7 +35,7 @@ c
       real*8 t1,t2,t3
       real*8 g1,g2,g3
       real*8 xr,yr,zr
-      real*8 geometry
+      real*8 fixval
       real*8 xad,yad,zad
       real*8 xbd,ybd,zbd
       real*8 xcd,ycd,zcd
@@ -208,14 +209,7 @@ c
    70       continue
             read (string,*,err=80,end=80)  ia,ib,d1,d2,d3
    80       continue
-            if (.not. exist) then
-               xr = x(ia) - x(ib)
-               yr = y(ia) - y(ib)
-               zr = z(ia) - z(ib)
-               intermol = (molcule(ia) .ne. molcule(ib))
-               if (use_bounds .and. intermol)  call image (xr,yr,zr)
-               d2 = sqrt(xr*xr + yr*yr + zr*zr)
-            end if
+            if (.not. exist)  d2 = fixval (ia,ib,0,0)
             if (d3 .eq. 0.0d0)  d3 = d2
             ndfix = ndfix + 1
             if (ndfix .gt. maxfix) then
@@ -245,7 +239,7 @@ c
   100       continue
             read (string,*,err=110,end=110)  ia,ib,ic,a1,a2,a3
   110       continue
-            if (.not. exist)  a2 = geometry (ia,ib,ic,0)
+            if (.not. exist)  a2 = fixval (ia,ib,ic,0)
             if (a3 .eq. 0.0d0)  a3 = a2
             nafix = nafix + 1
             if (nafix .gt. maxfix) then
@@ -278,7 +272,7 @@ c
             read (string,*,err=140,end=140)  ia,ib,ic,id,t1,t2,t3
             exist = .true.
   140       continue
-            if (.not. exist)  t2 = geometry (ia,ib,ic,id)
+            if (.not. exist)  t2 = fixval (ia,ib,ic,id)
             if (t3 .eq. 0.0d0)  t3 = t2
             do while (t2 .gt. 180.0d0)
                t2 = t2 - 360.0d0
@@ -322,6 +316,12 @@ c
             read (string,*,err=170,end=170)  ia,ib,g1,g2,g3
   170       continue
             if (g3 .eq. 0.0d0)  g3 = g2
+            if (min(ia,ib).lt.0 .or. max(ia,ib).gt.maxgrp) then
+               write (iout,175)  ia,ib,maxgrp
+  175          format (/,' KGEOM  --  Restrained Groups',2i6,
+     &                    ' must be Numbered 0 to',i6)
+               call fatal
+            end if
             ngfix = ngfix + 1
             if (ngfix .gt. maxfix) then
                write (iout,180)
@@ -417,14 +417,29 @@ c     check that the molecules of restrained groups are whole
 c
       call grpchk
 c
-c     place each restrained group, which enforces the placement
-c     limit; groups with no distance range keep their start value
+c     each restrained group must hold atoms; then place it, which
+c     enforces the placement limit in a periodic box, and groups
+c     with no distance range keep their start value; without
+c     groups set up by "cluster", as in "distgeom", skip both
 c
       do i = 1, ngfix
-         call grpvec (igfix(1,i),igfix(2,i),xr,yr,zr,intermol)
-         if (gdef(i)) then
-            gfix(2,i) = sqrt(xr*xr + yr*yr + zr*zr)
-            gfix(3,i) = gfix(2,i)
+         if (use_group) then
+            do j = 1, 2
+               ig = igfix(j,i)
+               if (igrp(1,ig) .gt. igrp(2,ig)) then
+                  write (iout,250)  ig
+  250             format (/,' KGEOM  --  Restrained Group',i6,
+     &                       ' has no Atoms')
+                  call fatal
+               end if
+            end do
+            if (use_bounds .or. gdef(i)) then
+               call grpvec (igfix(1,i),igfix(2,i),xr,yr,zr,intermol)
+               if (gdef(i)) then
+                  gfix(2,i) = sqrt(xr*xr + yr*yr + zr*zr)
+                  gfix(3,i) = gfix(2,i)
+               end if
+            end if
          end if
       end do
       deallocate (gdef)

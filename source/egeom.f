@@ -25,7 +25,6 @@ c
       use energi
       use group
       use math
-      use molcul
       use restrn
       use usage
       implicit none
@@ -44,10 +43,6 @@ c
       real*8 xtu,ytu,ztu
       real*8 rt2,ru2
       real*8 rtru,rcb
-      real*8 xia,yia,zia
-      real*8 xib,yib,zib
-      real*8 xic,yic,zic
-      real*8 xid,yid,zid
       real*8 xab,yab,zab
       real*8 xba,yba,zba
       real*8 xcb,ycb,zcb
@@ -129,11 +124,7 @@ c
          if (use_group)  call groups (proceed,fgrp,ia,ib,0,0,0,0)
          if (proceed)  proceed = (use(ia) .or. use(ib))
          if (proceed) then
-            xr = x(ia) - x(ib)
-            yr = y(ia) - y(ib)
-            zr = z(ia) - z(ib)
-            intermol = (molcule(ia) .ne. molcule(ib))
-            if (use_bounds .and. intermol)  call image (xr,yr,zr)
+            call fixvec (ia,ib,xr,yr,zr)
             r = sqrt(xr*xr + yr*yr + zr*zr)
             force = dfix(1,i)
             df1 = dfix(2,i)
@@ -159,21 +150,8 @@ c
          if (use_group)  call groups (proceed,fgrp,ia,ib,ic,0,0,0)
          if (proceed)  proceed = (use(ia) .or. use(ib) .or. use(ic))
          if (proceed) then
-            xia = x(ia)
-            yia = y(ia)
-            zia = z(ia)
-            xib = x(ib)
-            yib = y(ib)
-            zib = z(ib)
-            xic = x(ic)
-            yic = y(ic)
-            zic = z(ic)
-            xab = xia - xib
-            yab = yia - yib
-            zab = zia - zib
-            xcb = xic - xib
-            ycb = yic - yib
-            zcb = zic - zib
+            call fixvec (ia,ib,xab,yab,zab)
+            call fixvec (ic,ib,xcb,ycb,zcb)
             rab2 = max(xab*xab+yab*yab+zab*zab,eps)
             rcb2 = max(xcb*xcb+ycb*ycb+zcb*zcb,eps)
             dot = xab*xcb + yab*ycb + zab*zcb
@@ -207,28 +185,10 @@ c
          if (proceed)  proceed = (use(ia) .or. use(ib) .or.
      &                              use(ic) .or. use(id))
          if (proceed) then
-            xia = x(ia)
-            yia = y(ia)
-            zia = z(ia)
-            xib = x(ib)
-            yib = y(ib)
-            zib = z(ib)
-            xic = x(ic)
-            yic = y(ic)
-            zic = z(ic)
-            xid = x(id)
-            yid = y(id)
-            zid = z(id)
-            xba = xib - xia
-            yba = yib - yia
-            zba = zib - zia
-            xcb = xic - xib
-            ycb = yic - yib
-            zcb = zic - zib
+            call fixvec (ib,ia,xba,yba,zba)
+            call fixvec (ic,ib,xcb,ycb,zcb)
             rcb = sqrt(max(xcb*xcb+ycb*ycb+zcb*zcb,eps))
-            xdc = xid - xic
-            ydc = yid - yic
-            zdc = zid - zic
+            call fixvec (id,ic,xdc,ydc,zdc)
             xt = yba*zcb - ycb*zba
             yt = zba*xcb - zcb*xba
             zt = xba*ycb - xcb*yba
@@ -689,5 +649,113 @@ c
          end do
       end do
       deallocate (done)
+      return
+      end
+c
+c
+c     ##############################################################
+c     ##                                                          ##
+c     ##  subroutine fixvec  --  vector between restrained atoms  ##
+c     ##                                                          ##
+c     ##############################################################
+c
+c
+c     "fixvec" finds the vector from atom "ib" to atom "ia" for a
+c     distance, angle or torsional restraint, imaged if the atoms
+c     are in different molecules
+c
+c
+      subroutine fixvec (ia,ib,xr,yr,zr)
+      use atoms
+      use bound
+      use molcul
+      implicit none
+      integer ia,ib
+      real*8 xr,yr,zr
+c
+c
+c     difference of the atom positions, imaged between molecules
+c
+      xr = x(ia) - x(ib)
+      yr = y(ia) - y(ib)
+      zr = z(ia) - z(ib)
+      if (use_bounds) then
+         if (molcule(ia) .ne. molcule(ib))  call image (xr,yr,zr)
+      end if
+      return
+      end
+c
+c
+c     #######################################################
+c     ##                                                   ##
+c     ##  function fixval  --  value of an atom restraint  ##
+c     ##                                                   ##
+c     #######################################################
+c
+c
+c     "fixval" finds the distance, angle or dihedral angle defined
+c     by two to four input atoms as "geometry" does, but with each
+c     bond vector from "fixvec", as the restraint terms measure it
+c
+c
+      function fixval (ia,ib,ic,id)
+      use math
+      implicit none
+      integer ia,ib,ic,id
+      real*8 xab,yab,zab
+      real*8 xba,yba,zba
+      real*8 xcb,ycb,zcb
+      real*8 xdc,ydc,zdc
+      real*8 xt,yt,zt
+      real*8 xu,yu,zu
+      real*8 rab2,rcb2,rabc
+      real*8 rt2,ru2,rtru
+      real*8 cosine,sign
+      real*8 fixval
+c
+c
+c     set default in case atoms are coincident or colinear
+c
+      fixval = 0.0d0
+c
+c     compute the value of the distance in angstroms
+c
+      if (ic .eq. 0) then
+         call fixvec (ia,ib,xab,yab,zab)
+         fixval = sqrt(xab*xab + yab*yab + zab*zab)
+c
+c     compute the value of the angle in degrees
+c
+      else if (id .eq. 0) then
+         call fixvec (ia,ib,xab,yab,zab)
+         call fixvec (ic,ib,xcb,ycb,zcb)
+         rab2 = max(xab*xab+yab*yab+zab*zab,0.0001d0)
+         rcb2 = max(xcb*xcb+ycb*ycb+zcb*zcb,0.0001d0)
+         rabc = sqrt(rab2*rcb2)
+         cosine = (xab*xcb + yab*ycb + zab*zcb) / rabc
+         cosine = min(1.0d0,max(-1.0d0,cosine))
+         fixval = radian * acos(cosine)
+c
+c     compute the value of the dihedral angle in degrees
+c
+      else
+         call fixvec (ib,ia,xba,yba,zba)
+         call fixvec (ic,ib,xcb,ycb,zcb)
+         call fixvec (id,ic,xdc,ydc,zdc)
+         xt = yba*zcb - ycb*zba
+         yt = xcb*zba - xba*zcb
+         zt = xba*ycb - xcb*yba
+         xu = ycb*zdc - ydc*zcb
+         yu = xdc*zcb - xcb*zdc
+         zu = xcb*ydc - xdc*ycb
+         rt2 = max(xt*xt+yt*yt+zt*zt,0.0001d0)
+         ru2 = max(xu*xu+yu*yu+zu*zu,0.0001d0)
+         rtru = sqrt(rt2*ru2)
+         cosine = (xt*xu + yt*yu + zt*zu) / rtru
+         cosine = min(1.0d0,max(-1.0d0,cosine))
+         fixval = radian * acos(cosine)
+         sign = xba*xu + yba*yu + zba*zu
+         if (sign .lt. 0.0d0)  fixval = -fixval
+      end if
       return
       end

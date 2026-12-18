@@ -153,6 +153,7 @@ c     run program tests
 c
       call test_analyzelmda
       call test_bar
+      call test_distgeom
       call test_potential
       call test_pdbxyz
       call test_stochastic
