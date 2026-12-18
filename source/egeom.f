@@ -383,7 +383,9 @@ c     ##########################################################
 c
 c
 c     "grpmolc" finds the mass-weighted center of all atoms of
-c     molecule "m", which is kept whole, so nothing is imaged
+c     molecule "m", which is kept whole, so nothing is imaged; a
+c     molecule with no mass is placed by its first atom, as its
+c     atoms add nothing to a mass-weighted group center
 c
 c
       subroutine grpmolc (m,xm,ym,zm)
@@ -408,10 +410,17 @@ c
          ym = ym + y(k)*weigh
          zm = zm + z(k)*weigh
       end do
-      weigh = max(1.0d0,molmass(m))
-      xm = xm / weigh
-      ym = ym / weigh
-      zm = zm / weigh
+      weigh = molmass(m)
+      if (weigh .gt. 0.0d0) then
+         xm = xm / weigh
+         ym = ym / weigh
+         zm = zm / weigh
+      else
+         k = kmol(imol(1,m))
+         xm = x(k)
+         ym = y(k)
+         zm = z(k)
+      end if
       return
       end
 c

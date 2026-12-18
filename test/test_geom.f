@@ -35,6 +35,8 @@ c
       call test_geom_duplex_refuse
       call test_geom_duplex_hess
       call test_geom_boxlim
+      call test_geom_massless
+      call test_geom_empty_refuse
       end
 c
 c
@@ -746,6 +748,139 @@ c
       end do
       call popdir
       call final
+      return
+      end
+c
+c
+c     ###############################################################
+c     ##                                                           ##
+c     ##  subroutine test_geom_massless  --  massless group parts  ##
+c     ##                                                           ##
+c     ###############################################################
+c
+c
+c     "test_geom_massless" checks group restraints on groups that
+c     hold a molecule with no mass, as the anchor molecule of one
+c     group and as another molecule of the other; such a molecule
+c     adds nothing to a group center, so energy, gradient, virial
+c     and analysis must match those of the same groups without it;
+c     the fixture is moved by half the box along x and y, where a
+c     massless center taken at the origin would be past the group
+c     placement limit, and each molecule then by a lattice vector
+c
+c
+      subroutine test_geom_massless
+      use atoms
+      use boxes
+      use energi
+      use virial
+      implicit none
+      integer i,ikey
+      real*8 energy,e,eps
+      real*8 e0,ea0
+      real*8 vir0(3,3)
+      real*8, allocatable :: g0(:,:)
+      real*8, allocatable :: derivs(:,:)
+      logical skiptest
+      character*12 key(2)
+      character*40 lab
+      character*(*) tname
+      parameter (tname='test_geom_massless')
+      data key  / 'massless_ref', 'massless' /
+c
+c
+      if (skiptest(tname,'geom amoeba',2))  return
+      call pushdir ('file/geom')
+      eps = 1.0d-9
+      do ikey = 1, 2
+         lab = tname//' '//trim(key(ikey))
+         call loadfix ('test_local_frame2',trim(key(ikey))//'.key')
+         if (ikey .eq. 1) then
+            allocate (g0(3,n))
+            allocate (derivs(3,n))
+         end if
+         do i = 1, n
+            x(i) = x(i) + 0.5d0*xbox
+            y(i) = y(i) + 0.5d0*ybox
+         end do
+         call geom_molshift
+c
+c     values without the massless molecules, then compared
+c
+         if (ikey .eq. 1) then
+            call gradient (e0,g0)
+            vir0 = vir
+            call analysis (e)
+            ea0 = eg
+            call assert_real (ea0,e0,eps,trim(lab)//' (v3)')
+         else
+            e = energy ()
+            call assert_real (e,e0,eps,trim(lab)//' (v0)')
+            call gradient (e,derivs)
+            call assert_real (e,e0,eps,trim(lab)//' grad-e (v1)')
+            call assert_grad (derivs,g0,n,eps,trim(lab)//' grad (v1)')
+            call assert_grad (vir,vir0,3,eps,trim(lab)//' virial (v1)')
+            call analysis (e)
+            call assert_real (eg,ea0,eps,trim(lab)//' (v3)')
+         end if
+         call final
+      end do
+      deallocate (g0)
+      deallocate (derivs)
+      call popdir
+      return
+      end
+c
+c
+c     ##############################################################
+c     ##                                                          ##
+c     ##  subroutine test_geom_empty_refuse  --  empty group fatal  ##
+c     ##                                                          ##
+c     ##############################################################
+c
+c
+c     "test_geom_empty_refuse" runs "analyze" on the local frame
+c     fixture with a group restraint on a group that is never
+c     defined, so it has no atoms, which is fatal at setup
+c
+c
+      subroutine test_geom_empty_refuse
+      implicit none
+      integer ist,ikey
+      integer freeunit
+      logical found,skiptest
+      character*(*) tname,work
+      parameter (tname='test_geom_empty_refuse')
+      parameter (work='geom_empty')
+c
+c
+      if (skiptest(tname,'geom amoeba',5))  return
+      call pushdir ('file')
+      call execute_command_line ('rm -rf '//work//' ; mkdir -p '//
+     &         work//' ; cp geom/test_local_frame2.xyz '//work)
+      call popdir
+      call pushdir ('file/'//work)
+c
+c     groups 1 and 3 are defined, group 2 is not
+c
+      ikey = freeunit ()
+      open (unit=ikey,file='empty.key',status='replace')
+      write (ikey,'(a)')  'parameters  ../commit_6fe8e913/amoeba09'
+      write (ikey,'(a)')  'a-axis  30.0'
+      write (ikey,'(a)')  'restrainterm  only'
+      write (ikey,'(a)')  'group  1  5'
+      write (ikey,'(a)')  'group  3  7'
+      write (ikey,'(a)')  'restrain-groups  1  2  1.0  2.0'
+      close (unit=ikey)
+      call run_prog ('analyze','test_local_frame2 -k empty.key E',
+     &               'out.txt',ist)
+      if (ist .ne. -1) then
+         call fephas ('out.txt','Restrained Group     2 has no Atoms',
+     &                found)
+         call assert_logical (found,.true.,tname//' refused')
+      end if
+      call popdir
+      call tnist_clean (work)
       return
       end
 c
