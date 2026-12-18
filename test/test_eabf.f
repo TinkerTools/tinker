@@ -617,8 +617,8 @@ c
      &                  'elmdabias matches the drop abf slope')
 c
 c     the bins the drop empties are filled within reach, so a reach
-c     of one bin fills only the bin below the kept data, and a reach
-c     of one fills both
+c     of one bin (0.25) fills only the bin below the kept data, and a
+c     reach of one lambda fills both
 c
       use_lmdafill = .true.
       lmdafillr = 0.25d0
@@ -653,8 +653,8 @@ c
      &                     'lmdadropupd no drop weight')
       end do
 c
-c     deposits keep the left out samples within a hundredth of the
-c     kept ones of the cutoff, and the kept mean force matches a
+c     the left out entries trail the cutoff by fewer than
+c     max(1,nkeep/100) entries, and the kept mean force matches a
 c     rebuild over the same samples exactly
 c
       call resetabf (5,1200)
