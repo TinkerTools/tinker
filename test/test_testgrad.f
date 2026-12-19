@@ -66,6 +66,11 @@ c     case 27 adds a torsional bias with three Fourier terms to the
 c     guest torsions of case 7, which prints the bias energy as an
 c     extra component
 c
+c     cases 28 to 31 give the AMOEBA water the bond and angle charge
+c     flux of HIPPO water, so charge flux meets Thole damped multipoles
+c     with no charge penetration and no lambda: multipoles alone by
+c     double loop and under Ewald, then with mutual polarization
+c
 c
       subroutine test_testgrad
       implicit none
@@ -99,6 +104,10 @@ c
       call test_testgrad_case ('25_water_dhal_override','water2')
       call test_testgrad_case ('26_water_dhal_beyond_vcut','water2')
       call test_testgrad_case ('27_g3_tbias','g3')
+      call test_testgrad_case ('28_water_flux','water2')
+      call test_testgrad_case ('29_water_flux_ewald','water2')
+      call test_testgrad_case ('30_water_pol_flux','water2')
+      call test_testgrad_case ('31_water_pol_flux_ewald','water2')
       call test_testgrad_ref ('22_water_dhal_nlist_vcorr','water2',
      &                        '22_water_dhal_nlist')
       return
