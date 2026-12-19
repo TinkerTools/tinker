@@ -177,6 +177,13 @@ c     the boundary term of pairs crossing the cutoff; its lambda
 c     derivative adds about 0.04 to each diagonal of dV/dL beyond
 c     minus the lambda derivative of the correction energy
 c
+c     cases 175 to 179 give the AMOEBA water the bond and angle charge
+c     flux of HIPPO water in the key file, so charge flux meets Thole
+c     damped multipoles with no charge penetration: multipoles alone
+c     by double loop and under Ewald, then polarization under Ewald in
+c     single topology, and in dual topology by double loop and under
+c     Ewald, where each endpoint pass carries its own flux chain rule
+c
 c
       subroutine test_testlmda
       implicit none
@@ -472,6 +479,11 @@ c
      &   '../truncated8/octwater','1e-4')
       call test_testlmda_xyz ('174_octwat_ast_vcorr_trunc_nlist_l05',
      &   '../truncated8/octwater','1e-4')
+      call test_testlmda_case ('175_water_flux_l04','1e-4')
+      call test_testlmda_case ('176_water_flux_ewald_l04','1e-4')
+      call test_testlmda_case ('177_water_pol_flux_ewald_st_l04','1e-4')
+      call test_testlmda_case ('178_water_pol_flux_dt_l04','1e-4')
+      call test_testlmda_case ('179_water_pol_flux_ewald_dt_l04','1e-4')
       return
       end
 c
