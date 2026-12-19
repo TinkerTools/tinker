@@ -62,6 +62,11 @@ c     case 17 repeats case 16 with a Lennard-Jones argon, whose boundary
 c     term of 18.99825 comes from the closed form pair energy at the
 c     cutoff, sigma 3.405 Ang and epsilon 0.2381 kcal/mol
 c
+c     case 18 adds the bond and angle charge flux of HIPPO water to
+c     AMOEBA water with Thole damping and no charge penetration, whose
+c     multipole and mutual polarization flux chain rules each add a
+c     virial, through "empole1" and "epolar1" under Ewald
+c
 c
       subroutine test_testvir
       implicit none
@@ -90,6 +95,8 @@ c
      &                          11.50128d0)
       call test_testvir_offset ('17_argon_lj_trunc_corr','arbox',
      &                          18.99825d0)
+      call test_testvir_case ('18_water_pol_flux_ewald',
+     &                        '../testgrad/water2')
       return
       end
 c
