@@ -1408,6 +1408,8 @@ void buildfkernel_();
 #define tinker_f_buildfkernel buildfkernel_
 double ostgdep_(int* ihist);
 #define tinker_f_ostgdep ostgdep_
+double ostlevel_(int* ihist, int* ilmda);
+#define tinker_f_ostlevel ostlevel_
 void addfsample_(int* ihist);
 #define tinker_f_addfsample addfsample_
 void addosthist_(int* ihist);
