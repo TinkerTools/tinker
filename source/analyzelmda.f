@@ -296,7 +296,8 @@ c     ##########################################################
 c
 c
 c     "ostkey" checks the keyfile for requested analysis grid settings,
-c     the mean force reported as used to flatten the bias and whether
+c     the mean force reported as used to flatten the bias, whether the
+c     sample weights leave out the level of the lambda bin and whether
 c     the dynamics interpolated the bias, since this program never runs
 c     the setup that reads these keywords for dynamics, and moves the
 c     ost history onto the requested grid when it differs from the grid
@@ -326,6 +327,7 @@ c
       nlmda1 = nlmda
       wflmda1 = wflmda
       ostsampmean = .true.
+      ostoffset = .true.
       ostinterpol = .true.
       do i = 1, nkey
          next = 1
@@ -340,7 +342,8 @@ c
             read (string,*,err=10,end=10)  wflmda1
             setwflmda = .true.
          else if (keyword(1:16) .eq. 'OST-INTERPOLATE ' .or.
-     &            keyword(1:14) .eq. 'OST-MEANFORCE ') then
+     &            keyword(1:14) .eq. 'OST-MEANFORCE ' .or.
+     &            keyword(1:11) .eq. 'OST-OFFSET ') then
             call ostkeys (keyword,record,next)
          end if
    10    continue
@@ -524,18 +527,24 @@ c
       character*3 ksampled
       character*3 ssampled
       character*6 fused
+      character*7 offset
 c
 c
-c     print both free energy estimates and the mean force that
-c     OST-MEANFORCE selects to flatten the bias
+c     print both free energy estimates, the mean force that
+c     OST-MEANFORCE selects to flatten the bias, and the OST-OFFSET
+c     level left out of the weights of the sample one
 c
       fused = 'Kernel'
       if (ostsampmean)  fused = 'Sample'
-      write (iunit,10)  nlmdahist,fused,deltagkernel,deltagsample,
-     &                  kelvin
+      offset = 'None'
+      if (ostoffset)  offset = 'Row Sum'
+      offset = adjustr(offset)
+      write (iunit,10)  nlmdahist,fused,offset,deltagkernel,
+     &                  deltagsample,kelvin
    10 format (/,' OST Free Energy Estimate :',
      &        //,1x,'Number of Gaussians',i16,
      &         /,1x,'Mean Force Used',a20,
+     &         /,1x,'Sample Weighting',a19,
      &         /,1x,'Kernel Delta G',13x,1p,d20.10,
      &         /,1x,'Sample Delta G',13x,d20.10,
      &         /,1x,'Temperature Used',11x,d20.10,' K')

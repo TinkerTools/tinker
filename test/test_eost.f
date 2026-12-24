@@ -92,6 +92,8 @@ c
      &   call test_eost_interpkeys
       if (.not. skiptest(tname//'_meanforce','ost',2))
      &   call test_eost_meanforce
+      if (.not. skiptest(tname//'_offset','ost',2))
+     &   call test_eost_offset
       if (.not. skiptest(tname//'_restartrun','ost',4))
      &   call test_eost_restartrun
       call final
@@ -283,6 +285,7 @@ c
       call resetost (5,5,8)
       use_ost = .true.
       fastkernel = .true.
+      ostoffset = .true.
       oststdev = 4.0d0
       lmdamass = 2.0d0
       lmdafric = 0.5d0
@@ -325,6 +328,7 @@ c
       call resetost (5,9,8)
       use_ost = .true.
       fastkernel = .true.
+      ostoffset = .true.
       oststdev = 4.0d0
       lmdamass = 2.0d0
       lmdafric = 0.5d0
@@ -417,6 +421,7 @@ c
       call resetost (5,9,8)
       use_ost = .true.
       fastkernel = .true.
+      ostoffset = .true.
       oststdev = 4.0d0
       lmdamass = 2.0d0
       lmdafric = 0.5d0
@@ -4335,6 +4340,237 @@ c
       end
 c
 c
+c     ##############################################################
+c     ##                                                          ##
+c     ##  subroutine test_eost_offset  --  OST-OFFSET row levels  ##
+c     ##                                                          ##
+c     ##############################################################
+c
+c
+c     "test_eost_offset" checks the OST-OFFSET keyword and the sample
+c     mean force whose weights leave out the level of the lambda bin,
+c     found here from the gaussians themselves by a loop over the
+c     flambda bins; that every way to build the kernels gives the same
+c     weights; that the kernel mean force and the plain weights do not
+c     depend on the setting; that a larger flambda grid changes
+c     nothing; and that the samples the bias keeps use the same weights
+c
+c
+      subroutine test_eost_offset
+      use bath
+      use dlmda
+      use keys
+      use math
+      use mutant
+      use ost
+      use units
+      implicit none
+      integer i,j,k
+      integer ilmda
+      integer nhist
+      integer lmdabin
+      real*8 rt,pref,height
+      real*8 g,gbin,fbin,fdel
+      real*8 rowsum,wsum,fsum
+      real*8 fref,foff
+      real*8 dgk,dgs
+      real*8 fs(3),gref(3)
+      real*8 smean(9),swt(9)
+      real*8 kmean(9),kwt(9)
+      logical held
+      data fs / 0.0d0, 1.0d0, 0.0d0 /
+c
+c
+c     no keyword gives the row sum, and NONE and ROWSUM set it in
+c     any case
+c
+      use_ost = .false.
+      use_meta = .false.
+      lambda = 0.5d0
+      if (allocated(keyline))  deallocate (keyline)
+      allocate (keyline(1))
+      nkey = 0
+      ostoffset = .false.
+      call mutate_ost
+      call assert_logical (ostoffset,.true.,'OST-OFFSET default')
+      nkey = 1
+      keyline(1) = 'OST-OFFSET NONE'
+      call mutate_ost
+      call assert_logical (ostoffset,.false.,'OST-OFFSET NONE')
+      keyline(1) = 'ost-offset rowsum'
+      ostoffset = .false.
+      call mutate_ost
+      call assert_logical (ostoffset,.true.,
+     &                     'OST-OFFSET rowsum lower case')
+      nkey = 0
+      deallocate (keyline)
+c
+c     three gaussians at lambda of one half, on grid nodes, whose
+c     peak bias is half of RT and which reach one flambda bin away,
+c     so their support stays inside the grid
+c
+      call resetost (9,9,4)
+      rt = gasconst * kelvin
+      pref = 0.5d0 * rt
+      height = pref * 2.0d0 * pi * wlmda * wflmda
+      nhist = 3
+      do i = 1, nhist
+         call sethist (i,0.5d0,fs(i),height,wlmda,wflmda)
+         lmdaihist(i) = 10 * i
+      end do
+      nlmdahist = nhist
+      call buildostindex
+      ilmda = lmdabin(0.5d0)
+c
+c     the weight of each sample from the earlier gaussians alone: the
+c     bias at its center less the level summed over the bins that hold
+c     bias, where the first sample finds no bias and takes its level
+c     from the three bins its own gaussian covers
+c
+      wsum = 0.0d0
+      fsum = 0.0d0
+      do i = 1, nhist
+         g = 0.0d0
+         do k = 1, i-1
+            fdel = fs(i) - fs(k)
+            if (abs(fdel) .le. 1.0d0)  g = g + pref*exp(-0.5d0*fdel**2)
+         end do
+         rowsum = 0.0d0
+         do j = -4, 4
+            fbin = dble(j)
+            gbin = 0.0d0
+            held = .false.
+            do k = 1, i-1
+               fdel = fbin - fs(k)
+               if (abs(fdel) .le. 1.0d0) then
+                  gbin = gbin + pref*exp(-0.5d0*fdel**2)
+                  held = .true.
+               end if
+            end do
+            if (held)  rowsum = rowsum + exp(gbin/rt)
+         end do
+         if (i .eq. 1)  rowsum = 3.0d0
+         gref(i) = g - rt*log(rowsum)
+         wsum = wsum + exp(gref(i)/rt)
+         fsum = fsum + fs(i)*exp(gref(i)/rt)
+      end do
+      fref = fsum / wsum
+c
+c     the plain weights first, for the values that must not change
+c
+      ostinterpol = .false.
+      fastkernel = .true.
+      ostsampmean = .true.
+      call buildkernels
+      foff = fsamplemean(ilmda)
+      do i = 1, nlmda
+         kmean(i) = fkernelmean(i)
+         kwt(i) = fkernelwt(i)
+      end do
+      dgk = deltagkernel
+c
+c     the fused rebuild gives the weights found above, which differ
+c     from the plain ones, and the same kernel mean force
+c
+      ostoffset = .true.
+      call buildkernels
+      do i = 1, nhist
+         call assert_real (ostghist(i),gref(i),1.0d-12,
+     &                     'offset bias less the row level')
+      end do
+      call assert_real (fsamplemean(ilmda),fref,1.0d-12,
+     &                  'offset sample mean force')
+      call assert_real (fsamplewt(ilmda)*exp(gsamplemax(ilmda)/rt),
+     &                  wsum,1.0d-12,'offset total weight')
+      call assert_logical (abs(fref-foff).gt.0.02d0,.true.,
+     &                     'offset changes the mean force')
+      call assert_array1 (fkernelmean,kmean,nlmda,0.0d0,
+     &                    'offset leaves the kernel mean force')
+      call assert_array1 (fkernelwt,kwt,nlmda,0.0d0,
+     &                    'offset leaves the kernel weight')
+      call assert_real (deltagkernel,dgk,0.0d0,
+     &                  'offset leaves the kernel estimate')
+      do i = 1, nlmda
+         smean(i) = fsamplemean(i)
+         swt(i) = fsamplewt(i)
+      end do
+      dgs = deltagsample
+c
+c     the separate g and f kernel builds give the same weights
+c
+      call buildgkernel
+      call buildfkernel
+      call assert_array1 (fsamplemean,smean,nlmda,1.0d-12,
+     &                    'offset separate build mean force')
+      call assert_array1 (fsamplewt,swt,nlmda,1.0d-12,
+     &                    'offset separate build weight')
+      call assert_array1 (fkernelmean,kmean,nlmda,1.0d-12,
+     &                    'offset separate build kernel mean force')
+      call assert_real (deltagsample,dgs,1.0d-12,
+     &                  'offset separate build estimate')
+c
+c     so do the gaussians added one at a time, as each deposit does,
+c     by the fused and by the unfused kernel update
+c
+      do j = 1, 2
+         fastkernel = (j .eq. 1)
+         call clearkernels
+         do k = 1, nhist
+            nlmdahist = k
+            call addosthist (k)
+         end do
+         call assert_array1 (fsamplemean,smean,nlmda,1.0d-12,
+     &                       'offset incremental mean force')
+         call assert_array1 (fsamplewt,swt,nlmda,1.0d-12,
+     &                       'offset incremental weight')
+         call assert_array1 (fkernelmean,kmean,nlmda,1.0d-12,
+     &                       'offset incremental kernel mean force')
+      end do
+      fastkernel = .true.
+c
+c     the interpolated bias equals the grid at the nodes, so it gives
+c     the same weights as the direct sum
+c
+      ostinterpol = .true.
+      call buildkernels
+      call assert_array1 (fsamplemean,smean,nlmda,1.0d-12,
+     &                    'offset interpolated mean force')
+      ostinterpol = .false.
+c
+c     with no sample dropped, the samples the bias keeps have the same
+c     weights, so their mean force is the sample mean force exactly
+c
+      use_ost = .true.
+      use_lmdadrop = .true.
+      lmdadropf = 0.05d0
+      call buildkernels
+      call lmdadropupd (.true.)
+      call assert_int (nlmdadrop,0,'offset drops no sample')
+      call assert_array1 (lmdabmean,fsamplemean,nlmda,0.0d0,
+     &                    'offset kept mean force')
+      call assert_array1 (lmdabwt,fsamplewt,nlmda,0.0d0,
+     &                    'offset kept weight')
+      use_lmdadrop = .false.
+      use_ost = .false.
+c
+c     flambda bins without bias carry no weight, so a much larger grid
+c     gives the same mean force
+c
+      call ensureflambda (-50.0d0)
+      call assert_logical (nflmda.gt.100,.true.,'offset grid grows')
+      call buildkernels
+      call assert_array1 (fsamplemean,smean,nlmda,1.0d-12,
+     &                    'offset mean force on a larger grid')
+      call assert_array1 (fsamplewt,swt,nlmda,1.0d-12,
+     &                    'offset weight on a larger grid')
+c
+c     restore a clean OST state
+c
+      call resetost (5,5,1)
+      return
+      end
+c
+c
 c     ###############################################################
 c     ##                                                           ##
 c     ##  subroutine test_eost_temperkeys  --  tempering keywords  ##
@@ -4741,6 +4977,7 @@ c
       oststdev = 1.0d0
       ostinterpol = .false.
       fastkernel = .false.
+      ostoffset = .false.
       ostsampmean = .false.
 c
 c     allocate arrays

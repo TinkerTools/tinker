@@ -56,6 +56,7 @@ extern double* TINKER_MOD(ost, glfkernel);
 extern double* TINKER_MOD(ost, glkernel);
 extern int TINKER_MOD(ost, fastkernel);
 extern int TINKER_MOD(ost, ostinterpol);
+extern int TINKER_MOD(ost, ostoffset);
 extern int TINKER_MOD(ost, ostsampmean);
 extern int TINKER_MOD(ost, use_ostgtemp);
 extern int TINKER_MOD(ost, use_ostltemp);

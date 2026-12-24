@@ -44,7 +44,8 @@ c     dvmetagrid     d(vmetagrid)/dlambda at each lambda bin
 c     metahhist      height of metadynamics gaussians
 c     metalhist      lambda center of metadynamics gaussians
 c     metawhist      lambda width of metadynamics gaussians
-c     ostghist       g bias at each saved gaussian before it was added
+c     ostghist       g bias at each saved gaussian before it was added,
+c                      less the level of its lambda bin with ostoffset
 c     osthhist       height of gaussians saved in histogram
 c     ostwfhist      flambda width of gaussians saved in histogram
 c     ostwlhist      lambda width of gaussians saved in histogram
@@ -63,6 +64,7 @@ c     glfkernel      mixed derivative of gkernel on grid
 c     glkernel       d(gkernel)/dlambda values on grid
 c     fastkernel     flag to use fused g and f kernel updates
 c     ostinterpol    flag to interpolate ost g kernel from grid
+c     ostoffset      flag to take the lambda bin level off sample g
 c     ostsampmean    flag to flatten the bias with the sample mean force
 c     use_ostgtemp   flag to temper heights by the global bias level
 c     use_ostltemp   flag to temper heights by the lambda bin excess
@@ -126,6 +128,7 @@ c
       real*8, allocatable :: glkernel(:,:)
       logical fastkernel
       logical ostinterpol
+      logical ostoffset
       logical ostsampmean
       logical use_ostgtemp
       logical use_ostltemp

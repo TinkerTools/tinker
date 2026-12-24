@@ -3,6 +3,7 @@
 
  Number of Gaussians              30
  Mean Force Used              Sample
+ Sample Weighting               None
  Kernel Delta G                 0.0000000000D+00
  Sample Delta G                 1.8953084570D-01
  Temperature Used               2.9800000000D+02 K

@@ -3,8 +3,9 @@
 
  Number of Gaussians              30
  Mean Force Used              Kernel
+ Sample Weighting            Row Sum
  Kernel Delta G                 2.7475357909D-01
- Sample Delta G                 1.8930433973D-01
+ Sample Delta G                 1.9144160844D-01
  Temperature Used               2.9800000000D+02 K
 
  OST Mean Force dU/dL(L) :
@@ -16,7 +17,7 @@
  2.0000D-01      0.0000D+00          No      0.0000D+00          No
  3.0000D-01      0.0000D+00          No      0.0000D+00          No
  4.0000D-01      0.0000D+00          No      0.0000D+00          No
- 5.0000D-01      2.7475D+00         Yes      1.8930D+00         Yes
+ 5.0000D-01      2.7475D+00         Yes      1.9144D+00         Yes
  6.0000D-01      0.0000D+00          No      0.0000D+00          No
  7.0000D-01      0.0000D+00          No      0.0000D+00          No
  8.0000D-01      0.0000D+00          No      0.0000D+00          No

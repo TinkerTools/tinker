@@ -1366,6 +1366,7 @@ c
       oststdev = 4.0d0
       fastkernel = .true.
       ostinterpol = .true.
+      ostoffset = .true.
       ostsampmean = .true.
 c
 c     search keywords for orthogonal space tempering options
@@ -1388,7 +1389,8 @@ c
             string = record(next:240)
             read (string,*,err=10,end=10)  oststdev
          else if (keyword(1:16) .eq. 'OST-INTERPOLATE ' .or.
-     &            keyword(1:14) .eq. 'OST-MEANFORCE ') then
+     &            keyword(1:14) .eq. 'OST-MEANFORCE ' .or.
+     &            keyword(1:11) .eq. 'OST-OFFSET ') then
             call ostkeys (keyword,record,next)
          else if (keyword(1:6) .eq. 'HBIAS ') then
             string = record(next:240)
@@ -1549,10 +1551,10 @@ c     ##                                                        ##
 c     ############################################################
 c
 c
-c     "ostkeys" applies the OST-INTERPOLATE or OST-MEANFORCE keyword
-c     "keyword" found in keyfile line "record", whose modifier starts
-c     at position "next"; it serves both dynamics and the analysis of
-c     a history, which never runs the dynamics setup
+c     "ostkeys" applies the OST-INTERPOLATE, OST-MEANFORCE or
+c     OST-OFFSET keyword "keyword" found in keyfile line "record",
+c     whose modifier starts at position "next"; it serves both dynamics
+c     and the analysis of a history, which never runs the dynamics setup
 c
 c
       subroutine ostkeys (keyword,record,next)
@@ -1586,6 +1588,21 @@ c
             write (iout,10)  word(1:max(1,trimtext(word)))
    10       format (/,' OSTKEYS  --  Unknown OST-MEANFORCE Modifier ',
      &                 a,'; Use KERNEL or SAMPLE')
+            call fatal
+         end if
+c
+c     take the level of the lambda bin off the bias that weights each
+c     sample or leave it in, and stop on any other modifier
+c
+      else if (keyword(1:11) .eq. 'OST-OFFSET ') then
+         if (word .eq. 'NONE') then
+            ostoffset = .false.
+         else if (word .eq. 'ROWSUM') then
+            ostoffset = .true.
+         else
+            write (iout,20)  word(1:max(1,trimtext(word)))
+   20       format (/,' OSTKEYS  --  Unknown OST-OFFSET Modifier ',
+     &                 a,'; Use NONE or ROWSUM')
             call fatal
          end if
       end if

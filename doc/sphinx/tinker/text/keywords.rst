@@ -771,14 +771,14 @@ ADAPTIVE LAMBDA BIAS KEYWORDS
    * -
      - OST-INTERPOLATE
      - OST-MEANFORCE
-     - OST-STDDEV
+     - OST-OFFSET
    * -
+     - OST-STDDEV
      - OST-TEMPER-GLOBAL
      - OST-TEMPER-LOCAL
-     - WFHIST
    * -
+     - WFHIST
      - WLHIST
-     -
      -
 
 LAMBDA PARTICLE KEYWORDS
@@ -2759,7 +2759,13 @@ OST-INTERPOLATE [NONE]
 .. _KEY-OST-MEANFORCE:
 
 OST-MEANFORCE [KERNEL / SAMPLE]
-   Selects which of the two mean forces dU/dlambda of orthogonal space tempering drives the bias that flattens the free energy along lambda. Both mean forces are always computed from the deposited gaussians, each with its own free energy estimate found by integrating it over lambda: the dynamics output prints them as Kernel Delta G and Sample Delta G, and ANALYZELMDA, which also reads this keyword, writes both in its time series, its Delta G values and its mean force table, along with the one used for the bias. The free energy saved in the history file is that of the selected mean force. SAMPLE averages the dU/dlambda of the deposited gaussians in the lambda bin of each, weighting each by exp(g/kT), where g is the bias the dynamics felt at its center before it was added and T is the bath temperature; the weight removes that bias whatever the shape of g. KERNEL instead weights the dU/dlambda bins of the g kernel at each lambda by exp(g/kT), which is valid only once g has flattened dU/dlambda at that lambda, and is smoothed over the WFHIST width. The bias at each gaussian is evaluated as chosen by OST-INTERPOLATE. Since both mean forces are rebuilt from the saved gaussians, the keyword may be changed when a run is continued or analyzed. KERNEL stops a dynamics run when LAMBDA-BIASDROP or LAMBDA-BIASKEEPN limits the samples of the bias, since the g kernel keeps every gaussian. Any other modifier stops the calculation, and the default in the absence of the OST-MEANFORCE keyword is SAMPLE.
+   Selects which of the two mean forces dU/dlambda of orthogonal space tempering drives the bias that flattens the free energy along lambda. Both mean forces are always computed from the deposited gaussians, each with its own free energy estimate found by integrating it over lambda: the dynamics output prints them as Kernel Delta G and Sample Delta G, and ANALYZELMDA, which also reads this keyword, writes both in its time series, its Delta G values and its mean force table, along with the one used for the bias. The free energy saved in the history file is that of the selected mean force. SAMPLE averages the dU/dlambda of the deposited gaussians in the lambda bin of each, weighting each by exp(g/kT), where g is the bias the dynamics felt at its center before it was added and T is the bath temperature; the weight removes that bias whatever the shape of g. By default g is taken relative to its level at that lambda, as OST-OFFSET describes. KERNEL instead weights the dU/dlambda bins of the g kernel at each lambda by exp(g/kT), which is valid only once g has flattened dU/dlambda at that lambda, and is smoothed over the WFHIST width. The bias at each gaussian is evaluated as chosen by OST-INTERPOLATE. Since both mean forces are rebuilt from the saved gaussians, the keyword may be changed when a run is continued or analyzed. KERNEL stops a dynamics run when LAMBDA-BIASDROP or LAMBDA-BIASKEEPN limits the samples of the bias, since the g kernel keeps every gaussian. Any other modifier stops the calculation, and the default in the absence of the OST-MEANFORCE keyword is SAMPLE.
+
+.. index:: OST-OFFSET
+.. _KEY-OST-OFFSET:
+
+OST-OFFSET [NONE / ROWSUM]
+   Selects whether the weight of each sample in the sample mean force of orthogonal space tempering leaves out the overall level of the bias. The bias keeps growing during a run, so with the plain weight exp(g/kT) the latest samples outweigh all earlier ones, and the free energy estimate follows the most recent visit to each lambda. ROWSUM weights each sample by exp((g-c)/kT) instead, where c is kT times the logarithm of the sum of exp(g/kT) over the dU/dlambda bins that hold bias in the lambda bin of the sample, taken just before its gaussian was added; only the shape of the bias along dU/dlambda then enters the weight. Bins without bias do not count, so the size of the dU/dlambda grid has no effect, and the first sample in a lambda bin that holds no bias yet takes c from the number of dU/dlambda bins its own gaussian covers. NONE uses the plain weight. The choice changes the free energy estimate printed as Sample Delta G and, with OST-MEANFORCE SAMPLE, the bias that drives lambda, including the samples kept by LAMBDA-BIASDROP and LAMBDA-BIASKEEPN; the g kernel and Kernel Delta G are unchanged. Since samples from early in the run count with ROWSUM, those taken before the system had relaxed also count. The choice is not saved in the history file, and the weights are rebuilt from the saved gaussians, so a run that was started with the plain weight changes to ROWSUM when it is continued or analyzed unless the keyfile gives NONE. ANALYZELMDA also reads this keyword and writes the weighting used with its Delta G values. Any other modifier stops the calculation, and the default in the absence of the OST-OFFSET keyword is ROWSUM.
 
 .. index:: OST-STDDEV
 .. _KEY-OST-STDDEV:

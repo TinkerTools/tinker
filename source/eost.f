@@ -1237,6 +1237,9 @@ c     with the sample mean force; "buildfkernel" must follow, since it
 c     gives the kernel mean force and sets the mean force that drives
 c     lambda
 c
+c     note with "ostoffset" the sample weights read the f kernel sums
+c     as they stood at each source, so those are updated here as well
+c
 c
       subroutine buildgkernel
       use dlmda
@@ -1255,7 +1258,7 @@ c     sample mean force before it joins the g kernel
 c
       do ihist = 1, nlmdahist
          call addfsample (ihist)
-         call addkernelhist (ihist,.false.)
+         call addkernelhist (ihist,ostoffset)
       end do
       return
       end
@@ -1598,6 +1601,65 @@ c
       end
 c
 c
+c     #############################################################
+c     ##                                                         ##
+c     ##  function ostlevel -- ost bias level before a gaussian  ##
+c     ##                                                         ##
+c     #############################################################
+c
+c
+c     "ostlevel" returns the level of the ost g bias in lambda bin
+c     "ilmda" before saved gaussian "ihist" is added, RT times the log
+c     of the sum of exp(g/RT) over the flambda bins that hold bias;
+c     the sum is "fkernelwt", which is kept relative to "gkernelmax"
+c
+c     note a lambda bin without bias takes the flambda bins that the
+c     gaussian is about to cover, each with zero bias, so its first
+c     sample is weighted on the same scale as the ones that follow
+c
+c
+      function ostlevel (ihist,ilmda)
+      use bath
+      use dlmda
+      use ost
+      use units
+      implicit none
+      integer ihist
+      integer ilmda,iflmda
+      integer fsrc,nfcut
+      integer ncover
+      integer nbincut
+      integer flambdabin
+      real*8 ostlevel
+      real*8 rt,fcut
+      real*8 targetf
+c
+c
+c     take the sum over the bins that hold bias from the f kernel
+c
+      rt = gasconst * kelvin
+      if (fkernelwt(ilmda) .gt. 0.0d0) then
+         ostlevel = gkernelmax(ilmda) + rt*log(fkernelwt(ilmda))
+c
+c     or count the bins within the cutoff of the gaussian, as
+c     "addkernelhist" finds them
+c
+      else
+         fcut = oststdev * ostwfhist(ihist)
+         fsrc = flambdabin(lmdafhist(ihist))
+         nfcut = nbincut(fcut,wflmda)
+         ncover = 0
+         do iflmda = max(1,fsrc-nfcut), min(nflmda,fsrc+nfcut)
+            targetf = dble(iflmda-fli0) * wflmda
+            if (abs(targetf-lmdafhist(ihist)) .le. fcut)
+     &         ncover = ncover + 1
+         end do
+         ostlevel = rt * log(dble(max(1,ncover)))
+      end if
+      return
+      end
+c
+c
 c     ################################################################
 c     ##                                                            ##
 c     ##  subroutine addfsample -- add one sample to f sample mean  ##
@@ -1612,6 +1674,12 @@ c     dynamics felt there before this gaussian was added, which is
 c     saved in "ostghist"; the weights undo that bias on the atoms,
 c     so they use the bath temperature
 c
+c     with "ostoffset" the level of the lambda bin at that time is
+c     taken off g, RT times the log of the sum of exp(g/RT) over the
+c     flambda bins that hold bias, so that only the shape of g weights
+c     the sample and later samples do not outweigh earlier ones just
+c     because the bias has grown, as "ostlevel" describes
+c
 c     note the sums of a bin are kept relative to the largest g they
 c     hold, "gsamplemax", as "addbinsample" describes
 c
@@ -1624,12 +1692,17 @@ c
       integer ilmda
       integer lmdabin
       real*8 ostgdep
+      real*8 ostlevel
 c
 c
-c     get the lambda bin and save the bias at the gaussian center
+c     get the lambda bin and save the bias at the gaussian center,
+c     less the level of the bin before this gaussian is added
 c
       ilmda = lmdabin(lmdalhist(ihist))
       ostghist(ihist) = ostgdep(ihist)
+      if (ostoffset) then
+         ostghist(ihist) = ostghist(ihist) - ostlevel(ihist,ilmda)
+      end if
 c
 c     add the weighted sample and update the sample mean force
 c
