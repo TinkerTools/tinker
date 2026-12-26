@@ -198,6 +198,11 @@ c     give the Lennard-Jones soft core a lambda shift exponent of 0.5
 c     and of 1.5; the numerical derivatives step below zero lambda, so
 c     a fractional exponent is tested there by "test_mutate_scend"
 c
+c     case 189 is case 147 with a linear lambda power at zero lambda,
+c     where the Ewald dispersion tail that replaces the buffered 14-7
+c     long range correction follows the same power, so its first lambda
+c     derivative does not vanish and its second one does
+c
 c
       subroutine test_testlmda
       implicit none
@@ -511,6 +516,7 @@ c
      &   'tip3box','1e-3')
       call test_testlmda_xyz ('188_tip3_lj_m15_l03',
      &   'tip3box','1e-3')
+      call test_testlmda_case ('189_water_dhal_n1_l00','1e-4')
       return
       end
 c
