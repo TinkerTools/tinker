@@ -184,6 +184,13 @@ c     by double loop and under Ewald, then polarization under Ewald in
 c     single topology, and in dual topology by double loop and under
 c     Ewald, where each endpoint pass carries its own flux chain rule
 c
+c     cases 180 to 183 give the buffered 14-7 soft core a linear lambda
+c     power, whose second derivatives stay finite at zero lambda: the
+c     decoupled endpoint, where d2E/dL2 does not vanish, the middle of
+c     the path by neighbor list, the endpoint with the long range
+c     correction, and a staged relative van der Waals leg, where the
+c     second ligand couples as one minus the van der Waals lambda
+c
 c
       subroutine test_testlmda
       implicit none
@@ -484,6 +491,10 @@ c
       call test_testlmda_case ('177_water_pol_flux_ewald_st_l04','1e-4')
       call test_testlmda_case ('178_water_pol_flux_dt_l04','1e-4')
       call test_testlmda_case ('179_water_pol_flux_ewald_dt_l04','1e-4')
+      call test_testlmda_case ('180_water_vsoft_n1_l00','1e-4')
+      call test_testlmda_case ('181_water_vsoft_n1_nlist_l04','1e-4')
+      call test_testlmda_case ('182_water_vsoft_n1_vcorr_l00','1e-4')
+      call test_testlmda_case ('183_water_rels_vdwm_n1_l05','1e-4')
       return
       end
 c

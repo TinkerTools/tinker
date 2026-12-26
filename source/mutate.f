@@ -2038,11 +2038,13 @@ c
 c
 c     reset any soft core buffered 14-7 parameter outside its allowed
 c     range to the default value; the buffering constants keep the
-c     pair energy bounded as the shift vanishes, so the shift exponents
-c     need no further limit
+c     pair energy bounded as the shift vanishes, so the lambda exponent
+c     need not outrun the shift exponent; the lambda derivatives expand
+c     each product of the scale and shift derivatives, so a linear
+c     lambda power is kept, as is any shift exponent the products allow
 c
       call softchk (scalphav,scexp,scexpm,scexpp,
-     &              0.7d0,5.0d0,0.0d0,2.0d0,.false.,0.0d0)
+     &              0.7d0,5.0d0,0.0d0,2.0d0,.true.,.false.,0.0d0)
 c
 c     reset any soft core Pauli repulsion parameter outside its allowed
 c     range to the default value, where the lambda exponent must also
@@ -2050,7 +2052,7 @@ c     outrun the vanishing shift so the pair energy stays bounded as
 c     lambda goes to zero
 c
       call softchk (scalphar,scexpr,scexprm,scexprp,
-     &              1.0d0,5.0d0,3.0d0,1.0d0,.false.,0.5d0)
+     &              1.0d0,5.0d0,3.0d0,1.0d0,.false.,.false.,0.5d0)
 c
 c     reset any soft core Lennard-Jones parameter outside its allowed
 c     range to the default value; the lambda derivatives are taken
@@ -2061,7 +2063,7 @@ c     endpoint, and the lambda exponent must outrun twice the shift
 c     exponent so the pair energy stays bounded as lambda goes to zero
 c
       call softchk (scalphalj,scexplj,scexpljm,scexpljp,
-     &              0.5d0,1.0d0,0.0d0,1.0d0,.true.,2.0d0)
+     &              0.5d0,1.0d0,0.0d0,1.0d0,.true.,.true.,2.0d0)
 c
 c     reset any soft core damped dispersion parameter outside its
 c     allowed range to the default value, where the switch radius must
@@ -2490,22 +2492,27 @@ c     "softchk" resets any parameter of a soft core with scale
 c     lambda^n and shift alpha*lambda^m*(1-lambda)^p outside its
 c     allowed range to the given default, where "pw" is n, "alpha" is
 c     alpha, "pm" is m and "pp" is p, and the defaults carry a zero
-c     suffix; an exponent must be at least one, or at least two when
-c     second lambda derivatives are used, except that p may be one,
-c     and with "lin" a soft core whose lambda derivatives are taken
-c     without factoring out powers of lambda also keeps n of one and
-c     m of zero or one; a positive "ratio" requires n to exceed ratio
+c     suffix; n and p must be at least one, or at least two when second
+c     lambda derivatives are used, except that p may be one, and with
+c     "lin" so may n, for a soft core whose lambda derivatives are
+c     taken without factoring out powers of lambda; m must be at least
+c     zero, and with "raw" the shift derivatives are taken on their
+c     own, so m must be zero, one or no less than the limit on n
+c
+c     with second lambda derivatives and n of one, m between zero and
+c     one is also reset; a positive "ratio" requires n to exceed ratio
 c     times m for a nonzero shift, so the pair energy stays bounded as
 c     lambda goes to zero, and resets both exponents otherwise
 c
 c
-      subroutine softchk (alpha,pw,pm,pp,alpha0,pw0,pm0,pp0,lin,ratio)
+      subroutine softchk (alpha,pw,pm,pp,alpha0,pw0,pm0,pp0,lin,raw,
+     &                    ratio)
       use dlmda
       implicit none
       real*8 alpha,pw,pm,pp
       real*8 alpha0,pw0,pm0,pp0
       real*8 ratio,pmin
-      logical lin
+      logical lin,raw
 c
 c
 c     set the smallest exponent beyond zero and one that is allowed
@@ -2516,15 +2523,17 @@ c
 c     reset each parameter outside its allowed range
 c
       if (alpha .lt. 0.0d0)  alpha = alpha0
-      if (lin) then
-         if (pw.ne.1.0d0 .and. pw.lt.pmin)  pw = pw0
-         if (pm.lt.0.0d0 .or. (pm.ne.0.0d0 .and. pm.ne.1.0d0
-     &          .and. pm.lt.pmin))  pm = pm0
-      else
-         if (pw .lt. pmin)  pw = pw0
-         if (pm .lt. 0.0d0)  pm = pm0
-      end if
+      if (pw.lt.pmin .and. .not.(lin .and. pw.eq.1.0d0))  pw = pw0
+      if (pm .lt. 0.0d0)  pm = pm0
+      if (raw .and. pm.ne.0.0d0 .and. pm.ne.1.0d0
+     &       .and. pm.lt.pmin)  pm = pm0
       if (pp.ne.1.0d0 .and. pp.lt.pmin)  pp = pp0
+c
+c     a linear scale leaves the second derivative of the scale times
+c     the shift as lambda^(m-1), which diverges for m below one
+c
+      if (use_d2lmda .and. pw.eq.1.0d0 .and. pm.gt.0.0d0
+     &       .and. pm.lt.1.0d0)  pm = pm0
 c
 c     keep the lambda exponent ahead of the shift exponent
 c

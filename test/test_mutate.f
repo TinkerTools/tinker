@@ -2534,16 +2534,17 @@ c     ##                                                          ##
 c     ##############################################################
 c
 c
-c     "test_mutate_vsoft1" runs the three water fixtures 172-174 that
-c     use a softcore exponent of one, allowed when only the first lambda
-c     derivative is requested as by TI, ABF and metadynamics; 172 and
-c     173 annihilate the ligand van der Waals on the identity map at a
-c     main lambda of 0.0 and 0.05, and 174 is a staged relative van der
-c     Waals leg at a main lambda of 1.0, where the second ligand group
-c     sits at its decoupled endpoint; the first lambda derivative must
-c     stay finite at the endpoint, where the second derivative factor
-c     diverges, and the level 4 checks confirm that the second, force
-c     and virial lambda derivatives stay zero
+c     "test_mutate_vsoft1" runs the four water fixtures 172-174 and 284
+c     that use a softcore exponent of one; 172 and 173 annihilate the
+c     ligand van der Waals on the identity map at a main lambda of 0.0
+c     and 0.05, and 174 is a staged relative van der Waals leg at a
+c     main lambda of 1.0, where the second ligand group sits at its
+c     decoupled endpoint; these three request only the first lambda
+c     derivative, as do TI, ABF and metadynamics, so the level 4 checks
+c     confirm that the second, force and virial ones stay zero
+c
+c     284 is the relative leg of 174 with second lambda derivatives, as
+c     OST requests, which must stay finite and nonzero at the endpoint
 c
 c
       subroutine test_mutate_vsoft1
@@ -2560,6 +2561,11 @@ c
      &   '174_water_rels_vdwm_n1_d1_l10.key',
      &   '174_water_rels_vdwm_n1_d1_l10.txt',
      &   '174_water_rels_vdwm_n1_d1_l10',
+     &   .true.,  .true.,  .true.,  .true.,  .true.)
+      call test_mutate_calc ('water2',
+     &   '284_water_rels_vdwm_n1_d2_l10.key',
+     &   '284_water_rels_vdwm_n1_d2_l10.txt',
+     &   '284_water_rels_vdwm_n1_d2_l10',
      &   .true.,  .true.,  .true.,  .true.,  .true.)
       return
       end
@@ -3059,6 +3065,10 @@ c     energy of a keyfile holding the reset values, including an
 c     exponent of 1.5 or a one minus lambda shift exponent of 1.5 with
 c     "lambda-deriv2" or OST, while an exponent of 1.5 with TI runs
 c
+c     an exponent of one is kept with "lambda-deriv2" and OST, so both
+c     run with the energy found for the first lambda derivative alone,
+c     but there a lambda shift exponent of 0.5 is reset to zero
+c
 c
       subroutine test_mutate_scexp
       implicit none
@@ -3091,6 +3101,15 @@ c
       call test_mutate_sccase ('175_water_vsoft_n15_ti_l00.key',
      &   '175_water_vsoft_n15_ti_l00.key','water2','',
      &   'test_mutate_scexp n15 ti')
+      call test_mutate_sccase ('vsoft_n1_d2.key',
+     &   'vsoft_n1_d1.key','water2','',
+     &   'test_mutate_scexp n1 deriv2')
+      call test_mutate_sccase ('vsoft_n1_ost.key',
+     &   'vsoft_n1_d1.key','water2','',
+     &   'test_mutate_scexp n1 ost')
+      call test_mutate_sccase ('vsoft_n1_m05_d2.key',
+     &   'vsoft_n1_d1.key','water2','',
+     &   'test_mutate_scexp n1 m05 deriv2')
       call popdir
       call test_mutate_scexpti
       return

@@ -120,8 +120,9 @@ c
       integer mutgi,ig
       integer, allocatable :: iv14(:)
       real*8 e,de,eps,rdn
-      real*8 vlsc(2),vlsc1(2),vlsc2(2)
-      real*8 vscal(2),vscal1(2),vscal2(2)
+      real*8 vlsc(2),vscal(2)
+      real*8 a1(2),b1(2)
+      real*8 a2(2),b2(2),c2v(2)
       real*8 fgrp,rv,rv7
       real*8 xi,yi,zi
       real*8 xr,yr,zr
@@ -180,11 +181,11 @@ c
       call vdlflags (dodl,dod2)
 c
 c     set the soft core lambda terms for each ligand group, along
-c     with their lambda derivative factors as needed
+c     with their lambda derivative coefficients as needed
 c
       if (dodl) then
-         call grpsoft4 (scexp,scalphav,scexpm,scexpp,vlsc,vscal,
-     &                  vlsc1,vlsc2,vscal1,vscal2)
+         call grpsoftp (scexp,scalphav,scexpm,scexpp,vlsc,vscal,
+     &                  a1,b1,a2,b2,c2v)
       else
          call grpsoft (scexp,scalphav,scexpm,scexpp,vlsc,vscal)
       end if
@@ -278,9 +279,8 @@ c
 c
 c     take the soft core terms of the ligand group in this pair
 c
-                     call ehalsc4 (rik,rv,eps,ig,vlsc,vlsc1,vlsc2,vscal,
-     &                             vscal1,vscal2,e,de,dlambda,dlambda2,
-     &                             dlde)
+                     call ehalsc4 (rik,rv,eps,ig,vlsc,vscal,a1,b1,a2,
+     &                             b2,c2v,e,de,dlambda,dlambda2,dlde)
                   else if (mutik) then
                      call ehalsc (rik,rv,eps,ig,vlsc,vscal,e,de)
                   else
@@ -536,9 +536,8 @@ c
 c
 c     take the soft core terms of the ligand group in this pair
 c
-                        call ehalsc4 (rik,rv,eps,ig,vlsc,vlsc1,vlsc2,
-     &                                vscal,vscal1,vscal2,e,de,dlambda,
-     &                                dlambda2,dlde)
+                        call ehalsc4 (rik,rv,eps,ig,vlsc,vscal,a1,b1,a2,
+     &                                b2,c2v,e,de,dlambda,dlambda2,dlde)
                      else if (mutik) then
                         call ehalsc (rik,rv,eps,ig,vlsc,vscal,e,de)
                      else
@@ -763,8 +762,9 @@ c
       integer start,stop
       integer, allocatable :: iv14(:)
       real*8 e,de,eps,rdn
-      real*8 vlsc(2),vlsc1(2),vlsc2(2)
-      real*8 vscal(2),vscal1(2),vscal2(2)
+      real*8 vlsc(2),vscal(2)
+      real*8 a1(2),b1(2)
+      real*8 a2(2),b2(2),c2v(2)
       real*8 fgrp,rv,rv7
       real*8 xi,yi,zi
       real*8 xr,yr,zr
@@ -830,11 +830,11 @@ c
       call vdlflags (dodl,dod2)
 c
 c     set the soft core lambda terms for each ligand group, along
-c     with their lambda derivative factors as needed
+c     with their lambda derivative coefficients as needed
 c
       if (dodl) then
-         call grpsoft4 (scexp,scalphav,scexpm,scexpp,vlsc,vscal,
-     &                  vlsc1,vlsc2,vscal1,vscal2)
+         call grpsoftp (scexp,scalphav,scexpm,scexpp,vlsc,vscal,
+     &                  a1,b1,a2,b2,c2v)
       else
          call grpsoft (scexp,scalphav,scexpm,scexpp,vlsc,vscal)
       end if
@@ -982,9 +982,8 @@ c
 c
 c     take the soft core terms of the ligand group in this pair
 c
-                     call ehalsc4 (rik,rv,eps,ig,vlsc,vlsc1,vlsc2,vscal,
-     &                             vscal1,vscal2,e,de,dlambda,dlambda2,
-     &                             dlde)
+                     call ehalsc4 (rik,rv,eps,ig,vlsc,vscal,a1,b1,a2,
+     &                             b2,c2v,e,de,dlambda,dlambda2,dlde)
                   else if (mutik) then
                      call ehalsc (rik,rv,eps,ig,vlsc,vscal,e,de)
                   else
@@ -1205,8 +1204,9 @@ c
       integer mutgi,ig
       integer, allocatable :: iv14(:)
       real*8 e,de,eps,rdn
-      real*8 vlsc(2),vlsc1(2),vlsc2(2)
-      real*8 vscal(2),vscal1(2),vscal2(2)
+      real*8 vlsc(2),vscal(2)
+      real*8 a1(2),b1(2)
+      real*8 a2(2),b2(2),c2v(2)
       real*8 fgrp,rv,rv7
       real*8 xi,yi,zi
       real*8 xr,yr,zr
@@ -1266,11 +1266,11 @@ c
       call vdlflags (dodl,dod2)
 c
 c     set the soft core lambda terms for each ligand group, along
-c     with their lambda derivative factors as needed
+c     with their lambda derivative coefficients as needed
 c
       if (dodl) then
-         call grpsoft4 (scexp,scalphav,scexpm,scexpp,vlsc,vscal,
-     &                  vlsc1,vlsc2,vscal1,vscal2)
+         call grpsoftp (scexp,scalphav,scexpm,scexpp,vlsc,vscal,
+     &                  a1,b1,a2,b2,c2v)
       else
          call grpsoft (scexp,scalphav,scexpm,scexpp,vlsc,vscal)
       end if
@@ -1302,7 +1302,7 @@ c
 !$OMP& kred,xred,yred,zred,use,nvlst,vlst,n12,n13,n14,n15,
 !$OMP& i12,i13,i14,i15,v2scale,v3scale,v4scale,v5scale,
 !$OMP& use_group,off2,radmin,epsilon,radmin4,epsilon4,ghal,
-!$OMP& dhal,cut2,mutcls,mutg,vlsc,vlsc1,vlsc2,vscal,vscal1,vscal2,
+!$OMP& dhal,cut2,mutcls,mutg,vlsc,vscal,a1,b1,a2,b2,c2v,
 !$OMP& dodl,dod2,c0,c1,c2,c3,c4,c5)
 !$OMP& firstprivate(vscale,iv14) shared(ev,dev,dfl,devdl,d2evdl2,
 !$OMP& evvir,devvirdl)
@@ -1386,9 +1386,8 @@ c
 c
 c     take the soft core terms of the ligand group in this pair
 c
-                     call ehalsc4 (rik,rv,eps,ig,vlsc,vlsc1,vlsc2,vscal,
-     &                             vscal1,vscal2,e,de,dlambda,dlambda2,
-     &                             dlde)
+                     call ehalsc4 (rik,rv,eps,ig,vlsc,vscal,a1,b1,a2,
+     &                             b2,c2v,e,de,dlambda,dlambda2,dlde)
                   else if (mutik) then
                      call ehalsc (rik,rv,eps,ig,vlsc,vscal,e,de)
                   else

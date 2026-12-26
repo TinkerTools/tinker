@@ -239,6 +239,80 @@ c
       end
 c
 c
+c     ##############################################################
+c     ##                                                          ##
+c     ##  subroutine grpsoftp  --  soft core derivative products  ##
+c     ##                                                          ##
+c     ##############################################################
+c
+c
+c     "grpsoftp" sets the soft core scale "lsc" and shift "shf" of each
+c     ligand group as in "grpsoft", along with the coefficients of the
+c     vlambda derivatives of a pair energy equal to the scale L times a
+c     function T of the shift h, where the first derivative is a1*T +
+c     b1*T' and the second derivative is a2*T + b2*T' + c2*T"; so a1 is
+c     L', b1 is L*h', a2 is L", b2 is 2*L'*h' + L*h" and c2 is L*h'^2
+c
+c     each product is expanded into powers of the group lambda and of
+c     one minus it, so it takes its true limit at an endpoint, even for
+c     a linear scale or a shift whose own derivative diverges; a1 and
+c     b1 carry the sign of the derivative of the group lambda with
+c     respect to vlambda, and a2, b2 and c2 are zero unless second
+c     derivatives are requested
+c
+c
+      subroutine grpsoftp (pw,alpha,pm,pp,lsc,shf,a1,b1,a2,b2,c2)
+      use dlmda
+      implicit none
+      integer ig
+      real*8 pw,alpha,pm,pp
+      real*8 vlmd,vsgn
+      real*8 asq,q1,q2,q3
+      real*8 lsc(2),shf(2)
+      real*8 a1(2),b1(2)
+      real*8 a2(2),b2(2),c2(2)
+c
+c
+c     get the scale, the shift and the first derivative coefficients
+c
+      asq = alpha * alpha
+      do ig = 1, 2
+         call grpvlmda (ig,vlmd,vsgn)
+         lsc(ig) = vlmd**pw
+         call lmdaprd (vlmd,alpha,pm,pp,shf(ig))
+         call lmdaprd (vlmd,pw,pw-1.0d0,0.0d0,q1)
+         a1(ig) = vsgn * q1
+         call lmdaprd (vlmd,alpha*pm,pw+pm-1.0d0,pp,q1)
+         call lmdaprd (vlmd,-alpha*pp,pw+pm,pp-1.0d0,q2)
+         b1(ig) = vsgn * (q1+q2)
+c
+c     get the second derivative coefficients as requested
+c
+         a2(ig) = 0.0d0
+         b2(ig) = 0.0d0
+         c2(ig) = 0.0d0
+         if (use_d2lmda) then
+            call lmdaprd (vlmd,pw*(pw-1.0d0),pw-2.0d0,0.0d0,a2(ig))
+            call lmdaprd (vlmd,alpha*pm*(2.0d0*pw+pm-1.0d0),
+     &                    pw+pm-2.0d0,pp,q1)
+            call lmdaprd (vlmd,-2.0d0*alpha*pp*(pw+pm),
+     &                    pw+pm-1.0d0,pp-1.0d0,q2)
+            call lmdaprd (vlmd,alpha*pp*(pp-1.0d0),
+     &                    pw+pm,pp-2.0d0,q3)
+            b2(ig) = q1 + q2 + q3
+            call lmdaprd (vlmd,asq*pm*pm,
+     &                    pw+2.0d0*pm-2.0d0,2.0d0*pp,q1)
+            call lmdaprd (vlmd,-2.0d0*asq*pm*pp,
+     &                    pw+2.0d0*pm-1.0d0,2.0d0*pp-1.0d0,q2)
+            call lmdaprd (vlmd,asq*pp*pp,
+     &                    pw+2.0d0*pm,2.0d0*pp-2.0d0,q3)
+            c2(ig) = q1 + q2 + q3
+         end if
+      end do
+      return
+      end
+c
+c
 c     #################################################################
 c     ##                                                             ##
 c     ##  subroutine grppcls  --  van der Waals pair class by group  ##
@@ -1252,6 +1326,31 @@ c
             f2 = f2 + b*(b-1.0d0) * xa2 * omx**(b-2.0d0)
          end if
       end if
+      return
+      end
+c
+c
+c     ############################################################
+c     ##                                                        ##
+c     ##  subroutine lmdaprd  --  one term of a lambda product  ##
+c     ##                                                        ##
+c     ############################################################
+c
+c
+c     "lmdaprd" evaluates "c" times "x" to the "i" times one minus "x"
+c     to the "j"; a term whose coefficient vanishes is set to zero, so
+c     that a zero "x" or one minus "x" never reaches a negative power
+c
+c
+      subroutine lmdaprd (x,c,i,j,f)
+      implicit none
+      real*8 x,c,i,j,f
+c
+c
+c     find the term, or zero if its coefficient vanishes
+c
+      f = 0.0d0
+      if (c .ne. 0.0d0)  f = c * x**i * (1.0d0-x)**j
       return
       end
 c

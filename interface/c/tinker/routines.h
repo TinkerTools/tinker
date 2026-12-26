@@ -346,6 +346,8 @@ void grpsoft4_(double* pw, double* alpha, double* pm, double* pp, double* lsc, d
 #define tinker_f_grpsoft4 grpsoft4_
 void grpsoftd_(double* pw, double* alpha, double* pm, double* pp, double* lsc, double* dlsc, double* d2lsc, double* shf, double* dshf, double* d2shf);
 #define tinker_f_grpsoftd grpsoftd_
+void grpsoftp_(double* pw, double* alpha, double* pm, double* pp, double* lsc, double* shf, double* a1, double* b1, double* a2, double* b2, double* c2);
+#define tinker_f_grpsoftp grpsoftp_
 void grppcls_();
 #define tinker_f_grppcls grppcls_
 void grpvwt_(double* pw, double* wg, double* dwg, double* d2wg);
@@ -398,6 +400,8 @@ void lmdapwr_(double* x, double* a, int* do2, double* f, double* df, double* d2f
 #define tinker_f_lmdapwr lmdapwr_
 void lmdapow_(double* x, double* c, double* a, double* b, int* do2, double* f, double* f1, double* f2);
 #define tinker_f_lmdapow lmdapow_
+void lmdaprd_(double* x, double* c, double* i, double* j, double* f);
+#define tinker_f_lmdaprd lmdaprd_
 void relneed_(double* w, double* dw, double* d2w, double* chain, double* d2chain, int* need0, int* need1);
 #define tinker_f_relneed relneed_
 void quintaper_(double* x, double* cut, double* off, double* taper, double* dtaper, double* d2taper);
@@ -1030,7 +1034,7 @@ void ehal3c_();
 // ehalsc.f
 void ehalsc_(double* rik, double* rv, double* eps, int* ig, double* vlsc, double* vscal, double* e, double* de);
 #define tinker_f_ehalsc ehalsc_
-void ehalsc4_(double* rik, double* rv, double* eps, int* ig, double* vlsc, double* vlsc1, double* vlsc2, double* vscal, double* vscal1, double* vscal2, double* e, double* de, double* dlambda, double* dlambda2, double* dlde);
+void ehalsc4_(double* rik, double* rv, double* eps, int* ig, double* lsc, double* shf, double* a1, double* b1, double* a2, double* b2, double* c2, double* e, double* de, double* dlambda, double* dlambda2, double* dlde);
 #define tinker_f_ehalsc4 ehalsc4_
 
 // eimprop.f
@@ -2564,7 +2568,7 @@ void mutate_fep_();
 #define tinker_f_mutate_fep mutate_fep_
 void mutate_check_();
 #define tinker_f_mutate_check mutate_check_
-void softchk_(double* alpha, double* pw, double* pm, double* pp, double* alpha0, double* pw0, double* pm0, double* pp0, int* lin, double* ratio);
+void softchk_(double* alpha, double* pw, double* pm, double* pp, double* alpha0, double* pw0, double* pm0, double* pp0, int* lin, int* raw, double* ratio);
 #define tinker_f_softchk softchk_
 void dspsoftchk_(double* rs, double* pw, double* pq, double* cut);
 #define tinker_f_dspsoftchk dspsoftchk_
