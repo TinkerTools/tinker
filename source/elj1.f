@@ -121,8 +121,9 @@ c
       integer, allocatable :: iv14(:)
       real*8 e,de,p6,p12
       real*8 eps
-      real*8 vlsc(2),dvlsc(2),d2vlsc(2)
-      real*8 vshf(2),dvshf(2),d2vshf(2)
+      real*8 vlsc(2),vshf(2)
+      real*8 a1(2),b1(2)
+      real*8 a2(2),b2(2),c2v(2)
       real*8 rv,rdn,fgrp
       real*8 xi,yi,zi
       real*8 xr,yr,zr
@@ -177,11 +178,11 @@ c
       call vdlflags (dodl,dod2)
 c
 c     set the soft core lambda terms for each ligand group, along
-c     with their lambda derivatives as needed
+c     with their lambda derivative coefficients as needed
 c
       if (dodl) then
-         call grpsoftd (scexplj,scalphalj,scexpljm,scexpljp,vlsc,dvlsc,
-     &                  d2vlsc,vshf,dvshf,d2vshf)
+         call grpsoft4 (scexplj,scalphalj,scexpljm,scexpljp,vlsc,vshf,
+     &                  a1,b1,a2,b2,c2v)
       else
          call grpsoft (scexplj,scalphalj,scexpljm,scexpljp,vlsc,vshf)
       end if
@@ -271,9 +272,9 @@ c
 c     get interaction energy, via soft core lambda scaling as needed
 c
                   if (mutdl) then
-                     call eljsc4 (rik,rik2,rv,eps,ig,vlsc,dvlsc,
-     &                            d2vlsc,vshf,dvshf,d2vshf,e,de,
-     &                            dlambda,dlambda2,dlde)
+                     call eljsc4 (rik,rik2,rv,eps,ig,vlsc,vshf,a1,
+     &                            b1,a2,b2,c2v,e,de,dlambda,
+     &                            dlambda2,dlde)
                   else if (mutik) then
                      call eljsc (rik,rik2,rv,eps,ig,vlsc,vshf,
      &                           .true.,e,de)
@@ -520,9 +521,9 @@ c
 c     get interaction energy, via soft core lambda scaling as needed
 c
                      if (mutdl) then
-                        call eljsc4 (rik,rik2,rv,eps,ig,vlsc,dvlsc,
-     &                               d2vlsc,vshf,dvshf,d2vshf,e,de,
-     &                               dlambda,dlambda2,dlde)
+                        call eljsc4 (rik,rik2,rv,eps,ig,vlsc,vshf,a1,
+     &                               b1,a2,b2,c2v,e,de,dlambda,
+     &                               dlambda2,dlde)
                      else if (mutik) then
                         call eljsc (rik,rik2,rv,eps,ig,vlsc,vshf,
      &                              .true.,e,de)
@@ -740,8 +741,9 @@ c
       integer, allocatable :: iv14(:)
       real*8 e,de,p6,p12
       real*8 eps
-      real*8 vlsc(2),dvlsc(2),d2vlsc(2)
-      real*8 vshf(2),dvshf(2),d2vshf(2)
+      real*8 vlsc(2),vshf(2)
+      real*8 a1(2),b1(2)
+      real*8 a2(2),b2(2),c2v(2)
       real*8 rv,rdn,fgrp
       real*8 xi,yi,zi
       real*8 xr,yr,zr
@@ -803,11 +805,11 @@ c
       call vdlflags (dodl,dod2)
 c
 c     set the soft core lambda terms for each ligand group, along
-c     with their lambda derivatives as needed
+c     with their lambda derivative coefficients as needed
 c
       if (dodl) then
-         call grpsoftd (scexplj,scalphalj,scexpljm,scexpljp,vlsc,dvlsc,
-     &                  d2vlsc,vshf,dvshf,d2vshf)
+         call grpsoft4 (scexplj,scalphalj,scexpljm,scexpljp,vlsc,vshf,
+     &                  a1,b1,a2,b2,c2v)
       else
          call grpsoft (scexplj,scalphalj,scexpljm,scexpljp,vlsc,vshf)
       end if
@@ -951,9 +953,9 @@ c
 c     get interaction energy, via soft core lambda scaling as needed
 c
                   if (mutdl) then
-                     call eljsc4 (rik,rik2,rv,eps,ig,vlsc,dvlsc,
-     &                            d2vlsc,vshf,dvshf,d2vshf,e,de,
-     &                            dlambda,dlambda2,dlde)
+                     call eljsc4 (rik,rik2,rv,eps,ig,vlsc,vshf,a1,
+     &                            b1,a2,b2,c2v,e,de,dlambda,
+     &                            dlambda2,dlde)
                   else if (mutik) then
                      call eljsc (rik,rik2,rv,eps,ig,vlsc,vshf,
      &                           .true.,e,de)
@@ -1169,8 +1171,9 @@ c
       integer, allocatable :: iv14(:)
       real*8 e,de,p6,p12
       real*8 eps
-      real*8 vlsc(2),dvlsc(2),d2vlsc(2)
-      real*8 vshf(2),dvshf(2),d2vshf(2)
+      real*8 vlsc(2),vshf(2)
+      real*8 a1(2),b1(2)
+      real*8 a2(2),b2(2),c2v(2)
       real*8 rv,rdn,fgrp
       real*8 xi,yi,zi
       real*8 xr,yr,zr
@@ -1226,11 +1229,11 @@ c
       call vdlflags (dodl,dod2)
 c
 c     set the soft core lambda terms for each ligand group, along
-c     with their lambda derivatives as needed
+c     with their lambda derivative coefficients as needed
 c
       if (dodl) then
-         call grpsoftd (scexplj,scalphalj,scexpljm,scexpljp,vlsc,dvlsc,
-     &                  d2vlsc,vshf,dvshf,d2vshf)
+         call grpsoft4 (scexplj,scalphalj,scexpljm,scexpljp,vlsc,vshf,
+     &                  a1,b1,a2,b2,c2v)
       else
          call grpsoft (scexplj,scalphalj,scexpljm,scexpljp,vlsc,vshf)
       end if
@@ -1262,7 +1265,7 @@ c
 !$OMP& xred,yred,zred,use,nvlst,vlst,n12,n13,n14,n15,i12,i13,i14,
 !$OMP& i15,v2scale,v3scale,v4scale,v5scale,use_group,off2,radmin,
 !$OMP& epsilon,radmin4,epsilon4,mutcls,mutg,cut2,c0,c1,
-!$OMP& c2,c3,c4,c5,dodl,dod2,vlsc,dvlsc,d2vlsc,vshf,dvshf,d2vshf)
+!$OMP& c2,c3,c4,c5,dodl,dod2,vlsc,vshf,a1,b1,a2,b2,c2v)
 !$OMP& firstprivate(vscale,iv14)
 !$OMP& shared(ev,dev,evvir,devdl,d2evdl2,dfl,devvirdl)
 !$OMP DO reduction(+:ev,dev,evvir,devdl,d2evdl2,dfl,devvirdl)
@@ -1341,9 +1344,9 @@ c
 c     get interaction energy, via soft core lambda scaling as needed
 c
                   if (mutdl) then
-                     call eljsc4 (rik,rik2,rv,eps,ig,vlsc,dvlsc,
-     &                            d2vlsc,vshf,dvshf,d2vshf,e,de,
-     &                            dlambda,dlambda2,dlde)
+                     call eljsc4 (rik,rik2,rv,eps,ig,vlsc,vshf,a1,
+     &                            b1,a2,b2,c2v,e,de,dlambda,
+     &                            dlambda2,dlde)
                   else if (mutik) then
                      call eljsc (rik,rik2,rv,eps,ig,vlsc,vshf,
      &                           .true.,e,de)

@@ -191,6 +191,13 @@ c     the path by neighbor list, the endpoint with the long range
 c     correction, and a staged relative van der Waals leg, where the
 c     second ligand couples as one minus the van der Waals lambda
 c
+c     case 184 gives the Pauli repulsion soft core a lambda shift
+c     exponent of 0.2, and cases 185 and 186 give it a linear lambda
+c     power, at zero lambda and by neighbor list; cases 187 and 188
+c     give the Lennard-Jones soft core a lambda shift exponent of 0.5
+c     and of 1.5; the numerical derivatives step below zero lambda, so
+c     a fractional exponent is tested there by "test_mutate_scend"
+c
 c
       subroutine test_testlmda
       implicit none
@@ -495,6 +502,15 @@ c
       call test_testlmda_case ('181_water_vsoft_n1_nlist_l04','1e-4')
       call test_testlmda_case ('182_water_vsoft_n1_vcorr_l00','1e-4')
       call test_testlmda_case ('183_water_rels_vdwm_n1_l05','1e-4')
+      call test_testlmda_xyz ('184_hipmix_rep_sc_m02_l04','hipmix',
+     &                        '1e-4')
+      call test_testlmda_xyz ('185_hipmix_rep_n1_l00','hipmix','1e-4')
+      call test_testlmda_xyz ('186_hipmix_rep_n1_nlist_l04','hipmix',
+     &                        '1e-4')
+      call test_testlmda_xyz ('187_tip3_lj_m05_nlist_l03',
+     &   'tip3box','1e-3')
+      call test_testlmda_xyz ('188_tip3_lj_m15_l03',
+     &   'tip3box','1e-3')
       return
       end
 c

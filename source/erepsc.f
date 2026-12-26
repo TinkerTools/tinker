@@ -50,45 +50,42 @@ c     derivative "dsdl" and, if second derivatives are requested, the
 c     second lambda derivative "d2sdl2" and the lambda derivative
 c     "d2sdldr" of "dsoft"
 c
+c     the scaling is L * T(h) with scale L, softening h and T equal to
+c     r / sqrt(h+r^2), so each lambda derivative combines T and its
+c     derivatives with respect to h through the coefficients "a1" to
+c     "c2" from "grpsoft4", which stay finite at zero lambda
 c
-      subroutine erepsc4 (r,ig,rlsc,rshf,rlsc1,rlsc2,rshf1,rshf2,
+c
+      subroutine erepsc4 (r,ig,rlsc,rshf,a1,b1,a2,b2,c2,
      &                    soft,dsoft,dsdl,d2sdl2,d2sdldr)
       use dlmda
-      use mutant
       implicit none
       integer ig
       real*8 r
       real*8 lsc,shf
-      real*8 lsc1,lsc2
-      real*8 shf1,shf2
       real*8 soft,dsoft,dsdl
       real*8 d2sdl2,d2sdldr
       real*8 q,q2,q3
       real*8 rlsc(2),rshf(2)
-      real*8 rlsc1(2),rlsc2(2)
-      real*8 rshf1(2),rshf2(2)
+      real*8 a1(2),b1(2)
+      real*8 a2(2),b2(2),c2(2)
 c
-c
-c     get the soft core terms of the ligand group, whose scaled
-c     lambda derivative already carries the sign of the group
-c
-      lsc = rlsc(ig)
-      shf = rshf(ig)
-      lsc1 = rlsc1(ig)
-      shf1 = rshf1(ig)
 c
 c     get the soft core scaling and its distance derivative with the
 c     same expressions as "erepsc", so both give equal values
 c
+      lsc = rlsc(ig)
+      shf = rshf(ig)
       q = 1.0d0 / sqrt(shf+r*r)
       q2 = q * q
       q3 = q2 * q
       soft = lsc * r * q
       dsoft = lsc * shf * q3
 c
-c     get the first lambda derivative of the scaling
+c     get the first lambda derivative of the scaling, where "a1" and
+c     "b1" already carry the sign of the ligand group
 c
-      dsdl = lsc1 * r * q * (scexpr-0.5d0*shf1*q2)
+      dsdl = r * q * (a1(ig)-0.5d0*b1(ig)*q2)
 c
 c     get the second lambda derivative of the scaling and the lambda
 c     derivative of its distance derivative
@@ -96,13 +93,9 @@ c
       d2sdl2 = 0.0d0
       d2sdldr = 0.0d0
       if (use_d2lmda) then
-         lsc2 = rlsc2(ig)
-         shf2 = rshf2(ig)
-         d2sdl2 = lsc2 * r * q * (scexpr*(scexpr-1.0d0)
-     &               - scexpr*shf1*q2 - 0.5d0*shf2*q2
-     &               + 0.75d0*shf1*shf1*q2*q2)
-         d2sdldr = lsc1 * q3 * (scexpr*shf + shf1
-     &                - 1.5d0*shf*shf1*q2)
+         d2sdl2 = r * q * (a2(ig) - 0.5d0*b2(ig)*q2
+     &                        + 0.75d0*c2(ig)*q2*q2)
+         d2sdldr = q3 * (a1(ig)*shf + b1(ig)*(1.0d0-1.5d0*shf*q2))
       end if
       return
       end

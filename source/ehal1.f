@@ -184,7 +184,7 @@ c     set the soft core lambda terms for each ligand group, along
 c     with their lambda derivative coefficients as needed
 c
       if (dodl) then
-         call grpsoftp (scexp,scalphav,scexpm,scexpp,vlsc,vscal,
+         call grpsoft4 (scexp,scalphav,scexpm,scexpp,vlsc,vscal,
      &                  a1,b1,a2,b2,c2v)
       else
          call grpsoft (scexp,scalphav,scexpm,scexpp,vlsc,vscal)
@@ -833,7 +833,7 @@ c     set the soft core lambda terms for each ligand group, along
 c     with their lambda derivative coefficients as needed
 c
       if (dodl) then
-         call grpsoftp (scexp,scalphav,scexpm,scexpp,vlsc,vscal,
+         call grpsoft4 (scexp,scalphav,scexpm,scexpp,vlsc,vscal,
      &                  a1,b1,a2,b2,c2v)
       else
          call grpsoft (scexp,scalphav,scexpm,scexpp,vlsc,vscal)
@@ -1269,7 +1269,7 @@ c     set the soft core lambda terms for each ligand group, along
 c     with their lambda derivative coefficients as needed
 c
       if (dodl) then
-         call grpsoftp (scexp,scalphav,scexpm,scexpp,vlsc,vscal,
+         call grpsoft4 (scexp,scalphav,scexpm,scexpp,vlsc,vscal,
      &                  a1,b1,a2,b2,c2v)
       else
          call grpsoft (scexp,scalphav,scexpm,scexpp,vlsc,vscal)

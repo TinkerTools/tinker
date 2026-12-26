@@ -18,7 +18,7 @@ c     "rik" with minimum energy radius "rv" and well depth "eps", where
 c     the pair takes the soft core terms of ligand group "ig"
 c
 c
-      subroutine ehalsc (rik,rv,eps,ig,vlsc,vscal,e,de)
+      subroutine ehalsc (rik,rv,eps,ig,lsc,shf,e,de)
       use vdwpot
       implicit none
       integer ig
@@ -28,8 +28,8 @@ c
       real*8 rho,rho6,rho7
       real*8 s1,s2,t1,t2
       real*8 dt1drho,dt2drho
-      real*8 vlsc(2)
-      real*8 vscal(2)
+      real*8 lsc(2)
+      real*8 shf(2)
 c
 c
 c     get the soft core energy and its distance derivative
@@ -37,8 +37,8 @@ c
       rho = rik / rv
       rho6 = rho**6
       rho7 = rho6 * rho
-      epsl = eps * vlsc(ig)
-      scal = vscal(ig)
+      epsl = eps * lsc(ig)
+      scal = shf(ig)
       s1 = 1.0d0 / (scal+(rho+dhal)**7)
       s2 = 1.0d0 / (scal+rho7+ghal)
       t1 = (1.0d0+dhal)**7 * s1
@@ -68,7 +68,7 @@ c
 c     the pair energy is eps * L * T(h) with scale L, softening h and
 c     T = t1*(t2-2), so each lambda derivative combines T and its
 c     derivatives with respect to h through the coefficients "a1" to
-c     "c2" from "grpsoftp", which stay finite at zero lambda
+c     "c2" from "grpsoft4", which stay finite at zero lambda
 c
 c
       subroutine ehalsc4 (rik,rv,eps,ig,lsc,shf,a1,b1,a2,b2,c2,
@@ -91,7 +91,8 @@ c
       real*8 a2(2),b2(2),c2(2)
 c
 c
-c     get the soft core energy and its distance derivative
+c     get T and its distance derivative, then the soft core energy
+c     and its distance derivative
 c
       rho = rik / rv
       rho6 = rho**6
@@ -108,13 +109,14 @@ c
       t2m2 = t2 - 2.0d0
       dt1drho = -7.0d0*rhopdhal6 * t1 * s1
       dt2drho = -7.0d0*rho6 * t2 * s2
-      e = epsl * t1 * t2m2
-      de = epsl * (dt1drho*t2m2+t1*dt2drho) / rv
+      tt = t1 * t2m2
+      tr = dt1drho*t2m2 + t1*dt2drho
+      e = epsl * tt
+      de = epsl * tr / rv
 c
-c     get T and its derivative with respect to the softening, where
+c     get the derivative of T with respect to the softening, where
 c     t1 and t2 change as minus t1*s1 and minus t2*s2
 c
-      tt = t1 * t2m2
       ts = -t1*s1*t2m2 - t1*t2*s2
 c
 c     get the first lambda derivative of the energy, where "a1" and
@@ -132,7 +134,6 @@ c
          tss = 2.0d0*t1*s1*s1*t2m2 + 2.0d0*t1*t2*s1*s2
      &            + 2.0d0*t1*t2*s2*s2
          dlambda2 = eps * (a2(ig)*tt+b2(ig)*ts+c2(ig)*tss)
-         tr = dt1drho*t2m2 + t1*dt2drho
          trs = -dt1drho*(2.0d0*s1*t2m2+t2*s2)
      &            - t1*dt2drho*(s1+2.0d0*s2)
          dlde = eps * (a1(ig)*tr+b1(ig)*trs) / rv

@@ -74,18 +74,14 @@ c     if second derivatives are requested, the second lambda derivative
 c     "dlambda2" and the lambda derivative "dlde" of the distance
 c     derivative
 c
-c     with the pair energy eps * L * T(s), the scale L and the shift
-c     h in s change with lambda as given by "grpsoftd", so that
-c
-c        dE/dl   = eps * (L'T + L T'h')
-c        d2E/dl2 = eps * (L''T + 2L'T'h' + L(T''h'^2 + T'h''))
-c
-c     and the distance derivative eps * L * T' * ds/dr changes with
-c     lambda as eps * (L'T' + L T''h') * ds/dr
+c     the pair energy is eps * L * T(s) with scale L, where the shift h
+c     adds to s, so each lambda derivative combines T and its
+c     derivatives with respect to s through the coefficients "a1" to
+c     "c2" from "grpsoft4", which stay finite at zero lambda
 c
 c
-      subroutine eljsc4 (rik,rik2,rv,eps,ig,lsc,dlsc,d2lsc,shf,dshf,
-     &                   d2shf,e,de,dlambda,dlambda2,dlde)
+      subroutine eljsc4 (rik,rik2,rv,eps,ig,lsc,shf,a1,b1,a2,b2,c2,
+     &                   e,de,dlambda,dlambda2,dlde)
       use dlmda
       implicit none
       integer ig
@@ -94,12 +90,10 @@ c
       real*8 dlambda2,dlde
       real*8 p6,sc,sc2
       real*8 dsdr
-      real*8 l,dl,d2l
-      real*8 h1,h2
       real*8 tt,ts,tss
-      real*8 lsc(2),dlsc(2)
-      real*8 d2lsc(2),shf(2)
-      real*8 dshf(2),d2shf(2)
+      real*8 lsc(2),shf(2)
+      real*8 a1(2),b1(2)
+      real*8 a2(2),b2(2),c2(2)
 c
 c
 c     get the soft core energy and its distance derivative, then
@@ -123,12 +117,10 @@ c
       ts = 4.0d0 * (sc-2.0d0) / (sc2*sc)
       tss = 8.0d0 * (3.0d0-sc) / (sc2*sc2)
 c
-c     get the first lambda derivative of the energy
+c     get the first lambda derivative of the energy, where "a1" and
+c     "b1" already carry the sign of the ligand group
 c
-      l = lsc(ig)
-      dl = dlsc(ig)
-      h1 = dshf(ig)
-      dlambda = eps * (dl*tt+l*ts*h1)
+      dlambda = eps * (a1(ig)*tt+b1(ig)*ts)
 c
 c     get the second lambda derivative and the lambda derivative of
 c     the distance derivative
@@ -136,11 +128,8 @@ c
       dlambda2 = 0.0d0
       dlde = 0.0d0
       if (use_d2lmda) then
-         d2l = d2lsc(ig)
-         h2 = d2shf(ig)
-         dlambda2 = eps * (d2l*tt + 2.0d0*dl*ts*h1
-     &                        + l*(tss*h1*h1+ts*h2))
-         dlde = eps * (dl*ts+l*tss*h1) * dsdr
+         dlambda2 = eps * (a2(ig)*tt+b2(ig)*ts+c2(ig)*tss)
+         dlde = eps * (a1(ig)*ts+b1(ig)*tss) * dsdr
       end if
       return
       end

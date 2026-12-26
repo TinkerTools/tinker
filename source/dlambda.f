@@ -121,10 +121,10 @@ c     ###############################################################
 c
 c
 c     "grpsoft" sets the soft core scale "lsc" and shift "shf" of each
-c     ligand group for the form shared by the buffered 14-7 potential
-c     and the Pauli repulsion, with scale lambda^n and shift equal to
-c     alpha*lambda^m*(1-lambda)^p, where "pw" is n, "alpha" is alpha,
-c     "pm" is m and "pp" is p
+c     ligand group for the form shared by the buffered 14-7 potential,
+c     the Lennard-Jones potential and the Pauli repulsion, with scale
+c     lambda^n and shift equal to alpha*lambda^m*(1-lambda)^p, where
+c     "pw" is n, "alpha" is alpha, "pm" is m and "pp" is p
 c
 c
       subroutine grpsoft (pw,alpha,pm,pp,lsc,shf)
@@ -132,7 +132,6 @@ c
       integer ig
       real*8 pw,alpha,pm,pp
       real*8 vlmd,vsgn
-      real*8 shf1,shf2
       real*8 lsc(2)
       real*8 shf(2)
 c
@@ -142,98 +141,7 @@ c
       do ig = 1, 2
          call grpvlmda (ig,vlmd,vsgn)
          lsc(ig) = vlmd**pw
-         call lmdapow (vlmd,alpha,pm,pp,.false.,shf(ig),shf1,shf2)
-      end do
-      return
-      end
-c
-c
-c     ##################################################################
-c     ##                                                              ##
-c     ##  subroutine grpsoft4  --  soft core terms and lambda derivs  ##
-c     ##                                                              ##
-c     ##################################################################
-c
-c
-c     "grpsoft4" sets the soft core terms of each ligand group as in
-c     "grpsoft" along with the factors needed for their first and
-c     second derivatives with respect to the group lambda, where
-c     "lsc1" and "lsc2" hold the scale over lambda and lambda squared,
-c     and "shf1" and "shf2" hold lambda and lambda squared times the
-c     shift derivatives, so that no power of lambda goes negative;
-c     "lsc1" also carries the sign of the derivative of the group
-c     lambda with respect to vlambda, which is negative for a second
-c     ligand group, and the second derivative factors are only set
-c     when requested
-c
-c
-      subroutine grpsoft4 (pw,alpha,pm,pp,lsc,shf,lsc1,lsc2,shf1,shf2)
-      use dlmda
-      implicit none
-      integer ig
-      real*8 pw,alpha,pm,pp
-      real*8 vlmd,vsgn
-      real*8 lsc(2),shf(2)
-      real*8 lsc1(2),lsc2(2)
-      real*8 shf1(2),shf2(2)
-c
-c
-c     set the soft core terms and their lambda derivative factors
-c
-      do ig = 1, 2
-         call grpvlmda (ig,vlmd,vsgn)
-         lsc(ig) = vlmd**pw
-         lsc1(ig) = vsgn * vlmd**(pw-1.0d0)
-         lsc2(ig) = 0.0d0
-         if (use_d2lmda)  lsc2(ig) = vlmd**(pw-2.0d0)
-         call lmdapow (vlmd,alpha,pm,pp,use_d2lmda,shf(ig),shf1(ig),
-     &                 shf2(ig))
-      end do
-      return
-      end
-c
-c
-c     ################################################################
-c     ##                                                            ##
-c     ##  subroutine grpsoftd  --  soft core terms with raw derivs  ##
-c     ##                                                            ##
-c     ################################################################
-c
-c
-c     "grpsoftd" sets the soft core scale "lsc" and shift "shf" of each
-c     ligand group as in "grpsoft", along with their first and second
-c     derivatives with respect to vlambda, which are not factored by
-c     powers of the group lambda as in "grpsoft4", so a linear lambda
-c     scale keeps a finite second derivative at zero lambda; the first
-c     derivatives carry the sign of the derivative of the group lambda
-c     with respect to vlambda, and the second derivatives are only set
-c     when requested
-c
-c
-      subroutine grpsoftd (pw,alpha,pm,pp,lsc,dlsc,d2lsc,shf,dshf,d2shf)
-      use dlmda
-      implicit none
-      integer ig
-      real*8 pw,alpha,pm,pp
-      real*8 vlmd,vsgn
-      real*8 a,da,d2a
-      real*8 b,db,d2b
-      real*8 lsc(2),dlsc(2),d2lsc(2)
-      real*8 shf(2),dshf(2),d2shf(2)
-c
-c
-c     the shift is alpha times a power of lambda and of one minus
-c     lambda, so its derivatives follow from the product rule
-c
-      do ig = 1, 2
-         call grpvlmda (ig,vlmd,vsgn)
-         call lmdapwr (vlmd,pw,use_d2lmda,lsc(ig),dlsc(ig),d2lsc(ig))
-         call lmdapwr (vlmd,pm,use_d2lmda,a,da,d2a)
-         call lmdapwr (1.0d0-vlmd,pp,use_d2lmda,b,db,d2b)
-         dlsc(ig) = vsgn * dlsc(ig)
-         shf(ig) = alpha * a * b
-         dshf(ig) = vsgn * alpha * (da*b-a*db)
-         d2shf(ig) = alpha * (d2a*b-2.0d0*da*db+a*d2b)
+         call lmdaprd (vlmd,alpha,pm,pp,shf(ig))
       end do
       return
       end
@@ -241,12 +149,12 @@ c
 c
 c     ##############################################################
 c     ##                                                          ##
-c     ##  subroutine grpsoftp  --  soft core derivative products  ##
+c     ##  subroutine grpsoft4  --  soft core derivative products  ##
 c     ##                                                          ##
 c     ##############################################################
 c
 c
-c     "grpsoftp" sets the soft core scale "lsc" and shift "shf" of each
+c     "grpsoft4" sets the soft core scale "lsc" and shift "shf" of each
 c     ligand group as in "grpsoft", along with the coefficients of the
 c     vlambda derivatives of a pair energy equal to the scale L times a
 c     function T of the shift h, where the first derivative is a1*T +
@@ -261,7 +169,7 @@ c     respect to vlambda, and a2, b2 and c2 are zero unless second
 c     derivatives are requested
 c
 c
-      subroutine grpsoftp (pw,alpha,pm,pp,lsc,shf,a1,b1,a2,b2,c2)
+      subroutine grpsoft4 (pw,alpha,pm,pp,lsc,shf,a1,b1,a2,b2,c2)
       use dlmda
       implicit none
       integer ig
@@ -273,13 +181,15 @@ c
       real*8 a2(2),b2(2),c2(2)
 c
 c
-c     get the scale, the shift and the first derivative coefficients
+c     get the soft core scale and shift of each ligand group
+c
+      call grpsoft (pw,alpha,pm,pp,lsc,shf)
+c
+c     get the first derivative coefficients
 c
       asq = alpha * alpha
       do ig = 1, 2
          call grpvlmda (ig,vlmd,vsgn)
-         lsc(ig) = vlmd**pw
-         call lmdaprd (vlmd,alpha,pm,pp,shf(ig))
          call lmdaprd (vlmd,pw,pw-1.0d0,0.0d0,q1)
          a1(ig) = vsgn * q1
          call lmdaprd (vlmd,alpha*pm,pw+pm-1.0d0,pp,q1)
@@ -1279,57 +1189,6 @@ c
       end
 c
 c
-c     ##############################################################
-c     ##                                                          ##
-c     ##  subroutine lmdapow  --  soft core shift and its derivs  ##
-c     ##                                                          ##
-c     ##############################################################
-c
-c
-c     "lmdapow" evaluates the soft core shift "c" times "x" to the "a"
-c     times one minus "x" to the "b", along with "x" times its first
-c     derivative and, only if "do2" is set, "x" squared times its
-c     second derivative; scaling by powers of "x" keeps both finite at
-c     zero for any nonnegative "a", and a term whose coefficient
-c     vanishes is skipped, so that neither factor reaches a negative
-c     power at an endpoint
-c
-c
-      subroutine lmdapow (x,c,a,b,do2,f,f1,f2)
-      implicit none
-      real*8 x,c,a,b
-      real*8 f,f1,f2
-      real*8 omx
-      real*8 xa,xa1,xa2
-      logical do2
-c
-c
-c     find the shift along with its scaled lambda derivatives
-c
-      omx = 1.0d0 - x
-      xa = c * x**a
-      xa1 = xa * x
-      xa2 = xa1 * x
-      f = xa * omx**b
-      f1 = 0.0d0
-      if (a .ne. 0.0d0)  f1 = a * xa * omx**b
-      if (b .ne. 0.0d0)  f1 = f1 - b*xa1*omx**(b-1.0d0)
-      f2 = 0.0d0
-      if (do2) then
-         if (a .ne. 0.0d0) then
-            f2 = a*(a-1.0d0) * xa * omx**b
-            if (b .ne. 0.0d0) then
-               f2 = f2 - 2.0d0*a*b * xa1 * omx**(b-1.0d0)
-            end if
-         end if
-         if (b.ne.0.0d0 .and. b.ne.1.0d0) then
-            f2 = f2 + b*(b-1.0d0) * xa2 * omx**(b-2.0d0)
-         end if
-      end if
-      return
-      end
-c
-c
 c     ############################################################
 c     ##                                                        ##
 c     ##  subroutine lmdaprd  --  one term of a lambda product  ##
@@ -1337,20 +1196,20 @@ c     ##                                                        ##
 c     ############################################################
 c
 c
-c     "lmdaprd" evaluates "c" times "x" to the "i" times one minus "x"
-c     to the "j"; a term whose coefficient vanishes is set to zero, so
+c     "lmdaprd" evaluates "c" times "x" to the "a" times one minus "x"
+c     to the "b"; a term whose coefficient vanishes is set to zero, so
 c     that a zero "x" or one minus "x" never reaches a negative power
 c
 c
-      subroutine lmdaprd (x,c,i,j,f)
+      subroutine lmdaprd (x,c,a,b,f)
       implicit none
-      real*8 x,c,i,j,f
+      real*8 x,c,a,b,f
 c
 c
 c     find the term, or zero if its coefficient vanishes
 c
       f = 0.0d0
-      if (c .ne. 0.0d0)  f = c * x**i * (1.0d0-x)**j
+      if (c .ne. 0.0d0)  f = c * x**a * (1.0d0-x)**b
       return
       end
 c

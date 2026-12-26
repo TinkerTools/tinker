@@ -51,6 +51,7 @@ c
       call test_mutate_polst
       call test_mutate_deriv1
       call test_mutate_vsoft1
+      call test_mutate_scend
       call test_mutate_noewald
       call test_mutate_ion
       call test_mutate_overlap
@@ -2571,6 +2572,42 @@ c
       end
 c
 c
+c     ##################################################################
+c     ##                                                              ##
+c     ##  subroutine test_mutate_scend  --  soft core at zero lambda  ##
+c     ##                                                              ##
+c     ##################################################################
+c
+c
+c     "test_mutate_scend" runs the three fixtures 285-287 that place a
+c     soft core with a lambda shift exponent between zero and one at
+c     zero lambda with second lambda derivatives, for the buffered 14-7
+c     potential, the Pauli repulsion and the Lennard-Jones potential;
+c     there the derivatives of the shift alone diverge, while their
+c     products with the scale vanish, so all lambda derivatives must
+c     be zero
+c
+c
+      subroutine test_mutate_scend
+      implicit none
+c
+c
+      call test_mutate_calc ('water2','285_water_vsoft_m05_d2_l00.key',
+     &   '285_water_vsoft_m05_d2_l00.txt','285_water_vsoft_m05_d2_l00',
+     &   .true.,  .true.,  .true.,  .true.,  .true.)
+      call test_mutate_calc ('hipwat',
+     &   '286_hipwat_rsoft_m02_d2_l00.key',
+     &   '286_hipwat_rsoft_m02_d2_l00.txt',
+     &   '286_hipwat_rsoft_m02_d2_l00',
+     &   .false., .false., .false., .false., .true.)
+      call test_mutate_calc ('../testlmda/tip3box',
+     &   '287_tip3_lj_m05_d2_l00.key',
+     &   '287_tip3_lj_m05_d2_l00.txt','287_tip3_lj_m05_d2_l00',
+     &   .false., .false., .true.,  .true.,  .true.)
+      return
+      end
+c
+c
 c     #################################################################
 c     ##                                                             ##
 c     ##  subroutine test_mutate_noewald  --  cutoff electrostatics  ##
@@ -3188,6 +3225,9 @@ c     including an exponent below two or a one minus lambda shift
 c     exponent between one and two with "lambda-deriv2"; repulsion
 c     and dispersion both run with lambda derivatives
 c
+c     an exponent of one is kept with "lambda-deriv2" and OST, so both
+c     run with the energy found for the first lambda derivative alone
+c
 c
       subroutine test_mutate_repsc
       implicit none
@@ -3218,6 +3258,12 @@ c
      &   'test_mutate_repsc repulsion deriv2')
       call test_mutate_repsccase ('rsoft_disp_d2.key','',
      &   'test_mutate_repsc dispersion deriv2')
+      call test_mutate_sccase ('rsoft_n1_d2.key',
+     &   'rsoft_n1_d1.key','hipwat','',
+     &   'test_mutate_repsc n1 deriv2')
+      call test_mutate_sccase ('rsoft_n1_ost.key',
+     &   'rsoft_n1_d1.key','hipwat','',
+     &   'test_mutate_repsc n1 ost')
       call popdir
       return
       end
@@ -3392,6 +3438,12 @@ c
       call test_mutate_sccase ('mut_ljsoft_pw.key',
      &   'mut_lj_noderiv.key','../chglj/trp_charmm','',
      &   'test_mutate_unsup lj soft core power')
+      call test_mutate_sccase ('mut_ljsoft_n1_m04.key',
+     &   'mut_lj_noderiv.key','../chglj/trp_charmm','',
+     &   'test_mutate_unsup lj soft core n1 m04')
+      call test_mutate_sccase ('mut_ljsoft_m05_d2.key',
+     &   'mut_ljsoft_n2.key','../chglj/trp_charmm','',
+     &   'test_mutate_unsup lj soft core n2 m05 deriv2')
       call test_mutate_sccase ('mut_bare_kw.key','vsoft_default_d1.key',
      &   'water2','','test_mutate_unsup bare keywords')
       call test_mutate_sccase ('mut_elam_neg.key',

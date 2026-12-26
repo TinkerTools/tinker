@@ -122,6 +122,8 @@ c
       real*8 term1,term2,term3
       real*8 term4,term5,term6
       real*8 rlsc(2),rshf(2)
+      real*8 a1(2),b1(2)
+      real*8 a2(2),b2(2),c2v(2)
       real*8 sizi,sizk,sizik
       real*8 vali,valk
       real*8 dmpi,dmpk
@@ -130,8 +132,6 @@ c
       real*8 dsdl,d2sdl2,d2sdldr
       real*8 dle,dle2
       real*8 dldsoft,dldtaper
-      real*8 rlsc1(2),rlsc2(2)
-      real*8 rshf1(2),rshf2(2)
       real*8 dlfrcx,dlfrcy,dlfrcz
       real*8 dlvxx,dlvyy,dlvzz
       real*8 dlvxy,dlvxz,dlvyz
@@ -203,14 +203,14 @@ c
       end do
 c
 c     set lambda scaling values for mutated interactions, along with
-c     their lambda derivative factors as "vdlflags" sets for the van
-c     der Waals lambda
+c     their lambda derivative coefficients as "vdlflags" sets for the
+c     van der Waals lambda
 c
       call vdlflags (dodl,dod2)
       if (nmut .ne. 0) then
          if (dodl) then
             call grpsoft4 (scexpr,scalphar,scexprm,scexprp,rlsc,rshf,
-     &                     rlsc1,rlsc2,rshf1,rshf2)
+     &                     a1,b1,a2,b2,c2v)
          else
             call grpsoft (scexpr,scalphar,scexprm,scexprp,rlsc,rshf)
          end if
@@ -505,8 +505,9 @@ c     get energy and force via soft core lambda scaling, along with
 c     their lambda derivatives from the unscaled pair terms
 c
                   if (mutdl) then
-                     call erepsc4 (r,ig,rlsc,rshf,rlsc1,rlsc2,rshf1,
-     &                             rshf2,soft,dsoft,dsdl,d2sdl2,d2sdldr)
+                     call erepsc4 (r,ig,rlsc,rshf,a1,b1,a2,b2,
+     &                             c2v,soft,dsoft,dsdl,d2sdl2,
+     &                             d2sdldr)
                      dle = dsdl * e
                      if (mutd2) then
                         dle2 = d2sdl2 * e
@@ -965,9 +966,9 @@ c     get energy and force via soft core lambda scaling, along with
 c     their lambda derivatives from the unscaled pair terms
 c
                         if (mutdl) then
-                           call erepsc4 (r,ig,rlsc,rshf,rlsc1,rlsc2,
-     &                                   rshf1,rshf2,soft,dsoft,dsdl,
-     &                                   d2sdl2,d2sdldr)
+                           call erepsc4 (r,ig,rlsc,rshf,a1,b1,a2,b2,
+     &                                   c2v,soft,dsoft,dsdl,d2sdl2,
+     &                                   d2sdldr)
                            dle = dsdl * e
                            if (mutd2) then
                               dle2 = d2sdl2 * e
@@ -1262,6 +1263,8 @@ c
       real*8 term1,term2,term3
       real*8 term4,term5,term6
       real*8 rlsc(2),rshf(2)
+      real*8 a1(2),b1(2)
+      real*8 a2(2),b2(2),c2v(2)
       real*8 sizi,sizk,sizik
       real*8 vali,valk
       real*8 dmpi,dmpk
@@ -1270,8 +1273,6 @@ c
       real*8 dsdl,d2sdl2,d2sdldr
       real*8 dle,dle2
       real*8 dldsoft,dldtaper
-      real*8 rlsc1(2),rlsc2(2)
-      real*8 rshf1(2),rshf2(2)
       real*8 dlfrcx,dlfrcy,dlfrcz
       real*8 dlvxx,dlvyy,dlvzz
       real*8 dlvxy,dlvxz,dlvyz
@@ -1356,12 +1357,12 @@ c
       end do
 c
 c     set lambda scaling values for mutated interactions, along with
-c     their lambda derivative factors as needed
+c     their lambda derivative coefficients as needed
 c
       if (nmut .ne. 0) then
          if (dodl) then
             call grpsoft4 (scexpr,scalphar,scexprm,scexprp,rlsc,rshf,
-     &                     rlsc1,rlsc2,rshf1,rshf2)
+     &                     a1,b1,a2,b2,c2v)
          else
             call grpsoft (scexpr,scalphar,scexprm,scexprp,rlsc,rshf)
          end if
@@ -1378,7 +1379,7 @@ c
 !$OMP& shared(nrep,irep,x,y,z,sizpr,dmppr,elepr,rrepole,n12,i12,
 !$OMP& n13,i13,n14,i14,n15,i15,r2scale,r3scale,r4scale,r5scale,
 !$OMP& nelst,elst,use,use_group,use_intra,use_bounds,mutcls,
-!$OMP& rlsc,rshf,rlsc1,rlsc2,rshf1,rshf2,mutg,cut2,off2,xaxis,
+!$OMP& rlsc,rshf,a1,b1,a2,b2,c2v,mutg,cut2,off2,xaxis,
 !$OMP& yaxis,zaxis,c0,c1,c2,c3,c4,c5,dodl,dod2)
 !$OMP& firstprivate(rscale) shared (er,der,ter,ervir,dlter,devdl,
 !$OMP& d2evdl2,dfl,devvirdl)
@@ -1671,8 +1672,9 @@ c     get energy and force via soft core lambda scaling, along with
 c     their lambda derivatives from the unscaled pair terms
 c
                   if (mutdl) then
-                     call erepsc4 (r,ig,rlsc,rshf,rlsc1,rlsc2,rshf1,
-     &                             rshf2,soft,dsoft,dsdl,d2sdl2,d2sdldr)
+                     call erepsc4 (r,ig,rlsc,rshf,a1,b1,a2,b2,
+     &                             c2v,soft,dsoft,dsdl,d2sdl2,
+     &                             d2sdldr)
                      dle = dsdl * e
                      if (mutd2) then
                         dle2 = d2sdl2 * e
