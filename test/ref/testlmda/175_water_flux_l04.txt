@@ -36,6 +36,7 @@
  Free Energy Mode                   Absolute
  Sampling Mode                           OST
  Lambda Sampling                      Moving
+ Interval Record                        Last
  Polarization Topology                Single
  Main Lambda Value                     0.400
 

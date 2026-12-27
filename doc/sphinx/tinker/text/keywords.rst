@@ -767,19 +767,19 @@ ADAPTIVE LAMBDA BIAS KEYWORDS
    * -
      - LAMBDA-MODE
      - LAMBDA-NBIN
-     - LAMBDA-SAMPLE
+     - LAMBDA-RECORD
    * -
+     - LAMBDA-SAMPLE
      - OST-INTERPOLATE
      - OST-MEANFORCE
-     - OST-OFFSET
    * -
+     - OST-OFFSET
      - OST-STDDEV
      - OST-TEMPER-GLOBAL
-     - OST-TEMPER-LOCAL
    * -
+     - OST-TEMPER-LOCAL
      - WFHIST
      - WLHIST
-     -
 
 LAMBDA PARTICLE KEYWORDS
 ^^^^^^^^^^^^^^^^^^^^^^^^
@@ -2272,7 +2272,7 @@ LAMBDA-FRICTION [real]
 .. _KEY-LAMBDA-INTERVAL:
 
 LAMBDA-INTERVAL [integer]
-   Sets the number of dynamics steps in each sampling interval of an adaptive lambda bias method selected by LAMBDA-MODE OST, META or ABF. LAMBDA-EQRATIO divides each interval into a propagation phase in which lambda moves, an equilibration phase whose samples are discarded, and an averaging phase of at least two steps. With LAMBDA-SAMPLE HELD, orthogonal space tempering and the adaptive biasing force hold lambda fixed after the propagation phase and average dU/dlambda over the averaging phase, then deposit one gaussian (OST) or one mean force sample (ABF) at the end of the interval if LAMBDA-CONVCRI accepts the average. This held interval needs at least three steps, and a shorter one is reset to 100 steps with a warning. With LAMBDA-SAMPLE MOVING, the default, lambda instead moves at every step, and the averages of lambda and dU/dlambda over every step of the interval are deposited at its end, so an interval of one step deposits every step. Metadynamics moves lambda at every step, averages lambda over the averaging phase, and always deposits one gaussian at the end of the interval. Values below one are reset to one, and the default in the absence of the LAMBDA-INTERVAL keyword is 10 steps, or 100 steps with LAMBDA-SAMPLE HELD. The interval is saved in the history file, and continuing an existing ABF history requires the same interval. With LAMBDA-MODE FEP, the keyword instead sets the number of dynamics steps between samples of the trial lambda energies, with a default of 10 steps; thermodynamic integration does not use it, and averages its blocks over TI-NSTEPAVG steps.
+   Sets the number of dynamics steps in each sampling interval of an adaptive lambda bias method selected by LAMBDA-MODE OST, META or ABF. LAMBDA-EQRATIO divides each interval into a propagation phase in which lambda moves, an equilibration phase whose samples are discarded, and an averaging phase of at least two steps. With LAMBDA-SAMPLE HELD, orthogonal space tempering and the adaptive biasing force hold lambda fixed after the propagation phase, then deposit one gaussian (OST) or one mean force sample (ABF) at the end of the interval if LAMBDA-CONVCRI accepts the dU/dlambda values of the averaging phase. This held interval needs at least three steps, and a shorter one is reset to 100 steps with a warning. With LAMBDA-SAMPLE MOVING, the default, lambda instead moves at every step and the averaging phase spans the whole interval, so an interval of one step deposits every step. Either way the deposit holds the lambda and dU/dlambda of the last step of the interval, or their averages over the averaging phase with LAMBDA-RECORD AVERAGE. Metadynamics moves lambda at every step, averages lambda over the averaging phase, and always deposits one gaussian at the end of the interval. Values below one are reset to one, and the default in the absence of the LAMBDA-INTERVAL keyword is 10 steps, or 100 steps with LAMBDA-SAMPLE HELD. The interval is saved in the history file, and continuing an existing ABF history requires the same interval. With LAMBDA-MODE FEP, the keyword instead sets the number of dynamics steps between samples of the trial lambda energies, with a default of 10 steps; thermodynamic integration does not use it, and averages its blocks over TI-NSTEPAVG steps.
 
 .. index:: LAMBDA-MASS
 .. _KEY-LAMBDA-MASS:
@@ -2316,11 +2316,17 @@ LAMBDA-NWINDOW [integer]
 LAMBDA-PROPAGATE [LANGEVIN / MC]
    Selects how the lambda particle of orthogonal space tempering, metadynamics or the adaptive biasing force moves. LANGEVIN propagates it by Langevin dynamics along the angle theta, controlled by LAMBDA-MASS, LAMBDA-FRICTION and LAMBDA-DT, while MC moves lambda by Monte Carlo trial moves controlled by LAMBDA-MC-MOVE and LAMBDA-MC-TRIAL. Both move lambda at the temperature set by LAMBDA-TEMPERATURE. Any other modifier stops the calculation, and the default in the absence of the LAMBDA-PROPAGATE keyword is LANGEVIN.
 
+.. index:: LAMBDA-RECORD
+.. _KEY-LAMBDA-RECORD:
+
+LAMBDA-RECORD [LAST / AVERAGE]
+   Selects what orthogonal space tempering and the adaptive biasing force record at the end of each sampling interval set by LAMBDA-INTERVAL. LAST records the lambda and the unbiased dU/dlambda of the last step of the interval, while AVERAGE records their averages over the averaging phase of the interval. Orthogonal space tempering applies its bias at every step and weights each recorded sample by the bias at the recorded values, so LAST, whose values are ones the bias acted on, gives exact sample weights, while AVERAGE uses a bias the dynamics never applied and shifts the sample mean force. The adaptive biasing force does not weight its samples by the bias. The choice does not change when a record is made or how lambda moves, LAMBDA-CONVCRI still accepts or rejects an interval from its whole averaging phase, and both choices record the same values when LAMBDA-INTERVAL is 1. The history file does not store the choice, so an orthogonal space tempering or adaptive biasing force history written before this keyword was available, which holds averages, should be continued with LAMBDA-RECORD AVERAGE. Metadynamics, thermodynamic integration and free energy perturbation ignore the keyword. Any other modifier stops the calculation, and the default in the absence of the LAMBDA-RECORD keyword is LAST.
+
 .. index:: LAMBDA-SAMPLE
 .. _KEY-LAMBDA-SAMPLE:
 
 LAMBDA-SAMPLE [HELD / MOVING]
-   Selects how orthogonal space tempering and the adaptive biasing force sample dU/dlambda within each sampling interval set by LAMBDA-INTERVAL. HELD divides the interval with LAMBDA-EQRATIO into a propagation phase in which lambda moves, an equilibration phase and an averaging phase, both at a held lambda, and deposits the average of the averaging phase. MOVING propagates lambda at every step with no equilibration phase, and deposits the averages of lambda and dU/dlambda over every step of the interval, so LAMBDA-INTERVAL 1 deposits the dU/dlambda of each step at its own lambda, while a longer interval deposits a block average at the average lambda of the block. MOVING ignores LAMBDA-EQRATIO and stops the calculation unless the lambda particle runs at the bath temperature, since samples taken while lambda moves give the mean force only when lambda and the atoms share one temperature. Each interval adds one record to the history file and, for orthogonal space tempering, one gaussian of weight HBIAS to the bias, so a short interval grows the history and builds the bias faster. Metadynamics always moves lambda, so the keyword changes only its default LAMBDA-INTERVAL. Any other modifier stops the calculation, and the default in the absence of the LAMBDA-SAMPLE keyword is MOVING.
+   Selects how orthogonal space tempering and the adaptive biasing force sample dU/dlambda within each sampling interval set by LAMBDA-INTERVAL. HELD divides the interval with LAMBDA-EQRATIO into a propagation phase in which lambda moves, an equilibration phase and an averaging phase, both at a held lambda. MOVING propagates lambda at every step with no equilibration phase, and its averaging phase spans every step of the interval. Both deposit the lambda and dU/dlambda of the last step of the interval, or their averages over the averaging phase with LAMBDA-RECORD AVERAGE, so with MOVING, LAMBDA-INTERVAL 1 deposits the dU/dlambda of each step at its own lambda. MOVING ignores LAMBDA-EQRATIO and stops the calculation unless the lambda particle runs at the bath temperature, since samples taken while lambda moves give the mean force only when lambda and the atoms share one temperature. Each interval adds one record to the history file and, for orthogonal space tempering, one gaussian of weight HBIAS to the bias, so a short interval grows the history and builds the bias faster. Metadynamics always moves lambda, so the keyword changes only its default LAMBDA-INTERVAL. Any other modifier stops the calculation, and the default in the absence of the LAMBDA-SAMPLE keyword is MOVING.
 
 .. index:: LAMBDA-TEMPERATURE
 .. _KEY-LAMBDA-TEMPERATURE:

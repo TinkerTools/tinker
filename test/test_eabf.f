@@ -38,6 +38,7 @@ c
       call test_eabf_mean
       call test_eabf_gate
       call test_eabf_moving
+      call test_eabf_record
       call test_eabf_resize
       call test_eabf_restart
       call test_eabf_orphan
@@ -1331,6 +1332,92 @@ c
      &                  'elmdadyn abf moving block lambda average')
       call assert_real (lmdafhist(1),fsum/dble(lmdaintv),1.0d-12,
      &                  'elmdadyn abf moving block dU/dlambda average')
+      use_abf = .false.
+      use_lmdahold = .true.
+      return
+      end
+c
+c
+c     #############################################################
+c     ##                                                         ##
+c     ##  subroutine test_eabf_record  --  recorded abf samples  ##
+c     ##                                                         ##
+c     #############################################################
+c
+c
+c     "test_eabf_record" checks that an abf interval records either
+c     the lambda and dU/dlambda of its last step or its averages, and
+c     that a one-step interval records the same values both ways
+c
+c
+      subroutine test_eabf_record
+      use dlmda
+      implicit none
+      integer i
+      real*8 lavg
+      real*8 f(4)
+      real*8 lam(5)
+      real*8 lone(4)
+      real*8 fone(4)
+c
+c
+c     the last step is recorded at its lambda, before lambda moves
+c
+      do i = 1, 4
+         f(i) = dble(i)
+      end do
+      call resetabf (5,8)
+      use_abf = .true.
+      use_lmdalast = .true.
+      call recordset (4,.false.)
+      call recordrun (4,f,lam)
+      lavg = 0.25d0 * (lam(1)+lam(2)+lam(3)+lam(4))
+      call assert_int (nlmdahist,1,'abf record last count')
+      call assert_real (lmdalhist(1),lam(4),0.0d0,
+     &                  'abf record last lambda')
+      call assert_real (lmdafhist(1),4.0d0,0.0d0,
+     &                  'abf record last dU/dlambda')
+      call assert_logical (abs(lam(4)-lavg).gt.1.0d-6,.true.,
+     &                     'abf record last is not the average')
+      call assert_logical (abs(lam(4)-lam(5)).gt.1.0d-6,.true.,
+     &                     'abf record last is before the move')
+c
+c     the same path records the averages on request
+c
+      call resetabf (5,8)
+      use_abf = .true.
+      use_lmdalast = .false.
+      call recordset (4,.false.)
+      call recordrun (4,f,lam)
+      call assert_int (nlmdahist,1,'abf record average count')
+      call assert_real (lmdalhist(1),lavg,1.0d-12,
+     &                  'abf record average lambda')
+      call assert_real (lmdafhist(1),2.5d0,1.0d-12,
+     &                  'abf record average dU/dlambda')
+c
+c     a one-step interval records the same values either way
+c
+      call resetabf (5,8)
+      use_abf = .true.
+      use_lmdalast = .true.
+      call recordset (1,.false.)
+      call recordrun (4,f,lam)
+      call assert_int (nlmdahist,4,'abf record one-step count')
+      do i = 1, 4
+         lone(i) = lmdalhist(i)
+         fone(i) = lmdafhist(i)
+      end do
+      call resetabf (5,8)
+      use_abf = .true.
+      use_lmdalast = .false.
+      call recordset (1,.false.)
+      call recordrun (4,f,lam)
+      do i = 1, 4
+         call assert_real (lmdalhist(i),lone(i),0.0d0,
+     &                     'abf record one-step lambda')
+         call assert_real (lmdafhist(i),fone(i),0.0d0,
+     &                     'abf record one-step dU/dlambda')
+      end do
       use_abf = .false.
       use_lmdahold = .true.
       return

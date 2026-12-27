@@ -68,6 +68,8 @@ c
      &   call test_eost_ostphase
       if (.not. skiptest(tname//'_ostgate','ost',2))
      &   call test_eost_ostgate
+      if (.not. skiptest(tname//'_record','ost',2))
+     &   call test_eost_record
       if (.not. skiptest(tname//'_save','ost',2))
      &   call test_eost_save
       if (.not. skiptest(tname//'_restart','ost',2))
@@ -4914,6 +4916,199 @@ c
       end
 c
 c
+c     ###############################################################
+c     ##                                                           ##
+c     ##  subroutine test_eost_record  --  recorded ost gaussians  ##
+c     ##                                                           ##
+c     ###############################################################
+c
+c
+c     "test_eost_record" checks that the gaussian of an interval sits
+c     on the lambda and dU/dlambda of the last step, which the bias
+c     acted on, or on the interval averages, for a moving and a held
+c     lambda, and that the convergence gate judges the whole interval
+c     rather than its last step
+c
+c
+      subroutine test_eost_record
+      use bath
+      use dlmda
+      use ost
+      implicit none
+      integer i
+      real*8 lam(5)
+      real*8 lavg,favg
+      real*8 f(4)
+c
+c
+c     a moving lambda records the last step, before lambda moves on
+c
+      kelvin = 300.0d0
+      do i = 1, 4
+         f(i) = dble(i)
+      end do
+      call resetost (5,5,8)
+      use_ost = .true.
+      use_lmdalast = .true.
+      call recordset (4,.false.)
+      call recordrun (4,f,lam)
+      lavg = 0.25d0 * (lam(1)+lam(2)+lam(3)+lam(4))
+      call assert_int (nlmdahist,1,'ost record last count')
+      call assert_real (lmdalhist(1),lam(4),0.0d0,
+     &                  'ost record last lambda')
+      call assert_real (lmdafhist(1),4.0d0,0.0d0,
+     &                  'ost record last dU/dlambda')
+      call assert_logical (abs(lam(4)-lavg).gt.1.0d-6,.true.,
+     &                     'ost record last is not the average')
+      call assert_logical (abs(lam(4)-lam(5)).gt.1.0d-6,.true.,
+     &                     'ost record last is before the move')
+c
+c     the same path records the averages on request
+c
+      call resetost (5,5,8)
+      use_ost = .true.
+      use_lmdalast = .false.
+      call recordset (4,.false.)
+      call recordrun (4,f,lam)
+      call assert_int (nlmdahist,1,'ost record average count')
+      call assert_real (lmdalhist(1),lavg,1.0d-12,
+     &                  'ost record average lambda')
+      call assert_real (lmdafhist(1),2.5d0,1.0d-12,
+     &                  'ost record average dU/dlambda')
+c
+c     a held lambda records the last step, not the average of the
+c     two steps in its averaging phase
+c
+      call resetost (5,5,8)
+      use_ost = .true.
+      use_lmdalast = .true.
+      call recordset (4,.true.)
+      lmdanpa = 1
+      lmdanpb = 1
+      lmdanpc = 2
+      call recordrun (4,f,lam)
+      call assert_int (nlmdahist,1,'ost record held count')
+      call assert_real (lmdalhist(1),lam(4),0.0d0,
+     &                  'ost record held lambda')
+      call assert_real (lmdafhist(1),4.0d0,0.0d0,
+     &                  'ost record held dU/dlambda')
+c
+c     the gate rejects a noisy interval on its average of 4 and its
+c     deviation of 3.46, though its last value of 10 would raise the
+c     relative tolerance enough to accept it
+c
+      call resetost (5,5,8)
+      use_ost = .true.
+      use_lmdalast = .true.
+      use_lmdacv = .true.
+      lmdacvstd = 0.0d0
+      lmdacvrat = 0.5d0
+      call recordset (4,.false.)
+      do i = 1, 3
+         f(i) = 2.0d0
+      end do
+      f(4) = 10.0d0
+      call recordrun (4,f,lam)
+      favg = 4.0d0
+      call assert_int (nlmdahist,0,'ost record gate rejects')
+      call assert_real (dedlavg,favg,1.0d-12,
+     &                  'ost record gate judges the average')
+c
+c     a settled interval passes and still records its last step
+c
+      do i = 1, 3
+         f(i) = 10.0d0
+      end do
+      f(4) = 6.0d0
+      call recordrun (4,f,lam)
+      call assert_int (nlmdahist,1,'ost record gate accepts')
+      call assert_real (lmdalhist(1),lam(4),0.0d0,
+     &                  'ost record gate lambda')
+      call assert_real (lmdafhist(1),6.0d0,0.0d0,
+     &                  'ost record gate dU/dlambda')
+      use_lmdacv = .false.
+      use_lmdalast = .false.
+      use_lmdahold = .true.
+      use_ost = .false.
+      return
+      end
+c
+c
+c     ############################################################
+c     ##                                                        ##
+c     ##  subroutine recordset  --  lambda path of the records  ##
+c     ##                                                        ##
+c     ############################################################
+c
+c
+c     "recordset" gives an ost or abf test state an interval of "intv"
+c     steps at a held or moving lambda, and a frictionless lambda
+c     particle whose path depends only on the dU/dlambda it is given
+c
+c
+      subroutine recordset (intv,hold)
+      use dlmda
+      use mutant
+      use ost
+      implicit none
+      integer intv
+      logical hold
+c
+c
+c     set the interval and start the particle from the middle
+c
+      use_lmdahold = hold
+      lmdaintv = intv
+      call setlmdaphase
+      hbias = 1.0d0
+      lmdadt = 0.1d0
+      lmdamass = 1.0d0
+      lmdafric = 0.0d0
+      lmdatheta = 0.25d0 * 3.14159265358979323846d0
+      lmdavtheta = 0.0d0
+      lambda = 0.5d0
+      fastkernel = .true.
+      d2edl2 = 0.0d0
+      ostbdgdl = 0.0d0
+      ostbdgdfl = 0.0d0
+      lmdadfdl = 0.0d0
+      lmdastep = 0
+      return
+      end
+c
+c
+c     #############################################################
+c     ##                                                         ##
+c     ##  subroutine recordrun  --  drive the recorded interval  ##
+c     ##                                                         ##
+c     #############################################################
+c
+c
+c     "recordrun" takes "nstep" lambda steps with the dU/dlambda
+c     values "f", and returns in "lam" the lambda at which each step
+c     was taken, followed by the lambda after the last one
+c
+c
+      subroutine recordrun (nstep,f,lam)
+      use dlmda
+      use mutant
+      implicit none
+      integer i,nstep
+      real*8 f(*),lam(*)
+c
+c
+c     each value belongs to the lambda before the particle moves
+c
+      do i = 1, nstep
+         lam(i) = lambda
+         dedl = f(i)
+         call elmdadyn
+      end do
+      lam(nstep+1) = lambda
+      return
+      end
+c
+c
 c     #####################################################
 c     ##                                                 ##
 c     ##  subroutine resetost  --  reset OST test state  ##
@@ -4990,6 +5185,7 @@ c
       use_lmdafill = .false.
       use_lmdahold = .true.
       use_lmdakeep = .false.
+      use_lmdalast = .false.
       lmdafillr = 0.1d0
       lmdadropf = 0.5d0
       lmdakeepn = 50000

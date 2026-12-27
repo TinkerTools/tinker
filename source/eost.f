@@ -123,9 +123,9 @@ c     ##########################################################
 c
 c
 c     "ostdeposit" records one accepted interval of orthogonal space
-c     tempering as a biasing gaussian centered on the interval lambda
-c     and dU/dlambda averages, then updates the bias kernels and the
-c     free energy estimate
+c     tempering as a biasing gaussian centered on the recorded lambda
+c     and dU/dlambda, the last step or the average of the interval,
+c     then updates the bias kernels and the free energy estimate
 c
 c
       subroutine ostdeposit

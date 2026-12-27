@@ -47,10 +47,10 @@ c     ##                                                        ##
 c     ############################################################
 c
 c
-c     "abfdeposit" records the lambda and dU/dlambda average of one
-c     accepted interval, adds it to the mean force of its lambda bin,
-c     updates the free energy estimate and the mean force of the
-c     samples the bias keeps
+c     "abfdeposit" records the lambda and dU/dlambda of one accepted
+c     interval, those of its last step or its averages, adds them to
+c     the mean force of the lambda bin, updates the free energy
+c     estimate and the mean force of the samples the bias keeps
 c
 c
       subroutine abfdeposit
@@ -80,7 +80,7 @@ c     ##                                                        ##
 c     ############################################################
 c
 c
-c     "addabfhist" adds one saved interval average of dU/dlambda to
+c     "addabfhist" adds the saved dU/dlambda of one interval to
 c     the running sum and count of its lambda bin, and sets the bin
 c     bias force to the mean force of the bin
 c
@@ -529,7 +529,7 @@ c     ##########################################################
 c
 c
 c     "prtabfhist" writes a requested range of saved abf interval
-c     samples as the step, lambda and dU/dlambda average of each
+c     samples as the step, lambda and dU/dlambda recorded for each
 c
 c
       subroutine prtabfhist (ihis,ifirst,ilast)

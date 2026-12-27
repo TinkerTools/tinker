@@ -2095,10 +2095,11 @@ c
 c     "elmdadyn" advances the adaptive lambda bias by one dynamics
 c     step for orthogonal space tempering, metadynamics or adaptive
 c     biasing force; it builds the effective lambda derivative, saves
-c     the interval samples, deposits the interval average at the end
-c     of each interval and propagates the lambda particle; when the
-c     lambda is moved by Monte Carlo trials the particle is left alone
-c     and "lmdamonte" changes the lambda once the step is complete
+c     the interval samples, deposits the last step or the average of
+c     each interval at its end and propagates the lambda particle;
+c     when the lambda is moved by Monte Carlo trials the particle is
+c     left alone and "lmdamonte" changes the lambda once the step is
+c     complete
 c
 c
       subroutine elmdadyn
@@ -2139,8 +2140,11 @@ c
       lmdallist(isamp) = lambda
       if (use_ost .or. use_abf)  lmdaflist(isamp) = dedl
 c
-c     deposit the interval average every lmdaintv steps; an ost or
-c     abf interval is kept only when its samples are converged
+c     deposit one record every lmdaintv steps; an ost or abf interval
+c     is kept only when its samples are converged, and then records
+c     the lambda and dU/dlambda of this last step, which the bias
+c     acted on since lambda has yet to move, or else the interval
+c     averages; metadynamics always records the average lambda
 c
       if (isamp .eq. lmdaintv) then
          nskip = lmdaintv - lmdanpc
@@ -2148,6 +2152,10 @@ c
          if (use_ost .or. use_abf) then
             call avgstd (lmdaflist,nskip+1,lmdanpc,dedlavg,dedlstd)
             if (depcriteria(dedlavg,dedlstd)) then
+               if (use_lmdalast) then
+                  lmdaavg = lambda
+                  dedlavg = dedl
+               end if
                if (use_ost)  call ostdeposit
                if (use_abf)  call abfdeposit
             end if

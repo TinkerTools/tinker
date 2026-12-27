@@ -68,7 +68,8 @@ c     d2pldlmda2    second derivative of plambda wrt main lambda
 c     d2vldlmda2    second derivative of vlambda wrt main lambda
 c     dcvldlmda     derivative of cvlambda wrt main lambda
 c     dedl          total unbiased energy lambda derivative
-c     dedlavg       interval average of dU/dlambda
+c     dedlavg       interval average of dU/dlambda, or its recorded
+c                     value at the last step after a deposit
 c     dedlstd       interval deviation of dU/dlambda
 c     deffdl        effective lambda derivative for propagation
 c     deldlmda      derivative of elambda wrt main lambda
@@ -80,7 +81,8 @@ c     dpldlmda      derivative of plambda wrt main lambda
 c     dvldlmda      derivative of vlambda wrt main lambda
 c     elmdaapmrho   endpoint slope ratio for electrostatic asym map
 c     elmdainveps   shift for electrostatic inverse-power mapping
-c     lmdaavg       interval average of the main lambda
+c     lmdaavg       interval average of the main lambda, or its
+c                     recorded value at the last step after a deposit
 c     lmdacvrat     max ratio of interval deviation to its average
 c     lmdacvstd     max interval deviation of dU/dlambda
 c     lmdaddgdl     current dDeltaG/dlambda of the lambda bias
@@ -198,6 +200,8 @@ c     use_lmdakeep  flag that the bias keeps only the most recent
 c                     lmdakeepn history entries
 c     use_lmdahold  flag that ost and abf hold lambda to equilibrate and
 c                     average, else lambda moves at every step
+c     use_lmdalast  flag that ost and abf record the last step of each
+c                     interval, else the interval average
 c     use_lmdamc    flag to move lambda by Monte Carlo trial moves
 c     use_mainlmda  flag that a main lambda value was specified
 c     use_meta      flag to use metadynamics
@@ -394,6 +398,7 @@ c
       logical use_lmdafill
       logical use_lmdakeep
       logical use_lmdahold
+      logical use_lmdalast
       logical use_lmdamc
       logical use_mainlmda
       logical use_meta

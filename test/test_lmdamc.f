@@ -692,8 +692,9 @@ c
 c     "test_lmdamc_sample" checks that LAMBDA-SAMPLE selects a held or
 c     a moving lambda for abf, that a held interval too short for its
 c     phases is reset, that a moving interval propagates and averages
-c     every step down to a single step, and that metadynamics keeps
-c     the held split of the interval
+c     every step down to a single step, that metadynamics keeps the
+c     held split of the interval, and that LAMBDA-RECORD selects the
+c     last step or the average of the interval
 c
 c
       subroutine test_lmdamc_sample
@@ -766,6 +767,43 @@ c
       call loadfix_keyadd ('ionwat','lmdasample_moving_ionwat.key',
      &                     'lambda-interval 0')
       call assert_int (lmdaintv,1,'lmdasample moving zero interval')
+      call final
+c
+c     abf and ost record the last step of an interval by default
+c
+      call loadfix_keyadd ('ionwat','lmdasample_moving_ionwat.key',
+     &                     'lambda-mode abf')
+      call assert_logical (use_lmdalast,.true.,'lmdarecord abf last')
+      call final
+      call loadfix_keyadd ('ionwat','lmdasample_moving_ionwat.key',
+     &                     'lambda-mode ost')
+      call assert_logical (use_lmdalast,.true.,'lmdarecord ost last')
+      call final
+c
+c     the averages are recorded on request in either case, with no
+c     change to the phases of the interval
+c
+      call loadfix_keyadd ('ionwat','lmdasample_moving_ionwat.key',
+     &                     'lambda-record average')
+      call assert_logical (use_lmdalast,.false.,'lmdarecord average')
+      call assert_logical (use_lmdahold,.false.,
+     &                     'lmdarecord average moving')
+      call assert_int (lmdanpa,10,'lmdarecord propagate steps')
+      call assert_int (lmdanpb,0,'lmdarecord hold steps')
+      call assert_int (lmdanpc,10,'lmdarecord average steps')
+      call final
+      call loadfix_keyadd ('ionwat','lmdasample_moving_ionwat.key',
+     &                     'Lambda-Record Average')
+      call assert_logical (use_lmdalast,.false.,
+     &                     'lmdarecord average mixed case')
+      call final
+c
+c     a later keyword selects the last step again
+c
+      call loadfix_keyadd ('ionwat','lmdasample_moving_ionwat.key',
+     &                     'lambda-record average'//char(10)//
+     &                     'lambda-record last')
+      call assert_logical (use_lmdalast,.true.,'lmdarecord last again')
       call final
 c
 c     metadynamics keeps the held split of its interval
@@ -1561,8 +1599,9 @@ c
 c     "test_lmdamc_samplerun" runs short abf dynamics with lambda
 c     sampled moving and checks that a one-step interval records
 c     every step at a lambda that changes each step, that a lambda
-c     particle hotter than the bath is refused, and that an unknown
-c     sampling scheme is refused
+c     particle hotter than the bath is refused, that an unknown
+c     sampling scheme or record is refused, and that the choice of
+c     record is reported
 c
 c
       subroutine test_lmdamc_samplerun
@@ -1581,6 +1620,9 @@ c
          cmd = 'grep -q "Lambda Sampling  *Moving" out.txt'
          call execute_command_line (cmd,exitstat=ist)
          call assert_int (ist,0,'lmdasample run reports moving')
+         cmd = 'grep -q "Interval Record  *Last" out.txt'
+         call execute_command_line (cmd,exitstat=ist)
+         call assert_int (ist,0,'lmdarecord run reports last')
          cmd = 'awk ''f {n++; if (n>1 && $2==p) s++; p=$2} '//
      &         '/Sample History/ {f=1} '//
      &         'END {exit !(n==20 && s==0)}'' ionwat.abf'
@@ -1612,6 +1654,33 @@ c
          cmd = 'grep -q "LAMBDA-SAMPLE takes" out.txt'
          call execute_command_line (cmd,exitstat=ist)
          call assert_int (ist,0,'lmdasample run refuses a bad scheme')
+      end if
+      call popdir
+      call tnist_clean ('lmdasample_run')
+c
+c     recording the interval average is reported
+c
+      call samplesetup
+      call tnist_append ('ionwat.key','lambda-record average')
+      call run_prog ('dynamic','ionwat 20 1.0 0.02 2 298','out.txt',ist)
+      if (ist .ne. -1) then
+         call assert_int (ist,0,'lmdarecord run status')
+         cmd = 'grep -q "Interval Record  *Average" out.txt'
+         call execute_command_line (cmd,exitstat=ist)
+         call assert_int (ist,0,'lmdarecord run reports average')
+      end if
+      call popdir
+      call tnist_clean ('lmdasample_run')
+c
+c     an unknown record is refused
+c
+      call samplesetup
+      call tnist_append ('ionwat.key','lambda-record first')
+      call run_prog ('dynamic','ionwat 20 1.0 0.02 2 298','out.txt',ist)
+      if (ist .ne. -1) then
+         cmd = 'grep -q "LAMBDA-RECORD takes" out.txt'
+         call execute_command_line (cmd,exitstat=ist)
+         call assert_int (ist,0,'lmdarecord run refuses a bad word')
       end if
       call popdir
       call tnist_clean ('lmdasample_run')

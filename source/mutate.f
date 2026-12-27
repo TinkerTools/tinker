@@ -408,6 +408,15 @@ c
             write (iout,140)
   140       format (' Lambda Sampling',22x,'Moving')
          end if
+         if (use_ost .or. use_abf) then
+            if (use_lmdalast) then
+               write (iout,142)
+  142          format (' Interval Record',24x,'Last')
+            else
+               write (iout,144)
+  144          format (' Interval Record',21x,'Average')
+            end if
+         end if
          if (use_epdt) then
             write (iout,150)
   150       format (' Polarization Topology',18x,'Dual')
@@ -478,6 +487,7 @@ c
       character*6 relstgname(5)
       character*8 legword
       character*8 propword
+      character*8 recword
       character*8 sampword
       character*8 fillword
       character*20 dropword
@@ -505,6 +515,7 @@ c
       use_lmdafill = .true.
       use_lmdahold = .false.
       use_lmdakeep = .false.
+      use_lmdalast = .true.
       use_lmdamc = .false.
       use_meta = .false.
       use_metadyn = .false.
@@ -704,6 +715,19 @@ c
                write (iout,4)
     4          format (/,' MUTATE_DLMDA  --  LAMBDA-SAMPLE takes',
      &                    ' either HELD or MOVING')
+               call fatal
+            end if
+         else if (keyword(1:14) .eq. 'LAMBDA-RECORD ') then
+            call getword (record,recword,next)
+            call upcase (recword)
+            if (recword .eq. 'LAST') then
+               use_lmdalast = .true.
+            else if (recword .eq. 'AVERAGE') then
+               use_lmdalast = .false.
+            else
+               write (iout,6)
+    6          format (/,' MUTATE_DLMDA  --  LAMBDA-RECORD takes',
+     &                    ' either LAST or AVERAGE')
                call fatal
             end if
          else if (keyword(1:16) .eq. 'LAMBDA-BIASFILL ') then
