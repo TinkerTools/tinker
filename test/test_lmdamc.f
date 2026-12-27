@@ -97,10 +97,11 @@ c
       call loadfix_keyadd ('ionwat','179_ionwat_ast_l05.key',
      &                     'lambda-mode abf')
       call assert_logical (use_lmdamc,.false.,'lmdamc default off')
-      call assert_int (lmdaintv,100,'lmdamc default interval')
-      call assert_int (lmdanpa,30,'lmdamc default propagate steps')
-      call assert_int (lmdanpb,30,'lmdamc default hold steps')
-      call assert_int (lmdanpc,40,'lmdamc default average steps')
+      call assert_logical (use_lmdahold,.false.,'lmdamc default moving')
+      call assert_int (lmdaintv,10,'lmdamc default interval')
+      call assert_int (lmdanpa,10,'lmdamc default propagate steps')
+      call assert_int (lmdanpb,0,'lmdamc default hold steps')
+      call assert_int (lmdanpc,10,'lmdamc default average steps')
       call assert_int (lmdamctrial,10,'lmdamc default trial')
       call assert_real (lmdamcmove,0.02d0,0.0d0,'lmdamc default move')
       call assert_logical (use_lmdafill,.true.,'lmdamc default fill')
@@ -700,7 +701,7 @@ c
       implicit none
 c
 c
-c     abf holds lambda by default and splits the interval by ratio
+c     abf holds lambda on request and splits the interval by ratio
 c
       call pushdir ('file/mutate')
       call loadfix_keyadd ('ionwat','lmdasample_ionwat.key',
@@ -725,16 +726,16 @@ c
      &                 'lmdasample held reset dU/dlambda list size')
       call final
 c
-c     the keyword selects a moving lambda in either case, which
+c     a later keyword selects a moving lambda in either case, which
 c     propagates and averages every step of the interval
 c
       call loadfix_keyadd ('ionwat','lmdasample_ionwat.key',
      &                     'lambda-sample moving')
       call assert_logical (use_lmdahold,.false.,'lmdasample moving')
-      call assert_int (lmdaintv,100,'lmdasample moving interval')
-      call assert_int (lmdanpa,100,'lmdasample moving propagate steps')
+      call assert_int (lmdaintv,10,'lmdasample moving interval')
+      call assert_int (lmdanpa,10,'lmdasample moving propagate steps')
       call assert_int (lmdanpb,0,'lmdasample moving hold steps')
-      call assert_int (lmdanpc,100,'lmdasample moving average steps')
+      call assert_int (lmdanpc,10,'lmdasample moving average steps')
       call final
       call loadfix_keyadd ('ionwat','lmdasample_ionwat.key',
      &                     'Lambda-Sample Moving')
@@ -771,9 +772,9 @@ c     metadynamics keeps the held split of its interval
 c
       call loadfix_keyadd ('ionwat','lmdasample_moving_ionwat.key',
      &                     'lambda-mode meta')
-      call assert_int (lmdanpa,50,'lmdasample meta propagate steps')
-      call assert_int (lmdanpb,25,'lmdasample meta hold steps')
-      call assert_int (lmdanpc,25,'lmdasample meta average steps')
+      call assert_int (lmdanpa,5,'lmdasample meta propagate steps')
+      call assert_int (lmdanpb,2,'lmdasample meta hold steps')
+      call assert_int (lmdanpc,3,'lmdasample meta average steps')
       call final
       call popdir
       return

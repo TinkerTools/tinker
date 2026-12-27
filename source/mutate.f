@@ -474,6 +474,7 @@ c
       real*8 fillr
       real*8 dropf
       real*8 lo,hi
+      logical setintv
       character*6 relstgname(5)
       character*8 legword
       character*8 propword
@@ -502,7 +503,7 @@ c
       use_fep = .false.
       use_lmdadrop = .false.
       use_lmdafill = .true.
-      use_lmdahold = .true.
+      use_lmdahold = .false.
       use_lmdakeep = .false.
       use_lmdamc = .false.
       use_meta = .false.
@@ -595,8 +596,9 @@ c
 c
 c     set default lambda sample interval and its phase ratios
 c
+      setintv = .false.
       lmdastep = 0
-      lmdaintv = 100
+      lmdaintv = 10
       lmdaparatio = 0.3d0
       lmdapbratio = 0.3d0
       nlmdasave = 0
@@ -609,9 +611,9 @@ c
       dedlstd = 0.0d0
       deffdl = 0.0d0
       lmdavtheta = 0.0d0
-      lmdamass = 25.0d0
-      lmdafric = 0.01d0
-      lmdadt = 0.001d0
+      lmdamass = 0.06d0
+      lmdafric = 1000.0d0
+      lmdadt = 0.002d0
       lmdakelvin = 0.0d0
 c
 c     set defaults for the Monte Carlo lambda trial moves
@@ -662,6 +664,7 @@ c
          else if (keyword(1:16) .eq. 'LAMBDA-INTERVAL ') then
             string = record(next:240)
             read (string,*,err=10,end=10)  lmdaintv
+            setintv = .true.
          else if (keyword(1:15) .eq. 'LAMBDA-EQRATIO ') then
             string = record(next:240)
             read (string,*,err=10,end=10)  lmdaparatio,lmdapbratio
@@ -890,6 +893,11 @@ c
          end if
    10    continue
       end do
+c
+c     a held lambda needs a longer default interval, so that it has
+c     time to equilibrate before the average is taken
+c
+      if (use_lmdahold .and. .not.setintv)  lmdaintv = 100
 c
 c     keep an odd lambda grid and define the lambda bin width
 c
@@ -1337,6 +1345,7 @@ c
       implicit none
       integer i,k
       integer next
+      character*20 word
       character*20 keyword
       character*240 record
       character*240 string
@@ -1348,21 +1357,21 @@ c
 c
 c     set defaults for tempering of the deposited gaussian heights
 c
-      use_ostgtemp = .false.
-      use_ostltemp = .false.
-      ostgthresh = 1.0d0
+      use_ostgtemp = .true.
+      use_ostltemp = .true.
+      ostgthresh = 5.0d0
       ostgtempgamma = 1.0d0
-      ostlthresh = 1.0d0
+      ostlthresh = 2.5d0
       ostltempgamma = 1.0d0
 c
 c     set default ost flambda bin values
 c
       nflmda = 1001
       wflmda = 1.0d0
-      wlhist = 0.005d0
-      wfhist = 1.0d0
+      wlhist = 0.01d0
+      wfhist = 5.0d0
       fli0 = (nflmda + 1) / 2 + (nflmda - 1) / 4
-      hbias = 0.00001d0
+      hbias = 0.00025d0
       oststdev = 4.0d0
       fastkernel = .true.
       ostinterpol = .true.
@@ -1396,12 +1405,16 @@ c
             string = record(next:240)
             read (string,*,err=10,end=10)  hbias
          else if (keyword(1:18) .eq. 'OST-TEMPER-GLOBAL ') then
-            use_ostgtemp = .true.
             string = record(next:240)
+            call getword (record,word,next)
+            call upcase (word)
+            use_ostgtemp = (word .ne. 'NONE')
             read (string,*,err=10,end=10)  ostgthresh,ostgtempgamma
          else if (keyword(1:17) .eq. 'OST-TEMPER-LOCAL ') then
-            use_ostltemp = .true.
             string = record(next:240)
+            call getword (record,word,next)
+            call upcase (word)
+            use_ostltemp = (word .ne. 'NONE')
             read (string,*,err=10,end=10)  ostlthresh,ostltempgamma
          end if
    10    continue
@@ -1414,18 +1427,18 @@ c
       if (wlhist .lt. 0.0d0) then
          wlhist = -wlhist
       else if (wlhist .eq. 0.0d0) then
-         wlhist = 0.005d0
+         wlhist = 0.01d0
       end if
       if (wfhist .lt. 0.0d0) then
          wfhist = -wfhist
       else if (wfhist .eq. 0.0d0) then
-         wfhist = 1.0d0
+         wfhist = 5.0d0
       end if
       if (hbias .lt. 0.0d0)  hbias = -hbias
       if (ostgthresh .lt. 0.0d0) then
          ostgthresh = -ostgthresh
       else if (ostgthresh .eq. 0.0d0) then
-         ostgthresh = 1.0d0
+         ostgthresh = 5.0d0
       end if
       if (ostgtempgamma .lt. 0.0d0) then
          ostgtempgamma = -ostgtempgamma
@@ -1435,7 +1448,7 @@ c
       if (ostlthresh .lt. 0.0d0) then
          ostlthresh = -ostlthresh
       else if (ostlthresh .eq. 0.0d0) then
-         ostlthresh = 1.0d0
+         ostlthresh = 2.5d0
       end if
       if (ostltempgamma .lt. 0.0d0) then
          ostltempgamma = -ostltempgamma
@@ -1777,7 +1790,7 @@ c
       lmdawin = 0
       lmdawineq = 0
       lmdawinlen = 0
-      nlmdawin = 21
+      nlmdawin = 101
       lmdawinratio = 0.5d0
 c
 c     keep the starting lambda before the schedule replaces it
@@ -1912,7 +1925,7 @@ c
       tinbcount = 0
       tinbsave = 0
       tinbtot = 0
-      tinstepavg = 100
+      tinstepavg = 10
 c
 c     search keywords for thermodynamic integration options; a
 c     value that cannot be read keeps its default
@@ -1933,7 +1946,7 @@ c     each block average must hold at least one dynamics step, so
 c     a smaller block is reset to its default
 c
       if (use_ti) then
-         if (tinstepavg .lt. 1)  tinstepavg = 100
+         if (tinstepavg .lt. 1)  tinstepavg = 10
 c
 c     allocate the dU/dlambda block buffer
 c
@@ -1977,7 +1990,7 @@ c
       nfep = 0
       nfepsave = 0
       nfeptot = 0
-      fepintv = 1000
+      fepintv = 10
 c
 c     search keywords for free energy perturbation options; a
 c     value that cannot be read keeps its default
@@ -1997,7 +2010,7 @@ c
 c     the samples must be at least one dynamics step apart, so a
 c     smaller interval is reset to its default
 c
-      if (fepintv .lt. 1)  fepintv = 1000
+      if (fepintv .lt. 1)  fepintv = 10
       return
       end
 c

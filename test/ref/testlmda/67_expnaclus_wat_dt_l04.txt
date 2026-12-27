@@ -52,6 +52,7 @@
 
  Free Energy Mode                   Absolute
  Sampling Mode                           OST
+ Lambda Sampling                      Moving
  Polarization Topology                  Dual
  Main Lambda Value                     0.400
 

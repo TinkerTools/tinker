@@ -216,7 +216,7 @@ c
       use_fep = .false.
       use_lmdadrop = .false.
       use_lmdafill = .true.
-      use_lmdahold = .true.
+      use_lmdahold = .false.
       use_lmdakeep = .false.
       use_lmdamc = .false.
       use_mainlmda = .false.

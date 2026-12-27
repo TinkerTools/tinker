@@ -61,6 +61,7 @@ c
       call test_mutate_unsup
       call test_mutate_sampreset
       call test_mutate_lmdastart
+      call test_mutate_biasdef
       call test_mutate_rpolesave
       call test_mutate_cthess
       call test_mutate_epdtsave
@@ -3508,9 +3509,9 @@ c
 c
 c     "test_mutate_sampreset" sets up keyfiles whose lambda sampling
 c     parameters are out of range, a TI block, window equilibration
-c     ratio and FEP interval below their limits, and OST equilibration
-c     ratios that leave no samples with an interval too short for its
-c     three phases, and checks that each is reset to its default
+c     ratio and FEP interval below their limits, and held OST ratios
+c     that leave no samples with an interval too short for its three
+c     phases, and checks that each is reset to its default
 c
 c
       subroutine test_mutate_sampreset
@@ -3526,10 +3527,10 @@ c
       if (skiptest(tname,'mutate',2))  return
       call pushdir ('file/mutate')
       call loadfix ('water2','mut_ti_reset.key')
-      call assert_int (tinstepavg,100,tname//' ti block')
+      call assert_int (tinstepavg,10,tname//' ti block')
       call assert_real (lmdawinratio,0.5d0,0.0d0,
      &                  tname//' window ratio')
-      call assert_int (fepintv,1000,tname//' fep interval')
+      call assert_int (fepintv,10,tname//' fep interval')
       call final
       call loadfix ('water2','mut_ost_reset.key')
       call assert_int (lmdaintv,100,tname//' ost interval')
@@ -3563,7 +3564,7 @@ c
       use mutant
       implicit none
       integer i
-      real*8 up(21)
+      real*8 up(101)
       logical skiptest
       logical rising
       logical mirror
@@ -3577,27 +3578,27 @@ c
 c     a zero LAMBDA climbs over the default number of windows
 c
       call loadfix ('water2','mut_ti_reset.key')
-      call assert_int (nlmdawin,21,tname//' ti up count')
+      call assert_int (nlmdawin,101,tname//' ti up count')
       call assert_real (lambda,0.0d0,0.0d0,tname//' ti up start')
       call assert_real (lmdawinlist(1),0.0d0,0.0d0,
      &                  tname//' ti up first')
-      call assert_real (lmdawinlist(21),1.0d0,0.0d0,
+      call assert_real (lmdawinlist(101),1.0d0,0.0d0,
      &                  tname//' ti up last')
       rising = .true.
-      do i = 2, 21
+      do i = 2, 101
          if (lmdawinlist(i) .le. lmdawinlist(i-1))  rising = .false.
       end do
       call assert_logical (rising,.true.,tname//' ti up rising')
 c
 c     the climbing windows mirror the descending ones exactly
 c
-      do i = 1, 21
+      do i = 1, 101
          up(i) = lmdawinlist(i)
       end do
       call setlmdasched (0,.false.)
       mirror = .true.
-      do i = 1, 21
-         if (up(i) .ne. lmdawinlist(22-i))  mirror = .false.
+      do i = 1, 101
+         if (up(i) .ne. lmdawinlist(102-i))  mirror = .false.
       end do
       call assert_logical (mirror,.true.,tname//' ti up mirror')
       call final
@@ -3605,9 +3606,9 @@ c
 c     a LAMBDA of one keeps the descending schedule
 c
       call loadfix_keyadd ('water2','mut_ti_reset.key','lambda 1.0')
-      call assert_int (nlmdawin,21,tname//' ti down count')
+      call assert_int (nlmdawin,101,tname//' ti down count')
       call assert_real (lambda,1.0d0,0.0d0,tname//' ti down start')
-      call assert_real (lmdawinlist(21),0.0d0,0.0d0,
+      call assert_real (lmdawinlist(101),0.0d0,0.0d0,
      &                  tname//' ti down last')
       call final
 c
@@ -3623,6 +3624,113 @@ c
      &                  tname//' fep up 2')
       call assert_real (lmdawinlist(3),1.0d0,0.0d0,
      &                  tname//' fep up 3')
+      call final
+      call popdir
+      return
+      end
+c
+c
+c     #############################################################
+c     ##                                                         ##
+c     ##  subroutine test_mutate_biasdef  --  lambda bias setup  ##
+c     ##                                                         ##
+c     #############################################################
+c
+c
+c     "test_mutate_biasdef" checks the lambda sampling defaults of
+c     each method, that ABF and OST move lambda through a short
+c     interval with an overdamped particle, that a held lambda gets a
+c     longer interval unless one is given before or after it, and that
+c     metadynamics shares the defaults of OST
+c
+c
+      subroutine test_mutate_biasdef
+      use dlmda
+      use fep
+      use ost
+      use thrmint
+      implicit none
+      logical skiptest
+      character*28 key
+      character*(*) tname
+      parameter (tname='test_mutate_biasdef')
+c
+c
+      if (skiptest(tname,'mutate',2))  return
+      call pushdir ('file/mutate')
+      key = '093_water_lmda_qnt_l05.key'
+c
+c     ost moves lambda at every step and tempers its gaussians
+c
+      call loadfix_keyadd ('water2',key,'lambda-mode ost')
+      call assert_logical (use_lmdahold,.false.,tname//' ost moving')
+      call assert_int (lmdaintv,10,tname//' ost interval')
+      call assert_int (lmdanpa,10,tname//' ost propagation')
+      call assert_int (lmdanpc,10,tname//' ost average')
+      call assert_real (lmdamass,0.06d0,0.0d0,tname//' ost mass')
+      call assert_real (lmdafric,1000.0d0,0.0d0,tname//' ost friction')
+      call assert_real (lmdadt,0.002d0,0.0d0,tname//' ost time step')
+      call assert_real (hbias,0.00025d0,0.0d0,tname//' ost weight')
+      call assert_real (wlhist,0.01d0,0.0d0,tname//' ost wlhist')
+      call assert_real (wfhist,5.0d0,0.0d0,tname//' ost wfhist')
+      call assert_logical (use_ostgtemp,.true.,tname//' ost global')
+      call assert_logical (use_ostltemp,.true.,tname//' ost local')
+      call assert_real (ostgthresh,5.0d0,0.0d0,
+     &                  tname//' ost global threshold')
+      call assert_real (ostgtempgamma,1.0d0,0.0d0,
+     &                  tname//' ost global factor')
+      call assert_real (ostlthresh,2.5d0,0.0d0,
+     &                  tname//' ost local threshold')
+      call assert_real (ostltempgamma,1.0d0,0.0d0,
+     &                  tname//' ost local factor')
+      call final
+c
+c     a held lambda gets the longer interval split into phases
+c
+      call loadfix_keyadd ('water2','lmdasample_ionwat.key',
+     &                     'lambda-eqratio 0.3 0.3')
+      call assert_logical (use_lmdahold,.true.,tname//' abf held')
+      call assert_int (lmdaintv,100,tname//' abf held interval')
+      call assert_int (lmdanpa,30,tname//' abf held propagation')
+      call assert_int (lmdanpb,30,tname//' abf held equilibration')
+      call assert_int (lmdanpc,40,tname//' abf held average')
+      call assert_real (lmdamass,0.06d0,0.0d0,tname//' abf held mass')
+      call final
+c
+c     an interval given for a held lambda replaces the longer one
+c
+      call loadfix_keyadd ('water2','lmdasample_ionwat.key',
+     &                     'lambda-interval 20')
+      call assert_int (lmdaintv,20,tname//' abf held short interval')
+      call final
+      call loadfix_keyadd ('water2','lmdamc_ionwat.key',
+     &                     'lambda-mode abf')
+      call assert_logical (use_lmdahold,.true.,tname//' interval first')
+      call assert_int (lmdaintv,4,tname//' interval first kept')
+      call final
+c
+c     metadynamics takes the same defaults as ost
+c
+      call loadfix_keyadd ('water2',key,'lambda-mode meta')
+      call assert_int (lmdaintv,10,tname//' meta interval')
+      call assert_real (lmdamass,0.06d0,0.0d0,tname//' meta mass')
+      call assert_real (lmdafric,1000.0d0,0.0d0,tname//' meta friction')
+      call assert_real (lmdadt,0.002d0,0.0d0,tname//' meta time step')
+      call assert_real (hbias,0.00025d0,0.0d0,tname//' meta weight')
+      call assert_real (wlhist,0.01d0,0.0d0,tname//' meta wlhist')
+      call assert_logical (use_ostgtemp,.true.,tname//' meta global')
+      call assert_real (ostgthresh,5.0d0,0.0d0,
+     &                  tname//' meta global threshold')
+      call final
+c
+c     window methods use many windows with frequent samples
+c
+      call loadfix_keyadd ('water2','mut_fep_up.key',
+     &                     'lambda-mode ti')
+      call assert_int (tinstepavg,10,tname//' ti block')
+      call final
+      call loadfix ('water2','mut_fep_up.key')
+      call assert_int (fepintv,10,tname//' fep interval')
       call final
       call popdir
       return

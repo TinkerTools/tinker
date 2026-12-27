@@ -2083,7 +2083,7 @@ GROUP-SELECT [2 integers, real]
 .. _KEY-HBIAS:
 
 HBIAS [real]
-   Sets the weight of each gaussian deposited by orthogonal space tempering or metadynamics. The gaussians are normalized, so the peak height is HBIAS/(sigma*sqrt(2*pi)) for metadynamics and HBIAS/(2*pi*sigma_lambda*sigma_dU/dlambda) for orthogonal space tempering, with the widths set by WLHIST and WFHIST; the weight is lowered further when OST-TEMPER-GLOBAL or OST-TEMPER-LOCAL is used. One gaussian is deposited per LAMBDA-INTERVAL, so a shorter interval, as with LAMBDA-SAMPLE MOVING, builds the bias faster at the same weight. A negative value is replaced by its absolute value. The default in the absence of the HBIAS keyword is 0.00001.
+   Sets the weight of each gaussian deposited by orthogonal space tempering or metadynamics. The gaussians are normalized, so the peak height is HBIAS/(sigma*sqrt(2*pi)) for metadynamics and HBIAS/(2*pi*sigma_lambda*sigma_dU/dlambda) for orthogonal space tempering, with the widths set by WLHIST and WFHIST; the weight is lowered further when OST-TEMPER-GLOBAL or OST-TEMPER-LOCAL is used. One gaussian is deposited per LAMBDA-INTERVAL, so a shorter interval, as with LAMBDA-SAMPLE MOVING, builds the bias faster at the same weight. A negative value is replaced by its absolute value. The default in the absence of the HBIAS keyword is 0.00025.
 
 .. index:: HBOND
 .. _KEY-HBOND:
@@ -2254,7 +2254,7 @@ LAMBDA-DERIV2
 .. _KEY-LAMBDA-DT:
 
 LAMBDA-DT [real]
-   Sets the time step in picoseconds used to propagate the lambda particle of orthogonal space tempering, metadynamics or the adaptive biasing force. A value that is not positive stops the Langevin propagation of the lambda particle. The default in the absence of the LAMBDA-DT keyword is 0.001 picoseconds.
+   Sets the time step in picoseconds used to propagate the lambda particle of orthogonal space tempering, metadynamics or the adaptive biasing force. A value that is not positive stops the Langevin propagation of the lambda particle. The default in the absence of the LAMBDA-DT keyword is 0.002 picoseconds.
 
 .. index:: LAMBDA-EQRATIO
 .. _KEY-LAMBDA-EQRATIO:
@@ -2266,19 +2266,19 @@ LAMBDA-EQRATIO [1 or 2 reals]
 .. _KEY-LAMBDA-FRICTION:
 
 LAMBDA-FRICTION [real]
-   Sets the Langevin friction coefficient in inverse picoseconds acting on the lambda particle. A value of zero, or a negative value, gives frictionless motion with no random kicks. With friction the particle takes leapfrog middle Langevin steps, whose sampling error does not grow with the friction, so a harmonic well in theta is sampled at the LAMBDA-TEMPERATURE of the particle for any friction once LAMBDA-DT is small enough for stable frictionless motion. Friction above about 2/LAMBDA-DT barely slows the particle further. The default in the absence of the LAMBDA-FRICTION keyword is 0.01 per picosecond.
+   Sets the Langevin friction coefficient in inverse picoseconds acting on the lambda particle. A value of zero, or a negative value, gives frictionless motion with no random kicks. With friction the particle takes leapfrog middle Langevin steps, whose sampling error does not grow with the friction, so a harmonic well in theta is sampled at the LAMBDA-TEMPERATURE of the particle for any friction once LAMBDA-DT is small enough for stable frictionless motion. Friction above about 2/LAMBDA-DT barely slows the particle further. The default in the absence of the LAMBDA-FRICTION keyword is 1000 per picosecond.
 
 .. index:: LAMBDA-INTERVAL
 .. _KEY-LAMBDA-INTERVAL:
 
 LAMBDA-INTERVAL [integer]
-   Sets the number of dynamics steps in each sampling interval of an adaptive lambda bias method selected by LAMBDA-MODE OST, META or ABF. LAMBDA-EQRATIO divides each interval into a propagation phase in which lambda moves, an equilibration phase whose samples are discarded, and an averaging phase of at least two steps. Orthogonal space tempering and the adaptive biasing force hold lambda fixed after the propagation phase and average dU/dlambda over the averaging phase, then deposit one gaussian (OST) or one mean force sample (ABF) at the end of the interval if LAMBDA-CONVCRI accepts the average. This held interval needs at least three steps, and a shorter one is reset to 100 steps with a warning. With LAMBDA-SAMPLE MOVING, lambda instead moves at every step, and the averages of lambda and dU/dlambda over every step of the interval are deposited at its end, so an interval of one step deposits every step. Metadynamics moves lambda at every step, averages lambda over the averaging phase, and always deposits one gaussian at the end of the interval. Values below one are reset to one, and the default in the absence of the LAMBDA-INTERVAL keyword is 100 steps. The interval is saved in the history file, and continuing an existing ABF history requires the same interval. With LAMBDA-MODE FEP, the keyword instead sets the number of dynamics steps between samples of the trial lambda energies, with a default of 1000 steps; thermodynamic integration does not use it, and averages its blocks over TI-NSTEPAVG steps.
+   Sets the number of dynamics steps in each sampling interval of an adaptive lambda bias method selected by LAMBDA-MODE OST, META or ABF. LAMBDA-EQRATIO divides each interval into a propagation phase in which lambda moves, an equilibration phase whose samples are discarded, and an averaging phase of at least two steps. With LAMBDA-SAMPLE HELD, orthogonal space tempering and the adaptive biasing force hold lambda fixed after the propagation phase and average dU/dlambda over the averaging phase, then deposit one gaussian (OST) or one mean force sample (ABF) at the end of the interval if LAMBDA-CONVCRI accepts the average. This held interval needs at least three steps, and a shorter one is reset to 100 steps with a warning. With LAMBDA-SAMPLE MOVING, the default, lambda instead moves at every step, and the averages of lambda and dU/dlambda over every step of the interval are deposited at its end, so an interval of one step deposits every step. Metadynamics moves lambda at every step, averages lambda over the averaging phase, and always deposits one gaussian at the end of the interval. Values below one are reset to one, and the default in the absence of the LAMBDA-INTERVAL keyword is 10 steps, or 100 steps with LAMBDA-SAMPLE HELD. The interval is saved in the history file, and continuing an existing ABF history requires the same interval. With LAMBDA-MODE FEP, the keyword instead sets the number of dynamics steps between samples of the trial lambda energies, with a default of 10 steps; thermodynamic integration does not use it, and averages its blocks over TI-NSTEPAVG steps.
 
 .. index:: LAMBDA-MASS
 .. _KEY-LAMBDA-MASS:
 
 LAMBDA-MASS [real]
-   Sets the mass of the lambda particle, which moves along an angle theta mapped onto lambda by LAMBDA-THETA-MAP, in units of kcal/mol*ps^2. A value that is not positive stops the Langevin propagation of the lambda particle. The default in the absence of the LAMBDA-MASS keyword is 25.0.
+   Sets the mass of the lambda particle, which moves along an angle theta mapped onto lambda by LAMBDA-THETA-MAP, in units of kcal/mol*ps^2. A value that is not positive stops the Langevin propagation of the lambda particle. The default in the absence of the LAMBDA-MASS keyword is 0.06.
 
 .. index:: LAMBDA-MC-MOVE
 .. _KEY-LAMBDA-MC-MOVE:
@@ -2308,7 +2308,7 @@ LAMBDA-NBIN [integer]
 .. _KEY-LAMBDA-NWINDOW:
 
 LAMBDA-NWINDOW [integer]
-   Sets the number of lambda windows for thermodynamic integration or free energy perturbation over lambda windows when LAMBDA-WINDOW is not used. The windows are spaced evenly from lambda equal to 1 down to 0, or from 0 up to 1 when the LAMBDA keyword is set to 0, and are given equal shares of the dynamics run. Any LAMBDA value other than 0 or 1 is an error with this schedule. At least two windows are required, LAMBDA-NWINDOW cannot be combined with LAMBDA-WINDOW, and the default in the absence of the keyword is 21 windows.
+   Sets the number of lambda windows for thermodynamic integration or free energy perturbation over lambda windows when LAMBDA-WINDOW is not used. The windows are spaced evenly from lambda equal to 1 down to 0, or from 0 up to 1 when the LAMBDA keyword is set to 0, and are given equal shares of the dynamics run. Any LAMBDA value other than 0 or 1 is an error with this schedule. At least two windows are required, LAMBDA-NWINDOW cannot be combined with LAMBDA-WINDOW, and the default in the absence of the keyword is 101 windows.
 
 .. index:: LAMBDA-PROPAGATE
 .. _KEY-LAMBDA-PROPAGATE:
@@ -2320,13 +2320,13 @@ LAMBDA-PROPAGATE [LANGEVIN / MC]
 .. _KEY-LAMBDA-SAMPLE:
 
 LAMBDA-SAMPLE [HELD / MOVING]
-   Selects how orthogonal space tempering and the adaptive biasing force sample dU/dlambda within each sampling interval set by LAMBDA-INTERVAL. HELD divides the interval with LAMBDA-EQRATIO into a propagation phase in which lambda moves, an equilibration phase and an averaging phase, both at a held lambda, and deposits the average of the averaging phase. MOVING propagates lambda at every step with no equilibration phase, and deposits the averages of lambda and dU/dlambda over every step of the interval, so LAMBDA-INTERVAL 1 deposits the dU/dlambda of each step at its own lambda, while a longer interval deposits a block average at the average lambda of the block. MOVING ignores LAMBDA-EQRATIO and stops the calculation unless the lambda particle runs at the bath temperature, since samples taken while lambda moves give the mean force only when lambda and the atoms share one temperature. Each interval adds one record to the history file and, for orthogonal space tempering, one gaussian of weight HBIAS to the bias, so a short interval grows the history and builds the bias faster. Metadynamics, which always moves lambda, is unaffected. Any other modifier stops the calculation, and the default in the absence of the LAMBDA-SAMPLE keyword is HELD.
+   Selects how orthogonal space tempering and the adaptive biasing force sample dU/dlambda within each sampling interval set by LAMBDA-INTERVAL. HELD divides the interval with LAMBDA-EQRATIO into a propagation phase in which lambda moves, an equilibration phase and an averaging phase, both at a held lambda, and deposits the average of the averaging phase. MOVING propagates lambda at every step with no equilibration phase, and deposits the averages of lambda and dU/dlambda over every step of the interval, so LAMBDA-INTERVAL 1 deposits the dU/dlambda of each step at its own lambda, while a longer interval deposits a block average at the average lambda of the block. MOVING ignores LAMBDA-EQRATIO and stops the calculation unless the lambda particle runs at the bath temperature, since samples taken while lambda moves give the mean force only when lambda and the atoms share one temperature. Each interval adds one record to the history file and, for orthogonal space tempering, one gaussian of weight HBIAS to the bias, so a short interval grows the history and builds the bias faster. Metadynamics always moves lambda, so the keyword changes only its default LAMBDA-INTERVAL. Any other modifier stops the calculation, and the default in the absence of the LAMBDA-SAMPLE keyword is MOVING.
 
 .. index:: LAMBDA-TEMPERATURE
 .. _KEY-LAMBDA-TEMPERATURE:
 
 LAMBDA-TEMPERATURE [real]
-   Sets the temperature in Kelvin at which the lambda particle of orthogonal space tempering, metadynamics or the adaptive biasing force moves, both for its Langevin random kicks and for the acceptance test of Monte Carlo lambda moves, while the atoms stay at the bath temperature. A temperature above the bath lets lambda cross between its states more easily. Orthogonal space tempering and the adaptive biasing force average dU/dlambda with lambda held fixed and the atoms at the bath temperature, so their free energy estimates remain at the bath temperature for any LAMBDA-TEMPERATURE; a hotter particle disturbs the atoms more when it moves, so the equilibration phase set by LAMBDA-EQRATIO may need to grow if fewer intervals pass LAMBDA-CONVCRI. With LAMBDA-SAMPLE MOVING they average while lambda moves, and the calculation stops unless the lambda particle runs at the bath temperature. Metadynamics reads its free energy from the bias and is correct at a different temperature only when lambda moves slowly compared to the atoms, as with a large LAMBDA-MASS, and ANALYZELMDA applies the theta map factor of its profile at this temperature. Metadynamics with LAMBDA-PROPAGATE MC stops the calculation unless the lambda particle runs at the bath temperature, since a Monte Carlo trial accepts on the instantaneous energy change, so a hotter or colder particle does not sample the free energy at its own temperature however rarely it moves. A negative value is taken as its magnitude, and in the absence of the keyword, or with a value of zero, the lambda particle runs at the bath temperature. The temperature is saved in OST and metadynamics history files, and continuing a history requires the same value.
+   Sets the temperature in Kelvin at which the lambda particle of orthogonal space tempering, metadynamics or the adaptive biasing force moves, both for its Langevin random kicks and for the acceptance test of Monte Carlo lambda moves, while the atoms stay at the bath temperature. A temperature above the bath lets lambda cross between its states more easily. With LAMBDA-SAMPLE HELD, orthogonal space tempering and the adaptive biasing force average dU/dlambda with lambda held fixed and the atoms at the bath temperature, so their free energy estimates remain at the bath temperature for any LAMBDA-TEMPERATURE; a hotter particle disturbs the atoms more when it moves, so the equilibration phase set by LAMBDA-EQRATIO may need to grow if fewer intervals pass LAMBDA-CONVCRI. With LAMBDA-SAMPLE MOVING, the default, they average while lambda moves, and the calculation stops unless the lambda particle runs at the bath temperature, so a different temperature requires LAMBDA-SAMPLE HELD. Metadynamics reads its free energy from the bias and is correct at a different temperature only when lambda moves slowly compared to the atoms, as with a large LAMBDA-MASS, and ANALYZELMDA applies the theta map factor of its profile at this temperature. Metadynamics with LAMBDA-PROPAGATE MC stops the calculation unless the lambda particle runs at the bath temperature, since a Monte Carlo trial accepts on the instantaneous energy change, so a hotter or colder particle does not sample the free energy at its own temperature however rarely it moves. A negative value is taken as its magnitude, and in the absence of the keyword, or with a value of zero, the lambda particle runs at the bath temperature. The temperature is saved in OST and metadynamics history files, and continuing a history requires the same value.
 
 .. index:: LAMBDA-THETA-ALPHA
 .. _KEY-LAMBDA-THETA-ALPHA:
@@ -2776,14 +2776,14 @@ OST-STDDEV [real]
 .. index:: OST-TEMPER-GLOBAL
 .. _KEY-OST-TEMPER-GLOBAL:
 
-OST-TEMPER-GLOBAL [2 reals]
-   Turns on global tempering of the gaussian weight for orthogonal space tempering and metadynamics. The path bias level is the smallest bias over the lambda bins, taking for orthogonal space tempering the largest bias of each lambda bin along dU/dlambda. Once this level exceeds the threshold given in kcal/mol by the first modifier, each new weight is HBIAS multiplied by exp(-(level-threshold)/(RT*gamma)), where gamma is the second modifier. Each modifier defaults to 1.0, a zero value is replaced by its default and a negative value by its absolute value.
+OST-TEMPER-GLOBAL [2 reals / NONE]
+   Controls global tempering of the gaussian weight for orthogonal space tempering and metadynamics. The path bias level is the smallest bias over the lambda bins, taking for orthogonal space tempering the largest bias of each lambda bin along dU/dlambda. Once this level exceeds the threshold given in kcal/mol by the first modifier, each new weight is HBIAS multiplied by exp(-(level-threshold)/(RT*gamma)), where gamma is the second modifier. The threshold defaults to 5.0 kcal/mol and gamma to 1.0; a zero value is replaced by its default and a negative value by its absolute value. NONE turns global tempering off. In the absence of the OST-TEMPER-GLOBAL keyword, global tempering is on with these defaults.
 
 .. index:: OST-TEMPER-LOCAL
 .. _KEY-OST-TEMPER-LOCAL:
 
-OST-TEMPER-LOCAL [2 reals]
-   Turns on local tempering of the gaussian weight for orthogonal space tempering. Once the largest bias of the lambda bin of a new gaussian exceeds the path bias level of OST-TEMPER-GLOBAL by more than the threshold given in kcal/mol by the first modifier, the weight is multiplied by exp(-(excess-threshold)/(RT*gamma)), where gamma is the second modifier. The keyword is ignored for metadynamics, whose free energy is read from the bias itself, since a local factor would keep the bias from filling barriers higher than the threshold. Each modifier defaults to 1.0, a zero value is replaced by its default and a negative value by its absolute value.
+OST-TEMPER-LOCAL [2 reals / NONE]
+   Controls local tempering of the gaussian weight for orthogonal space tempering. Once the largest bias of the lambda bin of a new gaussian exceeds the path bias level of OST-TEMPER-GLOBAL by more than the threshold given in kcal/mol by the first modifier, the weight is multiplied by exp(-(excess-threshold)/(RT*gamma)), where gamma is the second modifier. The keyword is ignored for metadynamics, whose free energy is read from the bias itself, since a local factor would keep the bias from filling barriers higher than the threshold. The threshold defaults to 2.5 kcal/mol and gamma to 1.0; a zero value is replaced by its default and a negative value by its absolute value. NONE turns local tempering off. In the absence of the OST-TEMPER-LOCAL keyword, local tempering is on with these defaults.
 
 .. index:: OVERWRITE
 .. _KEY-OVERWRITE:
@@ -3482,7 +3482,7 @@ THERMOSTAT [BUSSI / BERENDSEN / ANDERSEN / NOSE-HOOVER]
 .. _KEY-TI-NSTEPAVG:
 
 TI-NSTEPAVG [integer]
-   Sets the number of dynamics steps averaged into each block of dU/dlambda values written by thermodynamic integration. Blocks are recorded only over the production portion of each lambda window, and a window too short for a single block records nothing. Values below one are reset to the default of 100 steps used in the absence of the TI-NSTEPAVG keyword.
+   Sets the number of dynamics steps averaged into each block of dU/dlambda values written by thermodynamic integration. Blocks are recorded only over the production portion of each lambda window, and a window too short for a single block records nothing. Values below one are reset to the default of 10 steps used in the absence of the TI-NSTEPAVG keyword.
 
 .. index:: TORS-LAMBDA
 .. _KEY-TORS-LAMBDA:
@@ -3798,13 +3798,13 @@ WALL [real]
 .. _KEY-WFHIST:
 
 WFHIST [real]
-   Sets the width in kcal/mol along dU/dlambda of the gaussians deposited by orthogonal space tempering. A zero value is replaced by the default and a negative value by its absolute value. The default in the absence of the WFHIST keyword is 1.0 kcal/mol.
+   Sets the width in kcal/mol along dU/dlambda of the gaussians deposited by orthogonal space tempering. A zero value is replaced by the default and a negative value by its absolute value. The default in the absence of the WFHIST keyword is 5.0 kcal/mol.
 
 .. index:: WLHIST
 .. _KEY-WLHIST:
 
 WLHIST [real]
-   Sets the width along lambda of the gaussians deposited by orthogonal space tempering and metadynamics. A zero value is replaced by the default and a negative value by its absolute value. The default in the absence of the WLHIST keyword is 0.005, equal to the default bin width set by LAMBDA-NBIN.
+   Sets the width along lambda of the gaussians deposited by orthogonal space tempering and metadynamics. A zero value is replaced by the default and a negative value by its absolute value. The default in the absence of the WLHIST keyword is 0.01, twice the default bin width set by LAMBDA-NBIN.
 
 .. index:: WRAP-COORDS
 .. _WRAP-COORDS:

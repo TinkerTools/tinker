@@ -835,6 +835,7 @@ c
       call pushdir ('file/eost_rstrun')
       call tnist_append ('water2.key','lambda-mode '//mode)
       call tnist_append ('water2.key','lambda-interval 10')
+      call tnist_append ('water2.key','lambda-sample held')
       call tnist_append ('water2.key','randomseed 12345')
 c
 c     a first run starts the history, and a second one continues it
@@ -4581,7 +4582,8 @@ c
 c     "test_eost_temperkeys" checks that the tempering keywords set
 c     their flags, thresholds and tempering factors, fill a missing
 c     value with its default, replace a zero by the default and a
-c     negative value by its magnitude
+c     negative value by its magnitude, and that both temper by default
+c     and are turned off by NONE
 c
 c
       subroutine test_eost_temperkeys
@@ -4621,8 +4623,10 @@ c
       nkey = 1
       keyline(1) = 'OST-TEMPER-LOCAL 0.5'
       call mutate_ost
-      call assert_logical (use_ostgtemp,.false.,
-     &                     'OST-TEMPER-LOCAL leaves global off')
+      call assert_logical (use_ostgtemp,.true.,
+     &                     'OST-TEMPER-LOCAL leaves global on')
+      call assert_real (ostgthresh,5.0d0,1.0d-12,
+     &                  'OST-TEMPER-LOCAL leaves global threshold')
       call assert_logical (use_ostltemp,.true.,
      &                     'OST-TEMPER-LOCAL one value sets its flag')
       call assert_real (ostlthresh,0.5d0,1.0d-12,
@@ -4634,7 +4638,7 @@ c     zero values take the defaults
 c
       keyline(1) = 'OST-TEMPER-GLOBAL 0 0'
       call mutate_ost
-      call assert_real (ostgthresh,1.0d0,1.0d-12,
+      call assert_real (ostgthresh,5.0d0,1.0d-12,
      &                  'OST-TEMPER-GLOBAL zero threshold')
       call assert_real (ostgtempgamma,1.0d0,1.0d-12,
      &                  'OST-TEMPER-GLOBAL zero tempering factor')
@@ -4648,17 +4652,58 @@ c
       call assert_real (ostltempgamma,0.5d0,1.0d-12,
      &                  'OST-TEMPER-LOCAL negative tempering factor')
 c
-c     no keywords and the removed keyword leave tempering off
+c     tempering is on without keywords, and NONE turns each form off
+c     in any case while leaving the other on
 c
       nkey = 0
       call mutate_ost
-      call assert_logical (use_ostgtemp .or. use_ostltemp,.false.,
-     &                     'tempering off without keywords')
+      call assert_logical (use_ostgtemp .and. use_ostltemp,.true.,
+     &                     'tempering on without keywords')
+      call assert_real (ostgthresh,5.0d0,1.0d-12,
+     &                  'default global tempering threshold')
+      call assert_real (ostlthresh,2.5d0,1.0d-12,
+     &                  'default local tempering threshold')
       nkey = 1
-      keyline(1) = 'OST-TEMPER'
+      keyline(1) = 'OST-TEMPER-GLOBAL NONE'
       call mutate_ost
       call assert_logical (use_ostgtemp,.false.,
-     &                     'OST-TEMPER no longer enables tempering')
+     &                     'OST-TEMPER-GLOBAL NONE turns global off')
+      call assert_logical (use_ostltemp,.true.,
+     &                     'OST-TEMPER-GLOBAL NONE leaves local on')
+      keyline(1) = 'ost-temper-local none'
+      call mutate_ost
+      call assert_logical (use_ostgtemp,.true.,
+     &                     'OST-TEMPER-LOCAL NONE leaves global on')
+      call assert_logical (use_ostltemp,.false.,
+     &                     'OST-TEMPER-LOCAL NONE turns local off')
+c
+c     the last of two lines decides
+c
+      nkey = 2
+      keyline(1) = 'OST-TEMPER-GLOBAL NONE'
+      keyline(2) = 'OST-TEMPER-GLOBAL 3.0'
+      call mutate_ost
+      call assert_logical (use_ostgtemp,.true.,
+     &                     'OST-TEMPER-GLOBAL value after NONE')
+      call assert_real (ostgthresh,3.0d0,1.0d-12,
+     &                  'OST-TEMPER-GLOBAL value after NONE kept')
+c
+c     a bare keyword keeps the default threshold
+c
+      nkey = 1
+      keyline(1) = 'OST-TEMPER-GLOBAL'
+      call mutate_ost
+      call assert_logical (use_ostgtemp,.true.,
+     &                     'bare OST-TEMPER-GLOBAL is on')
+      call assert_real (ostgthresh,5.0d0,1.0d-12,
+     &                  'bare OST-TEMPER-GLOBAL threshold')
+c
+c     the removed keyword changes nothing
+c
+      keyline(1) = 'OST-TEMPER NONE'
+      call mutate_ost
+      call assert_logical (use_ostgtemp .and. use_ostltemp,.true.,
+     &                     'OST-TEMPER no longer read')
 c
 c     restore an empty keyword list and a clean OST state
 c
@@ -4691,6 +4736,7 @@ c
 c
 c     the requested ratios divide the interval by truncation
 c
+      use_lmdahold = .true.
       lmdaintv = 10
       lmdaparatio = 0.3d0
       lmdapbratio = 0.3d0
