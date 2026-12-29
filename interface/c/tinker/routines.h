@@ -2308,7 +2308,7 @@ void kdsphal_(int* dspset);
 // kewald.f
 void kewald_();
 #define tinker_f_kewald kewald_
-void ewaldcof_(double* alpha, double* cutoff);
+void ewaldcof_(double* alpha, double* cutoff, double* eps);
 #define tinker_f_ewaldcof ewaldcof_
 void extent_(double* rmax);
 #define tinker_f_extent extent_

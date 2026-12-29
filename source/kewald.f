@@ -42,9 +42,10 @@ c
       integer iefft3,idfft3
       integer multi(maxpower)
       real*8 delta,rmax
-      real*8 edens,ddens
+      real*8 eps,dens
       real*8 size,slope
       real*8 fft1,fft2,fft3
+      logical small
       character*20 keyword
       character*240 record
       character*240 string
@@ -72,32 +73,146 @@ c
       bseorder = 5
       bsporder = 5
       bsdorder = 4
-      edens = 1.2d0
-      ddens = 0.8d0
-      aeewald = 0.4d0
-      apewald = 0.4d0
-      adewald = 0.4d0
+      dens = 0.9d0
+      if (.not. use_bounds) then
+         boundary = 'NONE'
+         dens = 0.7d0
+      end if
       minfft = 16
 c
-c     estimate optimal values for the Ewald coefficient
+c     set tolerance for the coefficients; the value balances real
+c     space and reciprocal space errors for the default grid density
 c
-      if (use_ewald)  call ewaldcof (aeewald,ewaldcut)
-      if (use_dewald)  call ewaldcof (adewald,dewaldcut)
-      if (use_ewald .and. use_polar)  apewald = aeewald
+      eps = 5.0d-6
 c
-c     modify Ewald coefficient for small unitcell dimensions
+c     zero out coefficients and grid counts to be found if not given
 c
+      aeewald = 0.0d0
+      apewald = 0.0d0
+      adewald = 0.0d0
+      iefft1 = 0
+      iefft2 = 0
+      iefft3 = 0
+      idfft1 = 0
+      idfft2 = 0
+      idfft3 = 0
+c
+c     search keywords for Ewald summation commands
+c
+      do i = 1, nkey
+         record = keyline(i)
+         next = 1
+         call upcase (record)
+         call gettext (record,keyword,next)
+         string = record(next:240)
+         if (keyword(1:12) .eq. 'FFT-PACKAGE ') then
+            call getword (record,ffttyp,next)
+         else if (keyword(1:12) .eq. 'EWALD-ALPHA ') then
+            read (string,*,err=70,end=70)  aeewald
+         else if (keyword(1:13) .eq. 'PEWALD-ALPHA ') then
+            read (string,*,err=70,end=70)  apewald
+         else if (keyword(1:13) .eq. 'DEWALD-ALPHA ') then
+            read (string,*,err=70,end=70)  adewald
+         else if (keyword(1:10) .eq. 'EWALD-EPS ') then
+            eps = 0.0d0
+            read (string,*,err=10,end=10)  eps
+   10       continue
+            if (.not. (eps.gt.0.0d0 .and.
+     &                 eps*max(ewaldcut,dewaldcut).lt.1.0d0)) then
+               write (iout,20)
+   20          format (/,' KEWALD  --  EWALD-EPS must be Positive and',
+     &                    ' Less than 1/Cutoff')
+               call fatal
+            end if
+         else if (keyword(1:15) .eq. 'EWALD-BOUNDARY ') then
+            boundary = 'VACUUM'
+         else if (keyword(1:12) .eq. 'PME-DENSITY ') then
+            dens = 0.0d0
+            read (string,*,err=30,end=30)  dens
+   30       continue
+            if (.not. (dens.gt.0.0d0 .and. dens.le.10.0d0)) then
+               write (iout,40)
+   40          format (/,' KEWALD  --  PME-DENSITY must be Positive',
+     &                    ' and at most 10')
+               call fatal
+            end if
+         else if (keyword(1:9) .eq. 'PME-GRID ') then
+            fft1 = 0.0d0
+            fft2 = 0.0d0
+            fft3 = 0.0d0
+            read (string,*,err=50,end=50)  fft1,fft2,fft3
+   50       continue
+            iefft1 = nint(fft1)
+            iefft2 = nint(fft2)
+            iefft3 = nint(fft3)
+            if (iefft2 .eq. 0)  iefft2 = iefft1
+            if (iefft3 .eq. 0)  iefft3 = iefft1
+         else if (keyword(1:10) .eq. 'DPME-GRID ') then
+            fft1 = 0.0d0
+            fft2 = 0.0d0
+            fft3 = 0.0d0
+            read (string,*,err=60,end=60)  fft1,fft2,fft3
+   60       continue
+            idfft1 = nint(fft1)
+            idfft2 = nint(fft2)
+            idfft3 = nint(fft3)
+            if (idfft2 .eq. 0)  idfft2 = idfft1
+            if (idfft3 .eq. 0)  idfft3 = idfft1
+         else if (keyword(1:10) .eq. 'PME-ORDER ') then
+            read (string,*,err=70,end=70)  bseorder
+         else if (keyword(1:11) .eq. 'PPME-ORDER ') then
+            read (string,*,err=70,end=70)  bsporder
+         else if (keyword(1:11) .eq. 'DPME-ORDER ') then
+            read (string,*,err=70,end=70)  bsdorder
+         end if
+   70    continue
+      end do
+c
+c     check that the Ewald coefficients given are not negative
+c
+      if (.not. (aeewald.ge.0.0d0 .and. apewald.ge.0.0d0 .and.
+     &           adewald.ge.0.0d0)) then
+         write (iout,80)
+   80    format (/,' KEWALD  --  Ewald Coefficients must be Positive')
+         call fatal
+      end if
+c
+c     dispersion uses EWALD-ALPHA if given without DEWALD-ALPHA
+c
+      if (adewald .eq. 0.0d0)  adewald = aeewald
+c
+c     estimate optimal values for Ewald coefficients not given
+c
+      if (aeewald .eq. 0.0d0) then
+         aeewald = 0.4d0
+         if (use_ewald)  call ewaldcof (aeewald,ewaldcut,eps)
+      end if
+      if (adewald .eq. 0.0d0) then
+         adewald = 0.4d0
+         if (use_dewald)  call ewaldcof (adewald,dewaldcut,eps)
+      end if
+c
+c     polarization uses the electrostatic coefficient if not given,
+c     made larger for small unitcell dimensions
+c
+      small = .false.
       if (use_polar .and. use_bounds) then
          size = min(xbox,ybox,zbox)
-         if (size .lt. 6.0d0) then
+         small = (size .lt. 6.0d0)
+      end if
+      if (apewald .eq. 0.0d0) then
+         apewald = aeewald
+         if (small) then
             slope = (1.0d0-apewald) / 2.0d0
             apewald = apewald + slope*(6.0d0-size)
-            minfft = 64
-            if (verbose) then
-               write (iout,10)
-   10          format (/,' KEWALD  --  Warning, PME Grid Expanded',
-     &                    ' due to Small Cell Size')
-            end if
+         end if
+      end if
+      if (small) then
+         minfft = 64
+         if (verbose) then
+            write (iout,90)
+   90       format (/,' KEWALD  --  Warning, PME Grid Expanded',
+     &                 ' due to Small Cell Size')
          end if
       end if
 c
@@ -113,9 +228,6 @@ c
          gamma = 90.0d0
          orthogonal = .true.
          call lattice
-         boundary = 'NONE'
-         edens = 0.7d0
-         ddens = 0.7d0
       end if
 c
 c     set defaults for electrostatic and dispersion grid sizes
@@ -127,65 +239,19 @@ c
       ndfft2 = 0
       ndfft3 = 0
 c
-c     get default grid counts from periodic system dimensions
+c     get grid counts not given from periodic system dimensions
 c
       delta = 1.0d-8
-      iefft1 = int(xbox*edens-delta) + 1
-      iefft2 = int(ybox*edens-delta) + 1
-      iefft3 = int(zbox*edens-delta) + 1
-      idfft1 = int(xbox*ddens-delta) + 1
-      idfft2 = int(ybox*ddens-delta) + 1
-      idfft3 = int(zbox*ddens-delta) + 1
-c
-c     search keywords for Ewald summation commands
-c
-      do i = 1, nkey
-         record = keyline(i)
-         next = 1
-         call upcase (record)
-         call gettext (record,keyword,next)
-         string = record(next:240)
-         if (keyword(1:12) .eq. 'FFT-PACKAGE ') then
-            call getword (record,ffttyp,next)
-         else if (keyword(1:12) .eq. 'EWALD-ALPHA ') then
-            read (string,*,err=40,end=40)  aeewald
-         else if (keyword(1:13) .eq. 'PEWALD-ALPHA ') then
-            read (string,*,err=40,end=40)  apewald
-         else if (keyword(1:13) .eq. 'DEWALD-ALPHA ') then
-            read (string,*,err=40,end=40)  adewald
-         else if (keyword(1:15) .eq. 'EWALD-BOUNDARY ') then
-            boundary = 'VACUUM'
-         else if (keyword(1:9) .eq. 'PME-GRID ') then
-            fft1 = 0.0d0
-            fft2 = 0.0d0
-            fft3 = 0.0d0
-            read (string,*,err=20,end=20)  fft1,fft2,fft3
-   20       continue
-            iefft1 = nint(fft1)
-            iefft2 = nint(fft2)
-            iefft3 = nint(fft3)
-            if (iefft2 .eq. 0)  iefft2 = iefft1
-            if (iefft3 .eq. 0)  iefft3 = iefft1
-         else if (keyword(1:10) .eq. 'DPME-GRID ') then
-            fft1 = 0.0d0
-            fft2 = 0.0d0
-            fft3 = 0.0d0
-            read (string,*,err=30,end=30)  fft1,fft2,fft3
-   30       continue
-            idfft1 = nint(fft1)
-            idfft2 = nint(fft2)
-            idfft3 = nint(fft3)
-            if (idfft2 .eq. 0)  idfft2 = idfft1
-            if (idfft3 .eq. 0)  idfft3 = idfft1
-         else if (keyword(1:10) .eq. 'PME-ORDER ') then
-            read (string,*,err=40,end=40)  bseorder
-         else if (keyword(1:11) .eq. 'PPME-ORDER ') then
-            read (string,*,err=40,end=40)  bsporder
-         else if (keyword(1:11) .eq. 'DPME-ORDER ') then
-            read (string,*,err=40,end=40)  bsdorder
-         end if
-   40    continue
-      end do
+      if (iefft1 .eq. 0) then
+         iefft1 = int(xbox*dens-delta) + 1
+         iefft2 = int(ybox*dens-delta) + 1
+         iefft3 = int(zbox*dens-delta) + 1
+      end if
+      if (idfft1 .eq. 0) then
+         idfft1 = int(xbox*dens-delta) + 1
+         idfft2 = int(ybox*dens-delta) + 1
+         idfft3 = int(zbox*dens-delta) + 1
+      end if
 c
 c     determine electrostatic grid size from allowed values
 c
@@ -229,22 +295,22 @@ c     check the particle mesh Ewald grid dimensions
 c
       nbig = max(nefft1,nefft2,nefft3,ndfft1,ndfft2,ndfft3)
       if (nbig .gt. maxfft) then
-         write (iout,50)
-   50    format (/,' KEWALD  --  PME Grid Size Too Large;',
+         write (iout,100)
+  100    format (/,' KEWALD  --  PME Grid Size Too Large;',
      &              ' Increase MAXFFT')
          call fatal
       end if
       if (use_ewald .and. (nefft1.lt.iefft1.or.
      &       nefft2.lt.iefft2.or.nefft3.lt.iefft3)) then
-         write (iout,60)
-   60    format (/,' KEWALD  --  Warning, Small Electrostatic',
-     &              'PME Grid Size')
+         write (iout,110)
+  110    format (/,' KEWALD  --  Warning, Small Electrostatic',
+     &              ' PME Grid Size')
       end if
       if (use_dewald .and. (ndfft1.lt.idfft1.or.
      &       ndfft2.lt.idfft2.or.ndfft3.lt.idfft3)) then
-         write (iout,70)
-   70    format (/,' KEWALD  --  Warning, Small Dispersion',
-     &              'PME Grid Size')
+         write (iout,120)
+  120    format (/,' KEWALD  --  Warning, Small Dispersion',
+     &              ' PME Grid Size')
       end if
 c
 c     set maximum sizes for PME grid and B-spline order
@@ -276,21 +342,21 @@ c
 c     print a message listing some of the Ewald parameters
 c
       if (verbose) then
-         write (iout,80)
-   80    format (/,' Particle Mesh Ewald Parameters :',
+         write (iout,130)
+  130    format (/,' Particle Mesh Ewald Parameters :',
      &           //,5x,'Type',16x,'Ewald Alpha',4x,'Grid',
      &              ' Dimensions',4x,'Spline Order',/)
          if (use_ewald) then
-            write (iout,90)  aeewald,nefft1,nefft2,nefft3,bseorder
-   90       format (3x,'Electrostatics',9x,f8.4,5x,3i5,7x,i5)
+            write (iout,140)  aeewald,nefft1,nefft2,nefft3,bseorder
+  140       format (3x,'Electrostatics',9x,f8.4,5x,3i5,7x,i5)
             if (use_polar) then
-               write (iout,100)  apewald,nefft1,nefft2,nefft3,bsporder
-  100          format (3x,'Polarization',11x,f8.4,5x,3i5,7x,i5)
+               write (iout,150)  apewald,nefft1,nefft2,nefft3,bsporder
+  150          format (3x,'Polarization',11x,f8.4,5x,3i5,7x,i5)
             end if
          end if
          if (use_dewald) then
-            write (iout,110)  adewald,ndfft1,ndfft2,ndfft3,bsdorder
-  110       format (3x,'Dispersion',13x,f8.4,5x,3i5,7x,i5)
+            write (iout,160)  adewald,ndfft1,ndfft2,ndfft3,bsdorder
+  160       format (3x,'Dispersion',13x,f8.4,5x,3i5,7x,i5)
          end if
       end if
       return
@@ -309,7 +375,7 @@ c     beyond the specified cutoff distance will have a value less
 c     than a specified tolerance
 c
 c
-      subroutine ewaldcof (alpha,cutoff)
+      subroutine ewaldcof (alpha,cutoff,eps)
       implicit none
       integer i,k
       real*8 alpha,cutoff,eps
@@ -317,11 +383,6 @@ c
       real*8 ratio,erfc
       external erfc
 c
-c
-c     set tolerance value; use of 1.0d-8 over 1.0d-6 gives
-c     larger Ewald coefficients to ensure gradient continuity
-c
-      eps = 1.0d-8
 c
 c     get approximate value from cutoff and tolerance
 c

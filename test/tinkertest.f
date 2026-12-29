@@ -120,6 +120,7 @@ c
       call test_geom
       call test_improp
       call test_imptor
+      call test_kewald
       call test_kinetic
       call test_lmdamc
       call test_localframe

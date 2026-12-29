@@ -481,13 +481,13 @@ EWALD SUMMATION KEYWORDS
      - EWALD-BOUNDARY
      - EWALD-CUTOFF
    * -
+     - EWALD-EPS
      - PEWALD-ALPHA
+     - PME-DENSITY
+   * -
      - PME-GRID
      - PME-ORDER
-   * -
      - PPME-ORDER
-     -
-     -
 
 CRYSTAL LATTICE AND PERIODIC BOUNDARY KEYWORDS
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -1558,7 +1558,7 @@ DEWALD
 .. _KEY-DEWALD-ALPHA:
 
 DEWALD-ALPHA [real]
-   Sets the value of the Ewald coefficient which controls the width of the Gaussian screening charges during particle mesh Ewald summation for dispersion. In the absence of the DEWALD-ALPHA keyword the EWALD-ALPHA is used, or a value is chosen which causes interactions outside the real-space cutoff to be below a fixed tolerance. For most standard applications of dispersion Ewald summation, the program default should be used.
+   Sets the value of the Ewald coefficient which controls the width of the Gaussian screening charges during particle mesh Ewald summation for dispersion. In the absence of the DEWALD-ALPHA keyword the EWALD-ALPHA is used, or a value is chosen which causes interactions outside the real-space cutoff to be below the tolerance set by EWALD-EPS. A negative value stops the calculation. For most standard applications of dispersion Ewald summation, the program default should be used.
 
 .. index:: DEWALD-CUTOFF
 .. _KEY-DEWALD-CUTOFF:
@@ -1750,7 +1750,7 @@ DODECAHEDRON
 .. _KEY-DPME-GRID:
 
 DPME-GRID [3 integers]
-   Sets the dimensions of the reciprocal space grid used during particle mesh Ewald summation for dispersion. The three modifiers give the size along the X-, Y- and Z-axes, respectively. If either the Y- or Z-axis dimensions are omitted, then they are set equal to the X-axis dimension. The default in the absence of the PME-GRID keyword is to set the grid size along each axis to the smallest power of 2, 3 and/or 5 which is at least as large as 0.8 times the axis length in Angstoms.
+   Sets the dimensions of the reciprocal space grid used during particle mesh Ewald summation for dispersion. The three modifiers give the size along the X-, Y- and Z-axes, respectively. If either the Y- or Z-axis dimensions are omitted, then they are set equal to the X-axis dimension. The default in the absence of the DPME-GRID keyword is to set the grid size along each axis to the smallest power of 2, 3 and/or 5 which is at least as large as the PME-DENSITY value, 0.9 by default, times the axis length in Angstroms.
 
 .. index:: DPME-ORDER
 .. _KEY-DPME-ORDER:
@@ -1804,7 +1804,7 @@ EWALD
 .. _KEY-EWALD-ALPHA:
 
 EWALD-ALPHA [real]
-   Sets the value of the Ewald coefficient which controls the width of the Gaussian screening charges during particle mesh Ewald summation for multipole electrostatics, and by default for other PME interactions. In the absence of the EWALD-ALPHA keyword a value is chosen which causes interactions outside the real-space cutoff to be below a fixed tolerance. For most standard applications of Ewald summation, the program default should be used.
+   Sets the value of the Ewald coefficient which controls the width of the Gaussian screening charges during particle mesh Ewald summation for multipole electrostatics, and by default for other PME interactions. In the absence of the EWALD-ALPHA keyword a value is chosen which causes interactions outside the real-space cutoff to be below the tolerance set by EWALD-EPS. The value is applied to dispersion even if DEWALD-CUTOFF differs from EWALD-CUTOFF, in which case DEWALD-ALPHA should also be given. A negative value stops the calculation. For most standard applications of Ewald summation, the program default should be used.
 
 .. index:: EWALD-BOUNDARY
 .. _KEY-EWALD-BOUNDARY:
@@ -1817,6 +1817,12 @@ EWALD-BOUNDARY
 
 EWALD-CUTOFF [real]
    Sets the value in Angstroms of the real-space distance cutoff for use during Ewald summation. By default in the absence of the EWALD-CUTOFF keyword a value of 7.0 is used.
+
+.. index:: EWALD-EPS
+.. _KEY-EWALD-EPS:
+
+EWALD-EPS [real]
+   Sets the tolerance, in inverse Angstroms, used to choose the Ewald coefficients for electrostatics, polarization and dispersion from their real-space cutoffs. The coefficient alpha is the one for which erfc(alpha*cutoff)/cutoff, the real-space interaction of two unit charges at the cutoff distance, equals the tolerance, using EWALD-CUTOFF for electrostatics and polarization and DEWALD-CUTOFF for dispersion. A larger tolerance gives a smaller coefficient, which raises the real-space error and lowers the reciprocal space error for a given grid; it is not itself an error in the energy or forces. The default value with the default cutoff of 7.0 gives a coefficient of 0.418, which with the default PME-DENSITY balances the two errors for electrostatics and dispersion. A shorter cutoff with the same value and grid density gives larger force errors, about double at a cutoff of 6.5 for AMOEBA. The value must be positive and less than the inverse of either cutoff, and any other value stops the calculation. EWALD-ALPHA, PEWALD-ALPHA and DEWALD-ALPHA override the coefficients found from the tolerance. The default in the absence of the EWALD-EPS keyword is 5.0D-6.
 
 .. index:: EXC-MOMENT
 .. _KEY-EXC-MOMENT:
@@ -2844,7 +2850,7 @@ PENETRATION [NONE / GORDON1 / GORDON2]
 .. _KEY-PEWALD-ALPHA:
 
 PEWALD-ALPHA [real]
-   Sets the value of the Ewald coefficient which controls the width of the Gaussian screening charges during particle mesh Ewald summation for polarization interactions. In the absence of the PEWALD-ALPHA keyword the EWALD-ALPHA is used, or a value is chosen which causes interactions outside the real-space cutoff to be below a fixed tolerance. For most standard applications of polarization Ewald summation, the program default should be used.
+   Sets the value of the Ewald coefficient which controls the width of the Gaussian screening charges during particle mesh Ewald summation for polarization interactions. In the absence of the PEWALD-ALPHA keyword the EWALD-ALPHA is used, or a value is chosen which causes interactions outside the real-space cutoff to be below the tolerance set by EWALD-EPS. If the shortest axis of a periodic system is less than 6 Angstroms, the coefficient is raised above the EWALD-ALPHA or chosen value, while a value from PEWALD-ALPHA is always used as given. A negative value stops the calculation. For most standard applications of polarization Ewald summation, the program default should be used.
 
 .. index:: PIATOM
 .. _KEY-PIATOM:
@@ -2894,11 +2900,17 @@ PITORSTERM [NONE / ONLY]
 PITORSUNIT [real]
    Sets the scale factor needed to convert the energy value computed by the pi-orbital torsional angle potential into units of kcal/mol. The correct value is force field dependent and typically provided in the header of the master force field parameter file. The default value of 1.0 is used, if the PITORSUNIT keyword is not given in the force field parameter file or the keyfile.
 
+.. index:: PME-DENSITY
+.. _KEY-PME-DENSITY:
+
+PME-DENSITY [real]
+   Sets the minimum number of grid points per Angstrom along each axis of the reciprocal space grids used during particle mesh Ewald summation for electrostatics, polarization and dispersion. The grid size along each axis is the axis length times this value, rounded up to the next allowed size. The value must be positive and at most 10, and any other value stops the calculation. PME-GRID and DPME-GRID override the grids found from the density. The default in the absence of the PME-DENSITY keyword is 0.9 for periodic systems and 0.7 for nonperiodic systems.
+
 .. index:: PME-GRID
 .. _KEY-PME-GRID:
 
 PME-GRID [3 integers]
-   Sets the dimensions of the reciprocal space grid used during particle mesh Ewald summation for electrostatics. The three modifiers give the size along the X-, Y- and Z-axes, respectively. If either the Y- or Z-axis dimensions are omitted, then they are set equal to the X-axis dimension. The default in the absence of the PME-GRID keyword is to set the grid size along each axis to the smallest power of 2, 3 and/or 5 which is at least as large as 1.2 times the axis length in Angstoms.
+   Sets the dimensions of the reciprocal space grid used during particle mesh Ewald summation for electrostatics. The three modifiers give the size along the X-, Y- and Z-axes, respectively. If either the Y- or Z-axis dimensions are omitted, then they are set equal to the X-axis dimension. The default in the absence of the PME-GRID keyword is to set the grid size along each axis to the smallest power of 2, 3 and/or 5 which is at least as large as the PME-DENSITY value, 0.9 by default, times the axis length in Angstroms.
 
 .. index:: PME-ORDER
 .. _KEY-PME-ORDER:
