@@ -4,6 +4,12 @@
  Number of Samples                30
  Delta G                        1.1666469487D-01
 
+ Bootstrap Blocks                 20
+ Bootstrap Trials              10000
+ Bootstrap Trials Left Out         0
+ Bootstrap Mean                 1.1707D-01
+ Bootstrap Error                2.5463D-02
+
  ABF Mean Force dU/dL(L) :
 
  Lambda          dU/dLambda     Samples

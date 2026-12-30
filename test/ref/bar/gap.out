@@ -18,6 +18,7 @@
  FEP File Name :            gap.fep
  Lambda Windows Found :              5
  Simulation Temperature :       298.00 K
+ Bootstrap Blocks :                  3
  Bootstrap Trials :              10000
 
  Free Energy by Window Pair :

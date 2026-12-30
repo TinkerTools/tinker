@@ -16,8 +16,10 @@ c     metadynamics history with one gaussian, whose free energy and
 c     profile have a closed form; on the history written by a short
 c     metadynamics run; on hand made TI files whose totals are exact,
 c     whose errors follow from the spread of their block averages, or
-c     whose totals cannot be found; and on history files written by
-c     another method than the one chosen; the bin count and theta map
+c     whose totals cannot be found; on TI files and bias histories
+c     written by the tests, whose bootstrap and window scatter errors
+c     are known; and on history files written by another method than
+c     the one chosen; the bin count and theta map
 c     keyword rules shared with dynamics are checked directly, and the
 c     FEP mode is checked by "test_bar" on its FEP files
 c
@@ -34,6 +36,10 @@ c
       call test_lmda_meta
       call test_lmda_metadyn
       call test_lmda_ti
+      call test_lmda_tiblock
+      call test_lmda_scatter
+      call test_lmda_abfboot
+      call test_lmda_ostboot
       call test_lmda_wrong
       call test_lmda_keys
       return
@@ -495,6 +501,538 @@ c
    10 continue
       call execute_command_line ('rm -f out.txt')
       call popdir
+      return
+      end
+c
+c
+c     ############################################################
+c     ##                                                        ##
+c     ##  subroutine test_lmda_tiblock  --  TI block bootstrap  ##
+c     ##                                                        ##
+c     ############################################################
+c
+c
+c     "test_lmda_tiblock" checks the bootstrap over blocks of samples
+c     on three windows of 40 samples; a file with every sample given
+c     five times in a row, resampled in 40 blocks, must match the
+c     original file resampled by single samples from the same seed;
+c     the error of 20 blocks follows from the block sums, and block
+c     counts of 1 and of more than the samples become 2 and 40; for
+c     47 samples in 20 blocks of two or three, values whose sum over
+c     each block is as expected from the window mean give no error,
+c     which fails if any block starts or ends at another sample; a
+c     window with fewer samples than the blocks used is counted, even
+c     if no window has as many as asked for, and a trial or block
+c     count that is not a whole number stops the program
+c
+c
+      subroutine test_lmda_tiblock
+      implicit none
+      integer i,j,k,ist
+      integer lo,hi
+      real*8 eps,value,err
+      real*8 val1,err1,var
+      real*8 ave,wgt(3),lam(3)
+      real*8 val(40,3),val5(200,3)
+      real*8 valu(47,3)
+      logical found,exist
+      character*20 args(5)
+      data args  / '5 tiblk1 1e4', '5 tiblk1 100 many',
+     &             '5 tiblk1 100,7', '5 tiblk1 -5',
+     &             '5 tiblk1 3000000000' /
+c
+c
+      eps = 2.0d-4
+      call pushdir ('file/analyzelmda')
+      call lmdawipe ('tiblk1')
+      call lmdawipe ('tiblk5')
+      do j = 1, 3
+         lam(j) = 0.5d0 * dble(j-1)
+         wgt(j) = 0.25d0
+         if (j .eq. 2)  wgt(j) = 0.5d0
+         do i = 1, 40
+            val(i,j) = 50.0d0*sin(0.9d0*dble(i*i+j)) + 10.0d0*dble(j)
+            do k = 1, 5
+               val5(5*(i-1)+k,j) = val(i,j)
+            end do
+         end do
+      end do
+      call tiwrite ('tiblk1',3,40,lam,val,4321)
+      call tiwrite ('tiblk5',3,200,lam,val5,4321)
+      call run_prog ('analyzelmda','5 tiblk1 2000 1000','out.txt',ist)
+      if (ist .eq. -1)  goto 10
+      call assert_int (ist,0,'test_analyzelmda ti block status')
+      call barfind ('tiblk1.freeenergy','Bootstrap Blocks :',found,
+     &              value,err)
+      call assert_real (value,40.0d0,0.0d0,
+     &                  'test_analyzelmda ti block most')
+      call barfind ('tiblk1.freeenergy','TI Bootstrap',found,
+     &              val1,err1)
+      call run_prog ('analyzelmda','5 tiblk5 2000 40','out.txt',ist)
+      call barfind ('tiblk5.freeenergy','TI Bootstrap',found,
+     &              value,err)
+      call assert_logical (err1.gt.1.0d0,.true.,
+     &                     'test_analyzelmda ti block error')
+      call assert_real (value,val1,eps,
+     &                  'test_analyzelmda ti block repeat mean')
+      call assert_real (err,err1,eps,
+     &                  'test_analyzelmda ti block repeat error')
+      call lmdawipe ('tiblk5')
+c
+c     compare the error of the default blocks, two samples each, to
+c     the value from the spread of the block sums
+c
+      var = 0.0d0
+      do j = 1, 3
+         ave = 0.0d0
+         do i = 1, 40
+            ave = ave + val(i,j)/40.0d0
+         end do
+         do i = 1, 40, 2
+            var = var + (wgt(j)*(val(i,j)+val(i+1,j)-2.0d0*ave)
+     &                      /40.0d0)**2
+         end do
+      end do
+      call lmdawipe ('tiblk1')
+      call run_prog ('analyzelmda','5 tiblk1 20000','out.txt',ist)
+      call barfind ('tiblk1.freeenergy','Bootstrap Blocks :',found,
+     &              value,err)
+      call assert_real (value,20.0d0,0.0d0,
+     &                  'test_analyzelmda ti block default')
+      call barfind ('tiblk1.freeenergy','TI Bootstrap',found,
+     &              value,err)
+      call assert_real (err/sqrt(var),1.0d0,0.03d0,
+     &                  'test_analyzelmda ti block known error')
+      call lmdawipe ('tiblk1')
+      call run_prog ('analyzelmda','5 tiblk1 100 1','out.txt',ist)
+      call barfind ('tiblk1.freeenergy','Bootstrap Blocks :',found,
+     &              value,err)
+      call assert_real (value,2.0d0,0.0d0,
+     &                  'test_analyzelmda ti block least')
+c
+c     fill blocks ending at sample 47*k/20 with values that vary but
+c     always average to 10 times the number of the window
+c
+      do j = 1, 3
+         do k = 1, 20
+            lo = (47*(k-1))/20 + 1
+            hi = (47*k)/20
+            do i = lo, hi
+               valu(i,j) = 10.0d0*dble(j) + 7.0d0*dble(k)
+            end do
+            valu(hi,j) = 10.0d0*dble(j) - 7.0d0*dble(k*(hi-lo))
+         end do
+      end do
+      call lmdawipe ('tiblk1')
+      call tiwrite ('tiblk1',3,47,lam,valu,4321)
+      call run_prog ('analyzelmda','5 tiblk1 500','out.txt',ist)
+      call barfind ('tiblk1.freeenergy','TI Bootstrap',found,
+     &              value,err)
+      call assert_real (value,20.0d0,1.0d-4,
+     &                  'test_analyzelmda ti block uneven mean')
+      call assert_real (err,0.0d0,1.0d-4,
+     &                  'test_analyzelmda ti block uneven error')
+      call barfind ('tiblk1.freeenergy','with Fewer Blocks',found,
+     &              value,err)
+      call assert_logical (found,.false.,
+     &                     'test_analyzelmda ti block none fewer')
+c
+c     keep only the first five samples of the last window
+c
+      call lmdawipe ('tiblk1')
+      call execute_command_line (
+     &   'awk ''$1<=99 || !($1+0)'' tiblk1.ti > tiblk5.ti')
+      call run_prog ('analyzelmda','5 tiblk5 500','out.txt',ist)
+      call barfind ('tiblk5.freeenergy','with Fewer Blocks :',found,
+     &              value,err)
+      call assert_real (value,1.0d0,0.0d0,
+     &                  'test_analyzelmda ti block one fewer')
+      call lmdawipe ('tiblk5')
+      call run_prog ('analyzelmda','5 tiblk5 100 1000','out.txt',ist)
+      call barfind ('tiblk5.freeenergy','with Fewer Blocks :',found,
+     &              value,err)
+      call assert_real (value,1.0d0,0.0d0,
+     &                  'test_analyzelmda ti block fewer than most')
+      call lmdawipe ('tiblk5')
+c
+c     settings that cannot be used stop before any file is written
+c
+      do k = 1, 5
+         call run_prog ('analyzelmda',trim(args(k)),'out.txt',ist)
+         if (k .le. 4) then
+            call barfind ('out.txt','must be Whole Numbers',found,
+     &                    value,err)
+         else
+            call barfind ('out.txt','is too Large',found,value,err)
+         end if
+         call assert_logical (found,.true.,
+     &                        'test_analyzelmda ti block bad note')
+         inquire (file='tiblk1.freeenergy',exist=exist)
+         call assert_logical (exist,.false.,
+     &                        'test_analyzelmda ti block bad no file')
+      end do
+   10 continue
+      call lmdawipe ('tiblk1')
+      call lmdawipe ('tiblk5')
+      call execute_command_line ('rm -f tiblk1.* tiblk5.* out.txt')
+      call popdir
+      return
+      end
+c
+c
+c     #################################################################
+c     ##                                                             ##
+c     ##  subroutine test_lmda_scatter  --  TI window scatter error  ##
+c     ##                                                             ##
+c     #################################################################
+c
+c
+c     "test_lmda_scatter" checks the window scatter error of TI
+c     files; a derivative linear in lambda gives zero for even and
+c     for uneven windows, and adding e and -e to alternate windows
+c     of spacing h gives 2*e*h*sqrt((n-1.5)/1.5) for n windows, for
+c     any seed, trials and blocks; 49 windows are too few
+c
+c
+      subroutine test_lmda_scatter
+      implicit none
+      integer i,k,n,ist
+      real*8 eps,value,err
+      real*8 h,ref,sign
+      real*8 lam(51),val(2,51)
+      logical found
+c
+c
+      eps = 1.0d-4
+      call pushdir ('file/analyzelmda')
+      call lmdawipe ('tiscat')
+      do k = 1, 5
+         n = 51
+         if (k .eq. 4)  n = 50
+         if (k .eq. 5)  n = 49
+         h = 1.0d0 / dble(n-1)
+         sign = 0.0d0
+         if (k .ge. 3)  sign = 3.0d0
+         ref = 2.0d0 * sign * h * sqrt((dble(n)-1.5d0)/1.5d0)
+         do i = 1, n
+            lam(i) = h * dble(i-1)
+            if (k .eq. 2)  lam(i) = lam(i)**1.7d0
+            val(1,i) = 4.0d0 - 7.0d0*lam(i) + sign
+            val(2,i) = val(1,i)
+            sign = -sign
+         end do
+         call tiwrite ('tiscat',n,2,lam,val,4321)
+         call run_prog ('analyzelmda','5 tiscat 100','out.txt',ist)
+         if (ist .eq. -1)  goto 10
+         call barfind ('tiscat.freeenergy','Window Scatter Error',
+     &                 found,value,err)
+         call assert_logical (found,.true.,
+     &                        'test_analyzelmda scatter line')
+         call assert_real (value,merge(0.0d0,ref,k.eq.5),eps,
+     &                     'test_analyzelmda scatter value')
+         call barfind ('tiscat.freeenergy','not Available',found,
+     &                 value,err)
+         call assert_logical (found,k.eq.5,
+     &                        'test_analyzelmda scatter windows')
+         if (k .eq. 3) then
+            call lmdawipe ('tiscat')
+            call tiwrite ('tiscat',n,2,lam,val,99)
+            call run_prog ('analyzelmda','5 tiscat 500 2','out.txt',
+     &                     ist)
+            call barfind ('tiscat.freeenergy','Window Scatter Error',
+     &                    found,value,err)
+            call assert_real (value,ref,eps,
+     &                        'test_analyzelmda scatter settings')
+         end if
+         call lmdawipe ('tiscat')
+      end do
+   10 continue
+      call execute_command_line ('rm -f tiscat.* out.txt')
+      call popdir
+      return
+      end
+c
+c
+c     #############################################################
+c     ##                                                         ##
+c     ##  subroutine test_lmda_abfboot  --  ABF block bootstrap  ##
+c     ##                                                         ##
+c     #############################################################
+c
+c
+c     "test_lmda_abfboot" checks the bootstrap error of ABF histories
+c     on five lambda bins; a constant dU/dlambda in each bin gives no
+c     error; two blocks that sample each bin alike and integrate to
+c     3 and 7 give 4/(2*sqrt(2)); if each of two blocks misses a bin
+c     the other holds, the half of the trials that draw one block
+c     twice are left out with a note; at most 1000 blocks are used,
+c     and a single sample has no error; if lambda passes only once
+c     over 20 bins, one in each block, nearly every trial misses a
+c     bin, so all are left out and no error is given
+c
+c
+      subroutine test_lmda_abfboot
+      implicit none
+      integer i,k,n,ist
+      real*8 eps,value,err
+      real*8 lam(1500),f(1500)
+      logical found
+      character*20 args(5)
+      data args  / '3 abfbt', '3 abfbt 10000 2', '3 abfbt 10000 2',
+     &             '3 abfbt 100 5000', '3 abfbt' /
+c
+c
+      eps = 1.0d-4
+      call pushdir ('file/analyzelmda')
+      call lmdawipe ('abfbt')
+      do k = 1, 5
+         n = 200
+         if (k .eq. 4)  n = 1500
+         if (k .eq. 5)  n = 1
+         do i = 1, n
+            lam(i) = 0.25d0 * dble(mod(i-1,5))
+            f(i) = 1.0d0 + 8.0d0*lam(i)
+            if (k .eq. 2) then
+               f(i) = 3.0d0
+               if (i .gt. n/2)  f(i) = 7.0d0
+            else if (k .eq. 3) then
+               lam(i) = 0.25d0 * dble(mod(i-1,4))
+               if (i .gt. n/2)  lam(i) = lam(i) + 0.25d0
+               f(i) = 1.0d0 + 8.0d0*lam(i)
+            end if
+         end do
+         call abfwrite ('abfbt',5,n,lam,f)
+         call run_prog ('analyzelmda',trim(args(k)),'out.txt',ist)
+         if (ist .eq. -1)  goto 10
+         call assert_int (ist,0,'test_analyzelmda abf boot status')
+         call barfind ('abfbt.freeenergy','not Available',found,
+     &                 value,err)
+         call assert_logical (found,k.eq.5,
+     &                        'test_analyzelmda abf boot available')
+         call barfind ('abfbt.freeenergy','Many Trials Left Out',
+     &                 found,value,err)
+         call assert_logical (found,k.eq.3,
+     &                        'test_analyzelmda abf boot note')
+         call barfind ('abfbt.freeenergy','Bootstrap Trials Left Out',
+     &                 found,value,err)
+         if (k .eq. 3) then
+            call assert_real (value,5000.0d0,250.0d0,
+     &                        'test_analyzelmda abf boot left half')
+         else
+            call assert_real (value,0.0d0,0.0d0,
+     &                        'test_analyzelmda abf boot left none')
+         end if
+         if (k .ne. 5) then
+            call barfind ('abfbt.freeenergy','Delta G',found,
+     &                    value,err)
+            call assert_real (value,5.0d0,eps,
+     &                        'test_analyzelmda abf boot total')
+            call barfind ('abfbt.freeenergy','Bootstrap Mean',found,
+     &                    value,err)
+            call assert_real (value,5.0d0,merge(0.1d0,eps,k.eq.2),
+     &                        'test_analyzelmda abf boot mean')
+            call barfind ('abfbt.freeenergy','Bootstrap Error',found,
+     &                    value,err)
+            if (k .eq. 2) then
+               call assert_real (value,sqrt(2.0d0),0.05d0,
+     &                           'test_analyzelmda abf boot error')
+            else
+               call assert_real (value,0.0d0,eps,
+     &                           'test_analyzelmda abf boot zero')
+            end if
+         end if
+         call barfind ('abfbt.freeenergy','Bootstrap Blocks',found,
+     &                 value,err)
+         if (k .eq. 1)  call assert_real (value,20.0d0,0.0d0,
+     &                     'test_analyzelmda abf boot default')
+         if (k .eq. 4)  call assert_real (value,1000.0d0,0.0d0,
+     &                     'test_analyzelmda abf boot most')
+         call lmdawipe ('abfbt')
+      end do
+c
+c     use a history with a single pass over lambda
+c
+      n = 200
+      do i = 1, n
+         lam(i) = dble((i-1)/10) / 19.0d0
+         f(i) = 1.0d0 + 8.0d0*lam(i)
+      end do
+      call abfwrite ('abfbt',20,n,lam,f)
+      call run_prog ('analyzelmda','3 abfbt 1000','out.txt',ist)
+      call barfind ('abfbt.freeenergy','Bootstrap Trials Left Out',
+     &              found,value,err)
+      call assert_real (value,1000.0d0,0.0d0,
+     &                  'test_analyzelmda abf boot one pass')
+      call barfind ('abfbt.freeenergy','not Available',found,value,
+     &              err)
+      call assert_logical (found,.true.,
+     &                     'test_analyzelmda abf boot pass no error')
+      call barfind ('abfbt.freeenergy','made too Few Passes',found,
+     &              value,err)
+      call assert_logical (found,.true.,
+     &                     'test_analyzelmda abf boot pass note')
+      call lmdawipe ('abfbt')
+   10 continue
+      call execute_command_line ('rm -f abfbt.* out.txt')
+      call popdir
+      return
+      end
+c
+c
+c     #############################################################
+c     ##                                                         ##
+c     ##  subroutine test_lmda_ostboot  --  OST block bootstrap  ##
+c     ##                                                         ##
+c     #############################################################
+c
+c
+c     "test_lmda_ostboot" checks the bootstrap error of the sample
+c     estimate for an OST history that visits three lambda bins in
+c     turn with a constant dU/dlambda in each, so the estimate is
+c     exact and has no error whatever weights the gaussians give the
+c     samples, with and without the level of the lambda bin in them
+c
+c
+      subroutine test_lmda_ostboot
+      implicit none
+      integer i,k,ist
+      integer iold,inew
+      integer freeunit
+      integer step,ibin
+      real*8 eps,value,err
+      real*8 lam,v(5)
+      logical found
+      character*240 line
+c
+c
+      eps = 1.0d-4
+      call pushdir ('file/analyzelmda')
+      call lmdawipe ('ostbt')
+      do k = 1, 2
+         iold = freeunit ()
+         open (unit=iold,file='wost.ost',status='old')
+         inew = freeunit ()
+         open (unit=inew,file='ostbt.ost',status='replace')
+         do i = 1, 8
+            read (iold,'(a)')  line
+            write (inew,'(a)')  trim(line)
+         end do
+         do i = 1, 30
+            read (iold,*)  step,ibin,v
+            lam = 0.5d0 * dble(mod(i-1,3))
+            write (inew,20)  step,ibin,lam,1.0d0+8.0d0*lam,0.5d0,
+     &                       v(4),v(5)
+   20       format (i12,i12,1p,5d26.16)
+         end do
+         close (unit=iold)
+         close (unit=inew)
+         open (unit=inew,file='ostbt.key',status='replace')
+         write (inew,'(a)')  'lambda-nbin 3'
+         write (inew,'(a)')  'flambda-width 1.0'
+         if (k .eq. 2)  write (inew,'(a)')  'ost-offset none'
+         close (unit=inew)
+         call run_prog ('analyzelmda','1 ostbt 1000 5','out.txt',ist)
+         if (ist .eq. -1)  goto 10
+         call assert_int (ist,0,'test_analyzelmda ost boot status')
+         call barfind ('ostbt.freeenergy','Sample Delta G',found,
+     &                 value,err)
+         call assert_real (value,5.0d0,eps,
+     &                     'test_analyzelmda ost boot total')
+         call barfind ('ostbt.freeenergy','Sample Bootstrap Mean',
+     &                 found,value,err)
+         call assert_real (value,5.0d0,eps,
+     &                     'test_analyzelmda ost boot mean')
+         call barfind ('ostbt.freeenergy','Sample Bootstrap Error',
+     &                 found,value,err)
+         call assert_logical (found,.true.,
+     &                        'test_analyzelmda ost boot label')
+         call assert_real (value,0.0d0,eps,
+     &                     'test_analyzelmda ost boot error')
+         call lmdawipe ('ostbt')
+      end do
+   10 continue
+      call execute_command_line ('rm -f ostbt.* out.txt')
+      call popdir
+      return
+      end
+c
+c
+c     ###########################################################
+c     ##                                                       ##
+c     ##  subroutine tiwrite  --  write a TI file and its key  ##
+c     ##                                                       ##
+c     ###########################################################
+c
+c
+c     "tiwrite" writes a TI file with "nper" samples in each of "nwin"
+c     lambda windows, and a keyfile with the given random seed
+c
+c
+      subroutine tiwrite (base,nwin,nper,lam,val,seed)
+      implicit none
+      integer i,j,k,unit
+      integer nwin,nper,seed
+      integer freeunit
+      real*8 lam(*),val(nper,*)
+      character*(*) base
+c
+c
+      unit = freeunit ()
+      open (unit=unit,file=base//'.key',status='replace')
+      write (unit,'(a,i8)')  'randomseed ',seed
+      close (unit=unit)
+      open (unit=unit,file=base//'.ti',status='replace')
+      write (unit,10)  nwin
+   10 format (/,' Number of Lambda Windows',i19,
+     &        //,4x,'Index        Lambda               dE/dL',
+     &           15x,'StDev',/)
+      k = 0
+      do j = 1, nwin
+         do i = 1, nper
+            k = k + 1
+            write (unit,20)  k,lam(j),val(i,j),0.1d0
+   20       format (i9,f14.8,1p,2e20.10)
+         end do
+      end do
+      close (unit=unit)
+      return
+      end
+c
+c
+c     #############################################################
+c     ##                                                         ##
+c     ##  subroutine abfwrite  --  write an ABF history and key  ##
+c     ##                                                         ##
+c     #############################################################
+c
+c
+c     "abfwrite" writes an ABF history of "n" samples on a grid of
+c     "nbin" lambda bins, and a keyfile with a fixed random seed
+c
+c
+      subroutine abfwrite (base,nbin,n,lam,f)
+      implicit none
+      integer i,n,nbin,unit
+      integer freeunit
+      real*8 lam(*),f(*)
+      character*(*) base
+c
+c
+      unit = freeunit ()
+      open (unit=unit,file=base//'.key',status='replace')
+      write (unit,'(a)')  'randomseed 4321'
+      close (unit=unit)
+      open (unit=unit,file=base//'.abf',status='replace')
+      write (unit,10)  10*n,10,nbin,n,0.5d0,0.8d0,0.0d0
+   10 format (' Adaptive Biasing Force History :',
+     &        /,' Integer State :',/,4i12,
+     &        /,' Lambda State :',/,1p,3d26.16,
+     &        /,' Sample History :')
+      do i = 1, n
+         write (unit,20)  10*i,lam(i),f(i)
+   20    format (i12,1p,2d26.16)
+      end do
+      close (unit=unit)
       return
       end
 c

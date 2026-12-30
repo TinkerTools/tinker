@@ -19,6 +19,7 @@
  Lambda Windows Found :              5
  Lambda Windows in Header :          6  (Mismatch)
  Simulation Temperature :       298.00 K
+ Bootstrap Blocks :                  3
  Bootstrap Trials :              10000
 
  Free Energy by Window Pair :

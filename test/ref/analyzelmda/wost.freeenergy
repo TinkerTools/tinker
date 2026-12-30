@@ -8,6 +8,12 @@
  Sample Delta G                 1.8953084570D-01
  Temperature Used               2.9800000000D+02 K
 
+ Bootstrap Blocks                 20
+ Bootstrap Trials              10000
+ Bootstrap Trials Left Out         0
+ Sample Bootstrap Mean          1.9019D-01
+ Sample Bootstrap Error         3.7363D-02
+
  OST Mean Force dU/dL(L) :
 
  Lambda        Kernel dU/dL     Sampled    Sample dU/dL     Sampled

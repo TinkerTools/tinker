@@ -189,7 +189,8 @@ c
 c     "biascalc" reads an orthogonal space tempering, metadynamics or
 c     adaptive biasing force history, checks that the chosen method
 c     wrote it, and writes the time series and the final free energy,
-c     along with the g kernel for orthogonal space tempering
+c     with a block bootstrap error except for metadynamics, along
+c     with the g kernel for orthogonal space tempering
 c
 c
       subroutine biascalc (histfile,histtitle,method)
@@ -200,8 +201,11 @@ c
       implicit none
       integer ihis
       integer iser,ifree,igk
+      integer nbstin,nblkin
+      integer nblk,nbst,nleft
       integer freeunit
       integer trimtext
+      real*8 bave,berr
       logical found
       character*240 serfile
       character*240 freefile
@@ -211,6 +215,11 @@ c
       character*(*) histtitle
       character*(*) method
 c
+c
+c     get any requested bootstrap trials and blocks, which have no
+c     use for metadynamics
+c
+      if (.not. use_meta)  call bootargs (nbstin,nblkin)
 c
 c     set default temperatures, where the lambda particle follows
 c     the bath unless the history header stores its own
@@ -261,13 +270,20 @@ c
          call abfseries (iser)
       end if
       close (unit=iser)
+c
+c     find the bootstrap error, which for orthogonal space tempering
+c     uses the bias of each gaussian as saved by "ostseries"
+c
+      if (.not. use_meta) then
+         call biasboot (nbstin,nblkin,nblk,nbst,nleft,bave,berr)
+      end if
       call lmdaopen ('freeenergy',ifree,freefile)
       if (use_ost) then
-         call ostfreeenergy (ifree)
+         call ostfreeenergy (ifree,nblk,nbst,nleft,bave,berr)
       else if (use_meta) then
          call metafreeenergy (ifree)
       else
-         call abffreeenergy (ifree)
+         call abffreeenergy (ifree,nblk,nbst,nleft,bave,berr)
       end if
       close (unit=ifree)
       write (iout,20)  serfile(1:trimtext(serfile))
@@ -283,6 +299,474 @@ c
          close (unit=igk)
          write (iout,40)  gkfile(1:trimtext(gkfile))
    40    format (' g Kernel Written To :  ',a)
+      end if
+      return
+      end
+c
+c
+c     ###########################################################
+c     ##                                                       ##
+c     ##  subroutine bootargs  --  get the bootstrap settings  ##
+c     ##                                                       ##
+c     ###########################################################
+c
+c
+c     "bootargs" reads the optional number of bootstrap trials and of
+c     contiguous sample blocks from the command line; zero trials
+c     asks for the default number, which depends on the method, and
+c     zero blocks for the default of 20, while a single trial or
+c     block is raised to two; a value that is not a whole number or
+c     is too large stops the program, as a default used in its place
+c     would change the error found
+c
+c
+      subroutine bootargs (nbst,nblk)
+      use iounit
+      implicit none
+      integer defblk
+      parameter (defblk=20)
+      integer i,nbst,nblk
+      integer nval(2)
+      integer trimtext
+      logical exist
+      character*240 string
+c
+c
+c     read each value, allowing only digits since a list directed
+c     read would accept other text after a number
+c
+      do i = 1, 2
+         nval(i) = 0
+         call nextarg (string,exist)
+         if (exist) then
+            if (verify(trim(string),'0123456789') .ne. 0)  goto 10
+            read (string,*,err=30,end=10)  nval(i)
+         end if
+      end do
+      nbst = nval(1)
+      nblk = nval(2)
+      if (nbst .eq. 1)  nbst = 2
+      if (nblk .eq. 0)  nblk = defblk
+      if (nblk .eq. 1)  nblk = 2
+      return
+c
+c     stop if either value could not be used
+c
+   10 continue
+      write (iout,20)  string(1:trimtext(string))
+   20 format (/,' BOOTARGS  --  Bootstrap Trials and Blocks must be',
+     &           ' Whole Numbers :  ',a)
+      call fatal
+   30 continue
+      write (iout,40)  string(1:trimtext(string))
+   40 format (/,' BOOTARGS  --  Number of Bootstrap Trials or Blocks',
+     &           ' is too Large :  ',a)
+      call fatal
+      end
+c
+c
+c     #####################################################
+c     ##                                                 ##
+c     ##  function bootdraw  --  draw a block at random  ##
+c     ##                                                 ##
+c     #####################################################
+c
+c
+c     "bootdraw" draws one of "nblk" sample blocks at random, each
+c     with the same chance
+c
+c
+      function bootdraw (nblk)
+      implicit none
+      integer bootdraw
+      integer nblk
+      real*8 random
+      external random
+c
+c
+      bootdraw = min(nblk,int(dble(nblk)*random())+1)
+      return
+      end
+c
+c
+c     ###########################################################
+c     ##                                                       ##
+c     ##  subroutine bootblock  --  find one block of samples  ##
+c     ##                                                       ##
+c     ###########################################################
+c
+c
+c     "bootblock" finds the first and last sample "lo" and "hi" of
+c     block "i" when "n" samples are split into "nblk" contiguous
+c     blocks of nearly equal size, where "nblk" is at most "n"
+c
+c     note block i ends at sample i*n/nblk, which is found in a form
+c     that cannot overflow for any number of samples and blocks
+c
+c
+      subroutine bootblock (n,nblk,i,lo,hi)
+      implicit none
+      integer n,nblk,i
+      integer lo,hi
+      integer nq
+      integer*8 nr
+c
+c
+      nq = n / nblk
+      nr = mod(n,nblk)
+      lo = (i-1)*nq + int((i-1)*nr/nblk) + 1
+      hi = i*nq + int(i*nr/nblk)
+      return
+      end
+c
+c
+c     ############################################################
+c     ##                                                        ##
+c     ##  subroutine winscatter  --  error from window scatter  ##
+c     ##                                                        ##
+c     ############################################################
+c
+c
+c     "winscatter" finds the error of the integral of the values "y"
+c     at the "n" lambda values "x" with integration weights "w", from
+c     how far each value lies from the line between its neighbors;
+c     the true values are smooth in lambda, so with many windows the
+c     misses are mostly sampling error, including slow motions that
+c     do not show within a window; "avail" is false for fewer than 50
+c     windows, where the curvature of the values would count as error
+c
+c     note the miss y(i)-a*y(i-1)-b*y(i+1) has 1+a**2+b**2 times the
+c     variance of a value if the errors are independent; if "pairs"
+c     is set the values are slopes between adjacent windows, each
+c     with the average error of its two windows, so neighbors share
+c     a window and the factor is (a**2+b**2)/2 times the variance of
+c     a window; the end values have only one neighbor, so the average
+c     variance found from the others is used for every window
+c
+c
+      subroutine winscatter (n,x,y,w,pairs,avail,err)
+      implicit none
+      integer minwin
+      parameter (minwin=50)
+      integer i,n,nwin
+      real*8 a,b,d
+      real*8 err,fac
+      real*8 wall,wmid
+      real*8 x(*),y(*),w(*)
+      logical pairs,avail
+c
+c
+      nwin = n
+      if (pairs)  nwin = n + 1
+      avail = (nwin .ge. minwin)
+      err = 0.0d0
+      if (.not. avail)  return
+      wmid = 0.0d0
+      do i = 2, n-1
+         a = (x(i+1)-x(i)) / (x(i+1)-x(i-1))
+         b = 1.0d0 - a
+         d = y(i) - a*y(i-1) - b*y(i+1)
+         fac = 1.0d0 + a*a + b*b
+         if (pairs)  fac = 0.5d0 * (a*a+b*b)
+         err = err + (w(i)*d)**2/fac
+         wmid = wmid + w(i)**2
+      end do
+c
+c     sum the squared weights of all values, or of all windows, each
+c     with half the width of the pairs on either side of it
+c
+      if (.not. pairs) then
+         wall = wmid + w(1)**2 + w(n)**2
+      else
+         wall = 0.25d0 * (w(1)**2+w(n)**2)
+         do i = 2, n
+            wall = wall + 0.25d0*(w(i-1)+w(i))**2
+         end do
+      end if
+      err = sqrt(err*wall/wmid)
+      return
+      end
+c
+c
+c     ##########################################################
+c     ##                                                      ##
+c     ##  subroutine scatprint  --  write the window scatter  ##
+c     ##                                                      ##
+c     ##########################################################
+c
+c
+c     "scatprint" writes the window scatter error of a free energy
+c     total as found by "winscatter"
+c
+c
+      subroutine scatprint (iunit,avail,err)
+      implicit none
+      integer iunit
+      real*8 err
+      logical avail
+c
+c
+      if (avail) then
+         write (iunit,10)  err
+   10    format (' Window Scatter Error',16x,f12.4,' kcal/mol')
+      else
+         write (iunit,20)
+   20    format (' Window Scatter Error',22x,'not Available')
+      end if
+      return
+      end
+c
+c
+c     ############################################################
+c     ##                                                        ##
+c     ##  subroutine winprint  --  write the window resampling  ##
+c     ##                                                        ##
+c     ############################################################
+c
+c
+c     "winprint" writes the blocks and trials of a bootstrap over
+c     "nwin" windows holding "wcnt" samples each, where the largest
+c     number of blocks used for a window is given, which is less than
+c     the "nblk" blocks asked for if no window has as many samples,
+c     along with the number of windows whose samples were too few to
+c     form that many blocks
+c
+c
+      subroutine winprint (iunit,nwin,wcnt,nblk,nbst)
+      implicit none
+      integer i,iunit
+      integer nwin,nblk,nbst
+      integer nuse,nfew
+      integer wcnt(*)
+c
+c
+      nuse = 0
+      do i = 1, nwin
+         nuse = max(nuse,min(nblk,wcnt(i)))
+      end do
+      nfew = 0
+      do i = 1, nwin
+         if (wcnt(i).gt.0 .and. wcnt(i).lt.nuse)  nfew = nfew + 1
+      end do
+      if (nbst .gt. 0) then
+         write (iunit,10)  nuse
+   10    format (' Bootstrap Blocks :',11x,i8)
+         if (nfew .gt. 0) then
+            write (iunit,20)  nfew
+   20       format (' Windows with Fewer Blocks :',2x,i8)
+         end if
+      end if
+      write (iunit,30)  nbst
+   30 format (' Bootstrap Trials :',11x,i8)
+      return
+      end
+c
+c
+c     #############################################################
+c     ##                                                         ##
+c     ##  subroutine biasboot  --  bootstrap error of a history  ##
+c     ##                                                         ##
+c     #############################################################
+c
+c
+c     "biasboot" finds the bootstrap error of the free energy of an
+c     adaptive biasing force history, or of the sample estimate of an
+c     orthogonal space tempering history, from trials that resample
+c     contiguous blocks of the whole history, since successive
+c     samples are correlated; it returns the blocks and trials used,
+c     the trials left out, and the mean and error over the others
+c
+c     note the samples of all lambda bins are drawn by the same
+c     blocks, as lambda moves during the run; each orthogonal space
+c     tempering sample keeps the weight exp(g/RT) of "addfsample",
+c     relative to the largest g of its bin so no weight exceeds one;
+c     a bin without samples in the whole history has zero mean force
+c     as in the reported estimate, while a trial without samples in
+c     any other bin is left out
+c
+c
+      subroutine biasboot (nbstin,nblkin,nblk,nbst,nleft,ave,err)
+      use bath
+      use dlmda
+      use ost
+      use units
+      implicit none
+      integer maxblk
+      parameter (maxblk=1000)
+      integer i,j,k,m
+      integer nbstin,nblkin
+      integer nblk,nbst,nleft
+      integer ngood
+      integer lo,hi,ibst
+      integer barnbst
+      integer bootdraw
+      integer lmdabin
+      integer, allocatable :: ndraw(:)
+      real*8 ave,err
+      real*8 rt,w,c
+      real*8 dg,dfdl
+      real*8 dsum,dsum2
+      real*8 barsd
+      real*8, allocatable :: fave(:)
+      real*8, allocatable :: fwt(:)
+      real*8, allocatable :: bsum(:,:)
+      real*8, allocatable :: bwt(:,:)
+      logical miss
+      logical, allocatable :: used(:)
+c
+c
+c     set the number of blocks, limited to keep the block sums of
+c     each lambda bin small, and find whether an error can be found
+c
+      nblk = min(nblkin,maxblk,nlmdahist)
+      nbst = 0
+      nleft = 0
+      ave = 0.0d0
+      err = 0.0d0
+      if (nblk .lt. 2)  return
+      nbst = nbstin
+      if (nbst .eq. 0)  nbst = barnbst (nblk*nlmda)
+c
+c     perform dynamic allocation of some local arrays
+c
+      allocate (ndraw(nblk))
+      allocate (fave(nlmda))
+      allocate (fwt(nlmda))
+      allocate (bsum(nlmda,nblk))
+      allocate (bwt(nlmda,nblk))
+      allocate (used(nlmda))
+c
+c     sum the weighted samples of each block in each lambda bin
+c
+      rt = gasconst * kelvin
+      do k = 1, nblk
+         do j = 1, nlmda
+            bsum(j,k) = 0.0d0
+            bwt(j,k) = 0.0d0
+         end do
+         call bootblock (nlmdahist,nblk,k,lo,hi)
+         do i = lo, hi
+            j = lmdabin(lmdalhist(i))
+            w = 1.0d0
+            if (use_ost)  w = exp((ostghist(i)-gsamplemax(j))/rt)
+            bsum(j,k) = bsum(j,k) + w*lmdafhist(i)
+            bwt(j,k) = bwt(j,k) + w
+         end do
+      end do
+c
+c     find the lambda bins that hold samples in the whole history
+c
+      do j = 1, nlmda
+         used(j) = .false.
+         do k = 1, nblk
+            if (bwt(j,k) .gt. 0.0d0)  used(j) = .true.
+         end do
+      end do
+c
+c     integrate the mean force of each bootstrap trial over lambda
+c
+      ngood = 0
+      dsum = 0.0d0
+      dsum2 = 0.0d0
+      do ibst = 1, nbst
+         do k = 1, nblk
+            ndraw(k) = 0
+         end do
+         do k = 1, nblk
+            m = bootdraw (nblk)
+            ndraw(m) = ndraw(m) + 1
+         end do
+         do j = 1, nlmda
+            fave(j) = 0.0d0
+            fwt(j) = 0.0d0
+         end do
+         do k = 1, nblk
+            if (ndraw(k) .gt. 0) then
+               c = dble(ndraw(k))
+               do j = 1, nlmda
+                  fave(j) = fave(j) + c*bsum(j,k)
+                  fwt(j) = fwt(j) + c*bwt(j,k)
+               end do
+            end if
+         end do
+         miss = .false.
+         do j = 1, nlmda
+            if (fwt(j) .gt. 0.0d0) then
+               fave(j) = fave(j) / fwt(j)
+            else if (used(j)) then
+               miss = .true.
+            end if
+         end do
+         if (miss) then
+            nleft = nleft + 1
+         else
+            call efreeprof (1.0d0,fave,dg,dfdl)
+            ngood = ngood + 1
+            dsum = dsum + dg
+            dsum2 = dsum2 + dg*dg
+         end if
+      end do
+      if (ngood .gt. 0)  ave = dsum / dble(ngood)
+      err = barsd (ngood,dsum,dsum2)
+c
+c     perform deallocation of some local arrays
+c
+      deallocate (ndraw)
+      deallocate (fave)
+      deallocate (fwt)
+      deallocate (bsum)
+      deallocate (bwt)
+      deallocate (used)
+      return
+      end
+c
+c
+c     ###########################################################
+c     ##                                                       ##
+c     ##  subroutine bootprint  --  write a history bootstrap  ##
+c     ##                                                       ##
+c     ###########################################################
+c
+c
+c     "bootprint" writes the bootstrap mean and error of the free
+c     energy of a bias history as found by "biasboot", with "label"
+c     naming the estimate they belong to, and notes when many of the
+c     trials were left out, since lambda then passed too few times
+c     over bins that hold samples in only a few blocks, and an error
+c     from the trials kept, which all hold those blocks, is too low
+c
+c
+      subroutine bootprint (iunit,label,nblk,nbst,nleft,ave,err)
+      implicit none
+      real*8 maxleft
+      parameter (maxleft=0.05d0)
+      integer iunit
+      integer nblk,nbst,nleft
+      real*8 ave,err
+      character*27 text
+      character*(*) label
+c
+c
+      write (iunit,10)  nblk,nbst,nleft
+   10 format (/,1x,'Bootstrap Blocks',11x,i8,
+     &        /,1x,'Bootstrap Trials',11x,i8,
+     &        /,1x,'Bootstrap Trials Left Out',2x,i8)
+      if (nbst-nleft .ge. 2) then
+         text = label//'Bootstrap Mean'
+         write (iunit,20)  text,ave
+   20    format (1x,a27,1p,d14.4)
+         text = label//'Bootstrap Error'
+         write (iunit,20)  text,err
+      else
+         text = label//'Bootstrap Error'
+         write (iunit,30)  text
+   30    format (1x,a27,4x,'not Available')
+      end if
+      if (dble(nleft) .gt. maxleft*dble(nbst)) then
+         write (iunit,40)
+   40    format (/,' Many Trials Left Out as Lambda made too Few',
+     &              ' Passes over some Bins',
+     &           /,' for a Reliable Bootstrap Error')
       end if
       return
       end
@@ -509,20 +993,22 @@ c     #################################################################
 c
 c
 c     "ostfreeenergy" writes the final free energy estimates from the
-c     kernel and the sample mean force, followed by both mean forces
-c     at each lambda bin
+c     kernel and the sample mean force, with the bootstrap error of
+c     the sample one, followed by both mean forces at each lambda bin
 c
 c     note the mean forces are read as "ostseries" leaves them, built
 c     from the full history
 c
 c
-      subroutine ostfreeenergy (iunit)
+      subroutine ostfreeenergy (iunit,nblk,nbst,nleft,bave,berr)
       use bath
       use dlmda
       use ost
       implicit none
       integer iunit
       integer ilmda
+      integer nblk,nbst,nleft
+      real*8 bave,berr
       real*8 lambda
       character*3 ksampled
       character*3 ssampled
@@ -548,6 +1034,11 @@ c
      &         /,1x,'Kernel Delta G',13x,1p,d20.10,
      &         /,1x,'Sample Delta G',13x,d20.10,
      &         /,1x,'Temperature Used',11x,d20.10,' K')
+c
+c     print the bootstrap error, which only the sample estimate has,
+c     as the g kernel cannot be split into blocks of the history
+c
+      call bootprint (iunit,'Sample ',nblk,nbst,nleft,bave,berr)
 c
 c     print both mean forces at each lambda bin, whose trapezoid
 c     integrals are the free energy estimates, and whether the bin
@@ -1008,15 +1499,17 @@ c     #################################################################
 c
 c
 c     "abffreeenergy" writes the final free energy estimate from the
-c     mean force rebuilt from the full saved ABF history, followed by
-c     the mean force at each lambda bin
+c     mean force rebuilt from the full saved ABF history and its
+c     bootstrap error, followed by the mean force at each lambda bin
 c
 c
-      subroutine abffreeenergy (iunit)
+      subroutine abffreeenergy (iunit,nblk,nbst,nleft,bave,berr)
       use dlmda
       implicit none
       integer iunit
       integer ilmda
+      integer nblk,nbst,nleft
+      real*8 bave,berr
       real*8 lambda
       real*8 efreetot
 c
@@ -1029,6 +1522,7 @@ c
    10 format (/,' ABF Free Energy Estimate :',
      &        //,1x,'Number of Samples',i18,
      &         /,1x,'Delta G',20x,1p,d20.10)
+      call bootprint (iunit,'',nblk,nbst,nleft,bave,berr)
 c
 c     print the sampled mean force at each lambda bin, whose
 c     trapezoid integral is the free energy estimate, and the number
@@ -1070,9 +1564,11 @@ c     energies of a sample share the same periodic box, whose volume
 c     is in a fifth column of newer files, and the volumes are used
 c     for the PV enthalpy terms only if the file header also gives
 c     the pressure of an isobaric simulation; the errors come from
-c     bootstrap trials that resample the samples of every window at
-c     once, so the errors of the totals include the correlation of
-c     pairs that share a window
+c     bootstrap trials that resample contiguous blocks of the samples
+c     of every window at once, so the errors of the totals include
+c     the correlation in time and that of pairs sharing a window; the
+c     window scatter error also includes motions too slow to show
+c     within a window, as "winscatter" describes
 c
 c
       subroutine fepcalc (fepfile)
@@ -1090,7 +1586,10 @@ c
       integer ntota,ntotb
       integer npboot,nwork
       integer ntf,ntc,nlist
+      integer nblkin,nblk
+      integer iblk,lo,hi
       integer barnbst
+      integer bootdraw
       integer freeunit
       integer trimtext
       integer nboot(2)
@@ -1120,7 +1619,7 @@ c
       real*8 patm,pres,rt
       real*8 u0,u1,v0,v1
       real*8 lfirst,lsecond
-      real*8 cumul,random
+      real*8 cumul
       real*8 barsd,hdir,tds
       real*8 cfore,cback
       real*8 hfore,hback
@@ -1130,6 +1629,10 @@ c
       real*8 dgfep(4),dgbar(4)
       real*8 sdu(2),uave(4)
       real*8 hbar(3)
+      real*8 scat
+      real*8, allocatable :: pmid(:)
+      real*8, allocatable :: pslope(:)
+      real*8, allocatable :: pwid(:)
       real*8, allocatable :: rsim(:)
       real*8, allocatable :: rtrl(:)
       real*8, allocatable :: rene(:)
@@ -1156,26 +1659,20 @@ c
       real*8, allocatable :: psdu(:,:)
       real*8, allocatable :: phs(:,:)
       real*8, allocatable :: psum(:,:)
-      logical exist,header
+      logical header
       logical found,totals
       logical hasvol,usevol
       logical allf,allc,tconv
+      logical avail
       character*240 record
-      character*240 string
       character*240 freefile
       character*(*) fepfile
       character*80 line
-      external random
 c
 c
-c     get any requested number of bootstrap trials for each pair
+c     get any requested number of bootstrap trials and blocks
 c
-      nbstin = 0
-      call nextarg (string,exist)
-      if (exist)  read (string,*,err=70,end=70)  nbstin
-   70 continue
-      if (nbstin .lt. 0)  nbstin = 0
-      if (nbstin .eq. 1)  nbstin = 2
+      call bootargs (nbstin,nblkin)
 c
 c     read the header values and count the data records
 c
@@ -1521,7 +2018,9 @@ c
 c     apply the estimators of every pair to bootstrap trials that
 c     resample the samples of each window once, so that the totals
 c     over the pairs include the correlation between pairs sharing a
-c     window; each BAR trial starts from the BAR value of its pair
+c     window; contiguous blocks of samples are drawn until there are
+c     as many samples as in the window, with the last block cut short
+c     if needed; each BAR trial starts from the BAR value of its pair
 c
       do iw = 1, npair
          do k = 1, 8
@@ -1538,8 +2037,15 @@ c
       ntc = 0
       do kt = 1, nbst
          do iw = 1, nwin
-            do m = 1, wsel(iw)
-               draw(woff(iw)+m) = int(dble(wsel(iw))*random()) + 1
+            nblk = min(nblkin,wsel(iw))
+            m = 0
+            do while (m .lt. wsel(iw))
+               iblk = bootdraw (nblk)
+               call bootblock (wsel(iw),nblk,iblk,lo,hi)
+               do i = lo, min(hi,lo+wsel(iw)-m-1)
+                  m = m + 1
+                  draw(woff(iw)+m) = i
+               end do
             end do
          end do
          allf = .true.
@@ -1676,8 +2182,7 @@ c
          write (ifree,300)  patm
   300    format (' Simulation Pressure :',7x,f9.2,' Atm')
       end if
-      write (ifree,340)  nbst
-  340 format (' Bootstrap Trials :',11x,i8)
+      call winprint (ifree,nwin,wsel,nblkin,nbst)
       if (norphan .gt. 0) then
          write (ifree,350)  norphan
   350    format (' Records without Native Energy :',i6,
@@ -1848,6 +2353,23 @@ c
      &                 'not Available')
          end if
 c
+c     find the error of the BAR total from the scatter of the slopes
+c     of adjacent pairs of windows
+c
+         allocate (pmid(npair))
+         allocate (pslope(npair))
+         allocate (pwid(npair))
+         do iw = 1, npair
+            pmid(iw) = 0.5d0 * (wlmda(iw)+wlmda(iw+1))
+            pwid(iw) = wlmda(iw+1) - wlmda(iw)
+            pslope(iw) = pbar(1,iw) / pwid(iw)
+         end do
+         call winscatter (npair,pmid,pslope,pwid,.true.,avail,scat)
+         deallocate (pmid)
+         deallocate (pslope)
+         deallocate (pwid)
+         call scatprint (ifree,avail,scat)
+c
 c     find the enthalpy directly from the end window energies,
 c     and sum the BAR enthalpy and entropy over the pairs
 c
@@ -1962,8 +2484,11 @@ c     direction of the simulation, so the values are for lambda
 c     0 --> 1; the error of each window mean is the standard error of
 c     its block averages, which are taken to be independent, and the
 c     error of the full sample total follows from the trapezoid
-c     weights; the bootstrap trials resample the block averages of
-c     every window at once
+c     weights; the bootstrap trials resample contiguous blocks of the
+c     block averages of every window at once, so their error includes
+c     the correlation in time, and the window scatter error also
+c     includes motions too slow to show within a window, as
+c     "winscatter" describes
 c
 c
       subroutine ticalc (tifile)
@@ -1974,42 +2499,41 @@ c
       integer nrow,nwin,nwhead
       integer nstepavg,nsingle
       integer nbst,nbstin,ibst
+      integer nblk,nblkin
+      integer ntot,ioff,lo,hi
       integer barnbst
+      integer bootdraw
       integer freeunit
       integer trimtext
       integer, allocatable :: rwin(:)
       integer, allocatable :: wcnt(:)
       integer, allocatable :: woff(:)
       integer, allocatable :: wrow(:)
+      integer, allocatable :: bcnt(:)
       real*8 tol,lmda,dedl
-      real*8 cumul,random
+      real*8 cumul
       real*8 dg,dgvar,dgse
       real*8 bsum,bsum2
       real*8 barsd,stdev
       real*8 val,wsum,wsum2
+      real*8 scat
+      real*8, allocatable :: bval(:)
       real*8, allocatable :: rlmda(:)
       real*8, allocatable :: rdedl(:)
       real*8, allocatable :: wlmda(:)
       real*8, allocatable :: wmean(:)
       real*8, allocatable :: wse(:)
       real*8, allocatable :: wgt(:)
-      logical exist,header
+      logical header,avail
       logical span,totals
       character*240 record
-      character*240 string
       character*240 freefile
       character*(*) tifile
-      external random
 c
 c
-c     get any requested number of bootstrap trials
+c     get any requested number of bootstrap trials and blocks
 c
-      nbstin = 0
-      call nextarg (string,exist)
-      if (exist)  read (string,*,err=10,end=10)  nbstin
-   10 continue
-      if (nbstin .lt. 0)  nbstin = 0
-      if (nbstin .eq. 1)  nbstin = 2
+      call bootargs (nbstin,nblkin)
 c
 c     read the header values and count the block averages
 c
@@ -2165,30 +2689,57 @@ c
       end do
       dgse = sqrt(dgvar)
 c
-c     apply the trapezoid rule to bootstrap trials that resample the
-c     block averages of each window
+c     apply the trapezoid rule to bootstrap trials that resample
+c     contiguous blocks of the block averages of each window, whose
+c     sums are found once and stored window by window; also find the
+c     error from the scatter of the windows
 c
       nbst = 0
       bsum = 0.0d0
       bsum2 = 0.0d0
       if (totals) then
+         call winscatter (nwin,wlmda,wmean,wgt,.false.,avail,scat)
+         ntot = 0
+         do j = 1, nwin
+            ntot = ntot + min(nblkin,wcnt(j))
+         end do
+         allocate (bcnt(ntot))
+         allocate (bval(ntot))
+         ioff = 0
+         do j = 1, nwin
+            nblk = min(nblkin,wcnt(j))
+            do i = 1, nblk
+               call bootblock (wcnt(j),nblk,i,lo,hi)
+               bcnt(ioff+i) = hi - lo + 1
+               bval(ioff+i) = 0.0d0
+               do k = lo, hi
+                  bval(ioff+i) = bval(ioff+i) + rdedl(wrow(woff(j)+k))
+               end do
+            end do
+            ioff = ioff + nblk
+         end do
          nbst = nbstin
-         if (nbst .eq. 0)  nbst = barnbst (nrow)
+         if (nbst .eq. 0)  nbst = barnbst (ntot)
          do ibst = 1, nbst
             cumul = 0.0d0
+            ioff = 0
             do j = 1, nwin
-               n = wcnt(j)
+               nblk = min(nblkin,wcnt(j))
+               n = 0
                wsum = 0.0d0
-               do k = 1, n
-                  m = int(dble(n)*random()) + 1
-                  if (m .gt. n)  m = n
-                  wsum = wsum + rdedl(wrow(woff(j)+m))
+               do k = 1, nblk
+                  m = bootdraw (nblk)
+                  n = n + bcnt(ioff+m)
+                  wsum = wsum + bval(ioff+m)
                end do
                cumul = cumul + wgt(j)*wsum/dble(n)
+               ioff = ioff + nblk
             end do
             bsum = bsum + cumul
             bsum2 = bsum2 + cumul*cumul
          end do
+         deallocate (bcnt)
+         deallocate (bval)
       end if
 c
 c     open the output file for the free energy values
@@ -2214,10 +2765,7 @@ c
       end if
       write (ifree,200)  nrow
   200 format (' Block Averages Used :',8x,i8)
-      if (nbst .gt. 0) then
-         write (ifree,210)  nbst
-  210    format (' Bootstrap Trials :',11x,i8)
-      end if
+      if (nbst .gt. 0)  call winprint (ifree,nwin,wcnt,nblkin,nbst)
 c
 c     write the mean derivative and free energy for each window
 c
@@ -2266,6 +2814,7 @@ c
   300       format (' Free Energy via TI Bootstrap',8x,f12.4,
      &                 ' +/-',f9.4,' kcal/mol')
          end if
+         call scatprint (ifree,avail,scat)
       end if
 c
 c     close the output file and report its name
@@ -2330,9 +2879,10 @@ c
       integer nrow,nwin,nall
       integer nblk,nbst,ibst
       integer maxblk,lo,hi
-      integer nq,nr,nbin,ib
+      integer nbin,ib
       integer intv,nrec,nbad
       integer barnbst
+      integer bootdraw
       integer tbiasbin
       integer freeunit
       integer trimtext
@@ -2348,7 +2898,7 @@ c
       real*8 s(5)
       real*8 tbiascw
       real*8 dc,dcse
-      real*8 barsd,random
+      real*8 barsd
       real*8, allocatable :: rtime(:)
       real*8, allocatable :: rlmda(:)
       real*8, allocatable :: rwl(:)
@@ -2372,7 +2922,6 @@ c
       character*240 freefile
       character*240 serfile
       character*(*) histfile
-      external random
 c
 c
 c     find whether the file holds bias energies or is an archive
@@ -2540,22 +3089,17 @@ c
          wse(j) = 0.0d0
          if (nblk .ge. 2) then
 c
-c     block i ends at sample i*n/nblk, found without overflow
+c     sum each contiguous block of the samples
 c
-            nq = n / nblk
-            nr = mod(n,nblk)
-            hi = 0
             do i = 1, nblk
-               lo = hi + 1
-               hi = i*nq + (i*nr)/nblk
+               call bootblock (n,nblk,i,lo,hi)
                call tbiassum (hi-lo+1,vals(lo),vwgt(lo),kt,ksum(1,i))
             end do
             bsum = 0.0d0
             bsum2 = 0.0d0
             do ibst = 1, nbst
                do i = 1, nblk
-                  m = int(dble(nblk)*random()) + 1
-                  if (m .gt. nblk)  m = nblk
+                  m = bootdraw (nblk)
                   if (i .eq. 1) then
                      s = ksum(:,m)
                   else

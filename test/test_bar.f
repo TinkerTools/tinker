@@ -26,10 +26,11 @@ c     differences, the input errors that stop mode 2, the volumes
 c     and pressure read in FEP mode, the BAR enthalpy for trajectories
 c     with different numbers of frames and the shift of Bennett, the
 c     bootstrap versions of the estimators, the errors of the FEP mode
-c     totals, mode 2 on the water trajectories, exponents that would
-c     overflow, bootstrap trials that fail, and mode 1 energies taken
-c     from trajectory logs; the FEP mode that reads Tinker FEP files
-c     is mode 4 of the "analyzelmda" program
+c     totals, its sample blocks and window scatter error, mode 2 on
+c     the water trajectories, exponents that would overflow, bootstrap
+c     trials that fail, and mode 1 energies taken from trajectory
+c     logs; the FEP mode that reads Tinker FEP files is mode 4 of the
+c     "analyzelmda" program
 c
 c
       subroutine test_bar
@@ -70,6 +71,8 @@ c
      &   call test_bar_boot
       if (.not. skiptest(tname//'_chain','amoeba',5))
      &   call test_bar_chain
+      if (.not. skiptest(tname//'_block','amoeba',5))
+     &   call test_bar_block
       if (.not. skiptest(tname//'_ref','amoeba',5))
      &   call test_bar_ref
       if (.not. skiptest(tname//'_overflow','amoeba',2))
@@ -1196,7 +1199,8 @@ c     equal to 9, so the total free energy change is 2 kcal/mol; the
 c     samples come from a normal generator with seed 4, and pairs
 c     sharing a window are correlated, so the error of the total from
 c     the joint bootstrap is about 1.3 times the sum in quadrature of
-c     the errors of the pairs, which would understate it
+c     the errors of the pairs, which would understate it; the samples
+c     are independent, so they are resampled one by one
 c
 c
       subroutine test_bar_chain
@@ -1211,7 +1215,7 @@ c
 c
       call pushdir ('file/bar')
       call execute_command_line ('rm -f out.txt')
-      call fepjoin ('chain.fep','out.txt',ist)
+      call fepjoin ('chain.fep 0 1000','out.txt',ist)
       if (ist .eq. -1) then
          call popdir
          return
@@ -1253,6 +1257,201 @@ c
       call assert_logical (err.gt.1.1d0*quad,.true.,
      &                     'test_bar chain total error')
       call execute_command_line ('rm -f out.txt')
+      call popdir
+      return
+      end
+c
+c
+c     #############################################################
+c     ##                                                         ##
+c     ##  subroutine test_bar_block  --  FEP blocks and scatter  ##
+c     ##                                                         ##
+c     #############################################################
+c
+c
+c     "test_bar_block" gives every sample of the file "test_bar_chain"
+c     uses five times in a row; with one block for each original
+c     sample, the bootstrap must match that of the original file by
+c     single samples from the same seed; for 403 samples in 20 blocks
+c     with slowly varying energies, the error of the direct enthalpy
+c     follows from the block sums; it then checks the window
+c     scatter error on files with a constant energy difference over
+c     each pair of windows, where slopes linear in lambda give zero,
+c     adding e and -e to the slopes of alternate pairs of width h
+c     gives 4*e*h*sqrt(npair-0.5), and 49 windows are too few
+c
+c
+      subroutine test_bar_block
+      implicit none
+      integer i,j,k,m,ist,ios
+      integer n,ngrp,istep
+      integer lo,hi
+      integer iold,inew
+      integer freeunit
+      real*8 eps,h,e,ref
+      real*8 value,err
+      real*8 val1(4),err1(4)
+      real*8 sim,trl,ener
+      real*8 lam(51),u(51)
+      real*8 ave(2),bsum,var
+      logical found,body
+      character*32 label(4)
+      character*240 line
+      character*240 grp(3)
+      data label  / 'Free Energy via Forward FEP',
+     &              'Free Energy via BAR Iteration',
+     &              'Free Energy via BAR Bootstrap',
+     &              'Enthalpy via BAR Estimate' /
+c
+c
+      eps = 1.5d-4
+      call pushdir ('file/bar')
+      call execute_command_line ('rm -f fepblk* out.txt')
+      call execute_command_line ('cp chain.fep fepblk1.fep')
+      inew = freeunit ()
+      open (unit=inew,file='fepblk1.key',status='replace')
+      write (inew,'(a)')  'randomseed 4321'
+      close (unit=inew)
+      call execute_command_line ('cp fepblk1.key fepblk5.key')
+c
+c     write each sample, a native record followed by the records at
+c     its trial lambda values, five times
+c
+      iold = freeunit ()
+      open (unit=iold,file='fepblk1.fep',status='old')
+      inew = freeunit ()
+      open (unit=inew,file='fepblk5.fep',status='replace')
+      body = .false.
+      ngrp = 0
+      ios = 0
+      do while (ios .eq. 0)
+         read (iold,'(a)',iostat=ios)  line
+         found = .false.
+         if (ios.eq.0 .and. body .and. line.ne.' ') then
+            read (line,*)  istep,sim,trl,ener
+            found = (abs(sim-trl) .gt. 1.0d-6)
+         end if
+         if (.not. found) then
+            do k = 1, 5
+               do i = 1, ngrp
+                  write (inew,'(a)')  trim(grp(i))
+               end do
+            end do
+            ngrp = 0
+         end if
+         if (ios .eq. 0) then
+            if (body .and. line.ne.' ') then
+               ngrp = ngrp + 1
+               grp(ngrp) = line
+            else
+               write (inew,'(a)')  trim(line)
+            end if
+            if (index(line,'Sim Lambda') .ne. 0)  body = .true.
+         end if
+      end do
+      close (unit=iold)
+      close (unit=inew)
+      call fepjoin ('fepblk1.fep 500 1000','out.txt',ist)
+      if (ist .eq. -1)  goto 20
+      do k = 1, 4
+         call barfind ('out.txt',label(k),found,val1(k),err1(k))
+      end do
+      call fepjoin ('fepblk5.fep 500 100','out.txt',ist)
+      do k = 1, 4
+         call barfind ('out.txt',label(k),found,value,err)
+         call assert_logical (found,.true.,'test_bar block total')
+         call assert_logical (err1(k).gt.0.01d0,.true.,
+     &                        'test_bar block error')
+         call assert_real (value,val1(k),eps,'test_bar block value')
+         call assert_real (err,err1(k),eps,'test_bar block repeat')
+      end do
+      call barfind ('out.txt','Bootstrap Blocks :',found,value,err)
+      call assert_real (value,100.0d0,0.0d0,'test_bar block count')
+c
+c     write two windows of 403 samples whose energies differ by a
+c     constant, and find the error expected for the direct enthalpy
+c
+      open (unit=inew,file='fepblk5.fep',status='replace')
+      write (inew,10)  2,298.0d0
+      n = 403
+      var = 0.0d0
+      do j = 1, 2
+         ave(j) = 0.0d0
+         do i = 1, n
+            ener = 5.0d0*sin(0.05d0*dble(j*i)) + 0.01d0*dble(i)
+            ave(j) = ave(j) + ener/dble(n)
+            write (inew,15)  10*(1000*j+i),dble(j-1),dble(j-1),ener
+            write (inew,15)  10*(1000*j+i),dble(j-1),dble(2-j),
+     &                       ener+dble(3-2*j)
+         end do
+         do k = 1, 20
+            lo = (n*(k-1))/20 + 1
+            hi = (n*k)/20
+            bsum = 0.0d0
+            do i = lo, hi
+               ener = 5.0d0*sin(0.05d0*dble(j*i)) + 0.01d0*dble(i)
+               bsum = bsum + ener - ave(j)
+            end do
+            var = var + (bsum/dble(n))**2
+         end do
+      end do
+      close (unit=inew)
+      call fepjoin ('fepblk5.fep 5000','out.txt',ist)
+      call barfind ('out.txt','Enthalpy via Direct Estimate',found,
+     &              value,err)
+      call assert_real (value,ave(2)-ave(1),eps,
+     &                  'test_bar block uneven enthalpy')
+      call assert_real (err/sqrt(var),1.0d0,0.04d0,
+     &                  'test_bar block uneven error')
+      call barfind ('out.txt','Free Energy via BAR Bootstrap',found,
+     &              value,err)
+      call assert_real (value,1.0d0,eps,'test_bar block uneven BAR')
+c
+c     find the window scatter error for linear and alternating
+c     slopes, and for too few windows
+c
+      do k = 1, 3
+         n = 51
+         if (k .eq. 3)  n = 49
+         h = 1.0d0 / dble(n-1)
+         e = 0.0d0
+         if (k .ge. 2)  e = 2.0d0
+         ref = 4.0d0 * e * h * sqrt(dble(n)-1.5d0)
+         lam(1) = 0.0d0
+         u(1) = 0.0d0
+         do i = 2, n
+            lam(i) = h * dble(i-1)
+            u(i) = u(i-1) + h*(3.0d0-5.0d0*(lam(i)-0.5d0*h)+e)
+            e = -e
+         end do
+         open (unit=inew,file='fepblk5.fep',status='replace')
+         write (inew,10)  n,298.0d0
+   10    format (/,' Number of Lambda Windows',i19,
+     &           /,' Simulation Temperature',f21.2,
+     &           //,7x,'Step    Sim Lambda  Trial Lambda',
+     &              14x,'Energy',/)
+         do i = 1, n
+            do j = 1, 4
+               write (inew,15)  10*(4*i+j),lam(i),lam(i),u(i)
+   15          format (i11,2f14.8,f20.8)
+               do m = max(1,i-1), min(n,i+1)
+                  if (m .ne. i)
+     &               write (inew,15)  10*(4*i+j),lam(i),lam(m),u(m)
+               end do
+            end do
+         end do
+         close (unit=inew)
+         call fepjoin ('fepblk5.fep 10','out.txt',ist)
+         call barfind ('out.txt','Window Scatter Error',found,value,
+     &                 err)
+         call assert_logical (found,.true.,'test_bar scatter line')
+         call assert_real (value,merge(0.0d0,ref,k.eq.3),eps,
+     &                     'test_bar scatter value')
+         call barfind ('out.txt','not Available',found,value,err)
+         call assert_logical (found,k.eq.3,'test_bar scatter windows')
+      end do
+   20 continue
+      call execute_command_line ('rm -f fepblk* out.txt')
       call popdir
       return
       end

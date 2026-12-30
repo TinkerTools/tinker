@@ -18,6 +18,7 @@
  FEP File Name :            analytic.fep
  Lambda Windows Found :              4
  Simulation Temperature :       298.00 K
+ Bootstrap Blocks :                  4
  Bootstrap Trials :              10000
 
  Free Energy by Window Pair :
@@ -42,6 +43,7 @@
  Free Energy via Backward FEP             -1.4000 +/-   0.0000 kcal/mol
  Free Energy via BAR Iteration            -1.4000 +/-   0.0000 kcal/mol
  Free Energy via BAR Bootstrap            -1.4000 +/-   0.0000 kcal/mol
+ Window Scatter Error                      not Available
 
  Enthalpy and Entropy Totals :
 
