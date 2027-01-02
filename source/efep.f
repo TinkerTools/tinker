@@ -335,6 +335,9 @@ c     "savefep" appends to the external file the trial lambda
 c     energies recorded since the previous call, so that a running
 c     simulation can be monitored as the lambda windows are completed
 c
+c     note "fepcalc" holds the columns of this row format for its
+c     fast read, so change both together
+c
 c
       subroutine savefep
       use dlmda

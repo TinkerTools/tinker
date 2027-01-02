@@ -423,9 +423,14 @@ c
       integer i,ihis
       integer ihist
       integer trimtext
+      integer iend(3)
+      integer ival(1)
+      real*8 rval(2)
       real*8 efreetot
+      logical ok
       character*240 record
       character*(*) abffile
+      data iend  / 12, 38, 64 /
 c
 c
 c     reallocate the abf arrays to match the history file
@@ -457,12 +462,15 @@ c
       end do
       call clearlmdabias
 c
-c     read the saved interval samples
+c     read the saved interval samples, as "prtabfhist" writes them
 c
       do ihist = 1, nlmdahist
          read (ihis,20,err=90,end=90)  record
-         read (record,*,err=90,end=90)  lmdaihist(ihist),
-     &      lmdalhist(ihist),lmdafhist(ihist)
+         call rdrow (record,3,iend,'(i12,2d26.0)',1,2,ival,rval,ok)
+         if (.not. ok)  goto 90
+         lmdaihist(ihist) = ival(1)
+         lmdalhist(ihist) = rval(1)
+         lmdafhist(ihist) = rval(2)
       end do
    20 format (a240)
 c
@@ -530,6 +538,9 @@ c
 c
 c     "prtabfhist" writes a requested range of saved abf interval
 c     samples as the step, lambda and dU/dlambda recorded for each
+c
+c     note "rdabfhist" holds the columns of this row format for its
+c     fast read, so change both together
 c
 c
       subroutine prtabfhist (ihis,ifirst,ilast)

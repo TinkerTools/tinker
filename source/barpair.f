@@ -1075,6 +1075,626 @@ c
       end
 c
 c
+c     #############################################################
+c     ##                                                         ##
+c     ##  subroutine bootcheb  --  nodes of the bootstrap table  ##
+c     ##                                                         ##
+c     #############################################################
+c
+c
+c     "bootcheb" finds the "nnode" Chebyshev nodes on -1 to 1 and the
+c     weights of the barycentric interpolation between them
+c
+c
+      subroutine bootcheb (nnode,node,wnode)
+      use math
+      implicit none
+      integer k,nnode
+      real*8 angle
+      real*8 node(*)
+      real*8 wnode(*)
+c
+c
+      do k = 1, nnode
+         angle = dble(2*k-1) * pi / dble(2*nnode)
+         node(k) = cos(angle)
+         wnode(k) = sin(angle)
+         if (mod(k,2) .eq. 0)  wnode(k) = -wnode(k)
+      end do
+      return
+      end
+c
+c
+c     #############################################################
+c     ##                                                         ##
+c     ##  subroutine bootcoef  --  bootstrap table coefficients  ##
+c     ##                                                         ##
+c     #############################################################
+c
+c
+c     "bootcoef" finds the coefficients "coef" that interpolate values
+c     at the nodes of "bootcheb" to a point "x" between -1 and 1
+c
+c
+      subroutine bootcoef (nnode,node,wnode,x,coef)
+      implicit none
+      integer k,nnode
+      real*8 x,total
+      real*8 node(*)
+      real*8 wnode(*)
+      real*8 coef(*)
+c
+c
+      total = 0.0d0
+      do k = 1, nnode
+         if (x .eq. node(k))  goto 10
+         coef(k) = wnode(k) / (x-node(k))
+         total = total + coef(k)
+      end do
+      do k = 1, nnode
+         coef(k) = coef(k) / total
+      end do
+      return
+c
+c     the value at a node is that of the node itself
+c
+   10 continue
+      do k = 1, nnode
+         coef(k) = 0.0d0
+         if (x .eq. node(k))  coef(k) = 1.0d0
+      end do
+      return
+      end
+c
+c
+c     ###########################################################
+c     ##                                                       ##
+c     ##  subroutine boottab  --  bootstrap sums of one block  ##
+c     ##                                                       ##
+c     ###########################################################
+c
+c
+c     "boottab" sums the terms of the FEP, BAR and BAR enthalpy
+c     estimators over each block of the frames sampled in one state,
+c     so that a trial that resamples whole blocks needs no sums over
+c     frames; the Fermi function of a frame is 1/(1+e*exp(sgn*s)) with
+c     s the trial free energy over RT, relative to the reference of
+c     "bootprep" and with the shift of Bennett, and its sums, which
+c     are smooth in s, are stored at Chebyshev nodes around "s0"
+c
+c     variables and parameters:
+c
+c     nnode    number of nodes in the table
+c     node     nodes from "bootcheb"
+c     sgn      sign of s for this state, -1 for state 0, 1 for state 1
+c     s0       value of s at the center of the table
+c     nblk     number of blocks
+c     boff     block k holds frames boff(k)+1 through boff(k+1)
+c     uo       energies of the frames under the sampled state
+c     ut       energies of the frames under the other state
+c     vol      volumes of the frames, or zero if not used
+c     w        shifted FEP weights of the frames
+c     e        exponentials of the Fermi function arguments
+c     pres     pressure in kcal/mol/Ang**3
+c     bsum     sums of the FEP weight and the enthalpy of each block
+c     btab     sums at each node of the Fermi function f, f times the
+c                enthalpy, f*(1-f) times the energy difference between
+c                the states, and f*(1-f), for each block
+c
+c
+      subroutine boottab (nnode,node,sgn,s0,nblk,boff,uo,ut,vol,w,e,
+     &                    pres,bsum,btab)
+      implicit none
+      integer i,j,k
+      integer nnode,nblk
+      integer boff(*)
+      real*8 sgn,s0,pres
+      real*8 x,f,ff,h,du
+      real*8 node(*)
+      real*8 uo(*),ut(*)
+      real*8 vol(*),w(*),e(*)
+      real*8 bsum(2,*)
+      real*8 btab(nnode,4,*)
+      real*8 es(nnode)
+c
+c
+      do k = 1, nnode
+         es(k) = exp(sgn*(s0+node(k)))
+      end do
+      do j = 1, nblk
+         bsum(1,j) = 0.0d0
+         bsum(2,j) = 0.0d0
+         do i = 1, 4
+            do k = 1, nnode
+               btab(k,i,j) = 0.0d0
+            end do
+         end do
+         do i = boff(j)+1, boff(j+1)
+            h = uo(i) + pres*vol(i)
+            du = ut(i) - uo(i)
+            bsum(1,j) = bsum(1,j) + w(i)
+            bsum(2,j) = bsum(2,j) + h
+            do k = 1, nnode
+               x = e(i) * es(k)
+               f = 1.0d0 / (1.0d0+x)
+               ff = f / (1.0d0+1.0d0/x)
+               btab(k,1,j) = btab(k,1,j) + f
+               btab(k,2,j) = btab(k,2,j) + f*h
+               btab(k,3,j) = btab(k,3,j) + ff*du
+               btab(k,4,j) = btab(k,4,j) + ff
+            end do
+         end do
+      end do
+      return
+      end
+c
+c
+c     ################################################################
+c     ##                                                            ##
+c     ##  subroutine bootpick  --  sums over the blocks of a trial  ##
+c     ##                                                            ##
+c     ################################################################
+c
+c
+c     "bootpick" adds up the block sums of "boottab" for the blocks
+c     drawn in a bootstrap trial; of a last block that is cut short,
+c     either the frames used are added by "bootfermi", or the whole
+c     block is counted here and the frames not used are taken off,
+c     whichever are fewer
+c
+c     variables and parameters:
+c
+c     nnode    number of nodes in the table
+c     nblk     number of blocks
+c     boff     block k holds frames boff(k)+1 through boff(k+1)
+c     ndraw    number of times each block was drawn whole
+c     icut     block drawn but cut short, or zero if none
+c     ncut     number of frames used from the start of block "icut"
+c     uo       energies of the frames under the sampled state
+c     vol      volumes of the frames, or zero if not used
+c     w        shifted FEP weights of the frames
+c     pres     pressure in kcal/mol/Ang**3
+c     bsum     block sums from "boottab"
+c     btab     block tables from "boottab"
+c     n        number of frames in the trial
+c     i1       first frame left to add or take off
+c     i2       last frame left to add or take off
+c     add      1 to add these frames, -1 to take them off
+c     tsum     sums of the FEP weight and the enthalpy of the trial
+c     ttab     table of the trial, without frames "i1" through "i2"
+c     ok       false if the FEP weights cannot be summed this way
+c
+c
+      subroutine bootpick (nnode,nblk,boff,ndraw,icut,ncut,uo,vol,w,
+     &                     pres,bsum,btab,n,i1,i2,add,tsum,ttab,ok)
+      implicit none
+      integer i,j,k
+      integer nnode,nblk
+      integer icut,ncut
+      integer n,i1,i2
+      integer boff(*)
+      integer ndraw(*)
+      real*8 pres,add,c,whole
+      real*8 uo(*),vol(*),w(*)
+      real*8 bsum(2,*)
+      real*8 btab(4*nnode,*)
+      real*8 tsum(2)
+      real*8 ttab(4*nnode)
+      logical ok
+c
+c
+c     choose how to treat the block that is cut short
+c
+      i1 = 1
+      i2 = 0
+      add = 1.0d0
+      if (icut .ne. 0) then
+         i1 = boff(icut) + 1
+         i2 = boff(icut) + ncut
+         if (2*ncut .gt. boff(icut+1)-boff(icut)) then
+            i1 = i2 + 1
+            i2 = boff(icut+1)
+            add = -1.0d0
+         end if
+      end if
+c
+c     add the sums of the whole blocks
+c
+      n = nint(add) * (i2-i1+1)
+      tsum(1) = 0.0d0
+      tsum(2) = 0.0d0
+      do k = 1, 4*nnode
+         ttab(k) = 0.0d0
+      end do
+      do j = 1, nblk
+         i = ndraw(j)
+         if (j.eq.icut .and. add.lt.0.0d0)  i = i + 1
+         if (i .ne. 0) then
+            n = n + i*(boff(j+1)-boff(j))
+            c = dble(i)
+            tsum(1) = tsum(1) + c*bsum(1,j)
+            tsum(2) = tsum(2) + c*bsum(2,j)
+            do k = 1, 4*nnode
+               ttab(k) = ttab(k) + c*btab(k,j)
+            end do
+         end if
+      end do
+c
+c     correct the plain sums for the remaining frames, where a sum
+c     mostly taken off again would lose its precision
+c
+      whole = tsum(1)
+      do i = i1, i2
+         tsum(1) = tsum(1) + add*w(i)
+         tsum(2) = tsum(2) + add*(uo(i)+pres*vol(i))
+      end do
+      ok = (n.gt.0 .and. tsum(1).gt.1.0d-3*whole)
+      return
+      end
+c
+c
+c     #################################################################
+c     ##                                                             ##
+c     ##  subroutine bootfermi  --  Fermi sums of a bootstrap trial  ##
+c     ##                                                             ##
+c     #################################################################
+c
+c
+c     "bootfermi" finds the first "nsum" of the four Fermi function
+c     sums of "boottab" for the frames of a bootstrap trial, from the
+c     table of "bootpick" and the frames it leaves out
+c
+c     variables and parameters:
+c
+c     nnode    number of nodes in the table
+c     coef     interpolation coefficients from "bootcoef"
+c     es       exponential of the free energy term, exp(sgn*s)
+c     ttab     table of the trial from "bootpick"
+c     i1       first frame left to add or take off
+c     i2       last frame left to add or take off
+c     add      1 to add these frames, -1 to take them off
+c     uo       energies of the frames under the sampled state
+c     ut       energies of the frames under the other state
+c     vol      volumes of the frames, or zero if not used
+c     e        exponentials of the Fermi function arguments
+c     pres     pressure in kcal/mol/Ang**3
+c     nsum     number of sums to find, 1 or 4
+c     fs       values of the sums
+c     ok       set to false if the sums cannot be found this way
+c
+c
+      subroutine bootfermi (nnode,coef,es,ttab,i1,i2,add,uo,ut,vol,e,
+     &                      pres,nsum,fs,ok)
+      implicit none
+      integer i,k
+      integer nnode,nsum
+      integer i1,i2
+      real*8 es,add,pres
+      real*8 x,f,ff
+      real*8 whole(4)
+      real*8 coef(*)
+      real*8 ttab(nnode,4)
+      real*8 uo(*),ut(*)
+      real*8 vol(*),e(*)
+      real*8 fs(4)
+      logical ok
+c
+c
+c     interpolate the sums over whole blocks
+c
+      do i = 1, nsum
+         fs(i) = 0.0d0
+         do k = 1, nnode
+            fs(i) = fs(i) + coef(k)*ttab(k,i)
+         end do
+         whole(i) = fs(i)
+      end do
+c
+c     add or take off the remaining frames
+c
+      do i = i1, i2
+         x = e(i) * es
+         f = add / (1.0d0+x)
+         fs(1) = fs(1) + f
+         if (nsum .eq. 4) then
+            ff = f / (1.0d0+1.0d0/x)
+            fs(2) = fs(2) + f*(uo(i)+pres*vol(i))
+            fs(3) = fs(3) + ff*(ut(i)-uo(i))
+            fs(4) = fs(4) + ff
+         end if
+      end do
+c
+c     a sum mostly taken off again would lose its precision, and a
+c     sum of zero or not a number has no use in a trial
+c
+      if (.not. (fs(1).gt.1.0d-3*whole(1)))  ok = .false.
+      if (nsum .eq. 4) then
+         if (.not. (fs(4).gt.1.0d-3*whole(4)))  ok = .false.
+      end if
+      return
+      end
+c
+c
+c     ##########################################################
+c     ##                                                      ##
+c     ##  subroutine bootbar  --  BAR over a trial of blocks  ##
+c     ##                                                      ##
+c     ##########################################################
+c
+c
+c     "bootbar" gives the same BAR free energy and enthalpy as
+c     "bootiter" and "boothbar" from the sums of "bootpick" in place
+c     of a list of frames, when both states have one temperature
+c
+c     variables and parameters:
+c
+c     nnode    number of nodes in the tables
+c     node     nodes from "bootcheb"
+c     wnode    interpolation weights from "bootcheb"
+c     s0       center of the tables as given to "boottab"
+c     na       number of state 0 frames in the trial
+c     nb       number of state 1 frames in the trial
+c     ia1,ia2  state 0 frames left to add or take off
+c     ib1,ib2  state 1 frames left to add or take off
+c     adda     1 to add the state 0 frames, -1 to take them off
+c     addb     1 to add the state 1 frames, -1 to take them off
+c     ua0      energies of state 0 frames under state 0
+c     ua1      energies of state 0 frames under state 1
+c     ub0      energies of state 1 frames under state 0
+c     ub1      energies of state 1 frames under state 1
+c     vola     volume of state 0 frames, or zero if not used
+c     volb     volume of state 1 frames, or zero if not used
+c     ea       exponential of the state 0 Fermi function argument
+c     eb       exponential of the state 1 Fermi function argument
+c     hsuma    enthalpy sum of the state 0 frames
+c     hsumb    enthalpy sum of the state 1 frames
+c     taba     table of the state 0 frames
+c     tabb     table of the state 1 frames
+c     cref     reference free energy change of the exponentials
+c     rt       gas constant times the temperature
+c     pres     pressure in kcal/mol/Ang**3
+c     cinit    initial value of the free energy change
+c     maxiter  maximum number of iterations
+c     cnew     final value of the free energy change
+c     hbr      BAR enthalpy change, if the iteration converged
+c     conv     logical flag set if the iteration converged
+c     ok       set to false if the trial needs a list of frames, as
+c                its free energy is outside of the tables or a sum
+c                cannot be found with enough precision
+c
+c
+      subroutine bootbar (nnode,node,wnode,s0,na,nb,ia1,ia2,ib1,ib2,
+     &                    adda,addb,ua0,ua1,ub0,ub1,vola,volb,ea,eb,
+     &                    hsuma,hsumb,taba,tabb,cref,rt,pres,cinit,
+     &                    maxiter,cnew,hbr,conv,ok)
+      implicit none
+      integer nnode,na,nb
+      integer ia1,ia2,ib1,ib2
+      integer niter,maxiter
+      integer nsum
+      real*8 s,s0,lnr,es
+      real*8 adda,addb
+      real*8 hsuma,hsumb
+      real*8 cref,rt,pres
+      real*8 cinit,cold,cnew
+      real*8 hbr,eps
+      real*8 alpha0,alpha1
+      real*8 node(*),wnode(*)
+      real*8 ua0(*),ua1(*)
+      real*8 ub0(*),ub1(*)
+      real*8 vola(*),volb(*)
+      real*8 ea(*),eb(*)
+      real*8 taba(*),tabb(*)
+      real*8 coef(nnode)
+      real*8 fa(4),fb(4)
+      logical conv,ok
+c
+c
+c     iterate the BAR equation until the value stops changing, then
+c     find the sums for the enthalpy at the final value
+c
+      eps = 0.0001d0
+      lnr = log(dble(nb)/dble(na))
+      cnew = cinit
+      hbr = 0.0d0
+      niter = -1
+      nsum = 1
+      conv = .false.
+      do while (nsum .eq. 1)
+         if (conv)  nsum = 4
+         s = (cnew-cref)/rt + lnr
+         ok = (ok .and. abs(s-s0).le.1.0d0)
+         if (.not. ok)  return
+         call bootcoef (nnode,node,wnode,s-s0,coef)
+         es = exp(s)
+         call bootfermi (nnode,coef,1.0d0/es,taba,ia1,ia2,adda,ua0,ua1,
+     &                   vola,ea,pres,nsum,fa,ok)
+         call bootfermi (nnode,coef,es,tabb,ib1,ib2,addb,ub1,ub0,
+     &                   volb,eb,pres,nsum,fb,ok)
+         if (.not. ok)  return
+         if (.not. conv) then
+            niter = niter + 1
+            cold = cnew
+            cnew = rt*log(fb(1)/fa(1)) + cold
+            conv = (abs(cnew-cold) .lt. eps)
+            if (.not.conv .and. niter.ge.maxiter)  return
+         end if
+      end do
+c
+c     find the enthalpy from the sums of both states
+c
+      alpha0 = fa(2) - fa(1)*(hsuma/dble(na)) + fa(3)
+      alpha1 = fb(2) - fb(1)*(hsumb/dble(nb)) + fb(3)
+      hbr = (alpha0-alpha1) / (fa(4)+fb(4))
+      return
+      end
+c
+c
+c     ###########################################################
+c     ##                                                       ##
+c     ##  subroutine bootblock  --  find one block of samples  ##
+c     ##                                                       ##
+c     ###########################################################
+c
+c
+c     "bootblock" finds the first and last sample "lo" and "hi" of
+c     block "i" when "n" samples are split into "nblk" contiguous
+c     blocks of nearly equal size, where "nblk" is at most "n"
+c
+c     note block i ends at sample i*n/nblk, which is found in a form
+c     that cannot overflow for any number of samples and blocks
+c
+c
+      subroutine bootblock (n,nblk,i,lo,hi)
+      implicit none
+      integer n,nblk,i
+      integer lo,hi
+      integer nq
+      integer*8 nr
+c
+c
+      nq = n / nblk
+      nr = mod(n,nblk)
+      lo = (i-1)*nq + int((i-1)*nr/nblk) + 1
+      hi = i*nq + int(i*nr/nblk)
+      return
+      end
+c
+c
+c     ###############################################################
+c     ##                                                           ##
+c     ##  subroutine bootspan  --  frames within a run of samples  ##
+c     ##                                                           ##
+c     ###############################################################
+c
+c
+c     "bootspan" finds the first and last frame "i1" and "i2" given by
+c     samples "lo" through "hi" of a window, where "map" holds the
+c     number of frames among the samples up to each one
+c
+c
+      subroutine bootspan (lo,hi,map,i1,i2)
+      implicit none
+      integer lo,hi
+      integer i1,i2
+      integer map(*)
+c
+c
+      i1 = 1
+      if (lo .gt. 1)  i1 = map(lo-1) + 1
+      i2 = i1 - 1
+      if (hi .ge. lo)  i2 = map(hi)
+      return
+      end
+c
+c
+c     ###########################################################
+c     ##                                                       ##
+c     ##  subroutine bootlist  --  list the frames of a trial  ##
+c     ##                                                       ##
+c     ###########################################################
+c
+c
+c     "bootlist" lists the "nlist" frames of a bootstrap trial for a
+c     window of "n" samples in "nblk" blocks, from the number of times
+c     "ndraw" that each block was drawn whole and the first "ncut"
+c     samples of block "icut"
+c
+c
+      subroutine bootlist (n,nblk,ndraw,icut,ncut,map,nlist,list)
+      implicit none
+      integer i,j,k
+      integer n,nblk
+      integer icut,ncut
+      integer lo,hi,i1,i2
+      integer nlist
+      integer ndraw(*)
+      integer map(*)
+      integer list(*)
+c
+c
+      nlist = 0
+      do k = 1, nblk
+         call bootblock (n,nblk,k,lo,hi)
+         call bootspan (lo,hi,map,i1,i2)
+         do j = 1, ndraw(k)
+            do i = i1, i2
+               nlist = nlist + 1
+               list(nlist) = i
+            end do
+         end do
+         if (k .eq. icut) then
+            call bootspan (lo,lo+ncut-1,map,i1,i2)
+            do i = i1, i2
+               nlist = nlist + 1
+               list(nlist) = i
+            end do
+         end if
+      end do
+      return
+      end
+c
+c
+c     ###############################################################
+c     ##                                                           ##
+c     ##  subroutine bootoff  --  frames in each block of samples  ##
+c     ##                                                           ##
+c     ###############################################################
+c
+c
+c     "bootoff" finds the frames given by each of the "nblk" blocks of
+c     the "n" samples of a window, where the frames of block k are
+c     boff(k)+1 through boff(k+1)
+c
+c
+      subroutine bootoff (n,nblk,map,boff)
+      implicit none
+      integer k,n,nblk
+      integer lo,hi,i1,i2
+      integer map(*)
+      integer boff(*)
+c
+c
+      boff(1) = 0
+      do k = 1, nblk
+         call bootblock (n,nblk,k,lo,hi)
+         call bootspan (lo,hi,map,i1,i2)
+         boff(k+1) = i2
+      end do
+      return
+      end
+c
+c
+c     #############################################################
+c     ##                                                         ##
+c     ##  subroutine bootncut  --  frames used of the cut block  ##
+c     ##                                                         ##
+c     #############################################################
+c
+c
+c     "bootncut" finds the number of frames "nfrm" given by the first
+c     "ncut" samples of block "icut", or zero if no block is cut short
+c
+c
+      subroutine bootncut (n,nblk,icut,ncut,map,nfrm)
+      implicit none
+      integer n,nblk
+      integer icut,ncut
+      integer lo,hi,i1,i2
+      integer nfrm
+      integer map(*)
+c
+c
+      nfrm = 0
+      if (icut .ne. 0) then
+         call bootblock (n,nblk,icut,lo,hi)
+         call bootspan (lo,lo+ncut-1,map,i1,i2)
+         nfrm = i2 - i1 + 1
+      end if
+      return
+      end
+c
+c
 c     ################################################################
 c     ##                                                            ##
 c     ##  function barnbst  --  default number of bootstrap trials  ##

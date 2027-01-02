@@ -214,6 +214,9 @@ c     lambda derivatives and their deviations recorded since the
 c     previous call, so a running simulation can be monitored as
 c     the lambda windows are completed
 c
+c     note "ticalc" holds the columns of this row format for its
+c     fast read, so change both together
+c
 c
       subroutine saveti
       use dlmda

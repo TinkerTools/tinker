@@ -52,6 +52,8 @@ c
      &   call test_eost_efkernel
       if (.not. skiptest(tname//'_gkernelmax','ost',2))
      &   call test_eost_gkernelmax
+      if (.not. skiptest(tname//'_kernelseq','ost',2))
+     &   call test_eost_kernelseq
       if (.not. skiptest(tname//'_fill','ost',2))
      &   call test_eost_fill
       if (.not. skiptest(tname//'_drop','ost',2))
@@ -2573,6 +2575,153 @@ c
      &                     'buildgkernel running maximum')
       end do
       deallocate (gsave)
+      return
+      end
+c
+c
+c     ##############################################################
+c     ##                                                          ##
+c     ##  subroutine test_eost_kernelseq  --  rebuild by weights  ##
+c     ##                                                          ##
+c     ##############################################################
+c
+c
+c     "test_eost_kernelseq" checks that the kernels and the kernel
+c     mean force of a history rebuilt by "addkernelseq" match those of
+c     "addkernelhist" after every gaussian, with gaussians of several
+c     widths near both ends of lambda and bins that stay empty, and
+c     with one gaussian too tall for the power series; the rebuild
+c     must also hand over to "addkernelhist" at a gaussian too large
+c     for its weights, and leave all arrays alone when it does so
+c
+c
+      subroutine test_eost_kernelseq
+      use bath
+      use dlmda
+      use ost
+      use units
+      implicit none
+      integer nl,nf,nh
+      parameter (nl=21)
+      parameter (nf=61)
+      parameter (nh=600)
+      integer i,j,k,m
+      real*8 eps,lam,flm,hgt
+      real*8 diff(7)
+      real*8 gwt(nl,nf)
+      real*8 gfsum(nl),gwsum(nl)
+      real*8 g1(nl,nf),gl1(nl,nf)
+      real*8 gf1(nl,nf),glf1(nl,nf)
+      real*8 gm1(nl),fm1(nl),fw1(nl)
+      real*8 g2(nl,nf),gl2(nl,nf)
+      real*8 gf2(nl,nf),glf2(nl,nf)
+      real*8 gm2(nl),fm2(nl),fw2(nl)
+      logical inrange
+c
+c
+c     many small gaussians on a path that visits both ends of lambda,
+c     with a tall gaussian in the first history and one too large for
+c     the weights in the second
+c
+      kelvin = 300.0d0
+      eps = 1.0d-10
+      do m = 1, 2
+         call resetost (nl,nf,nh)
+         do i = 1, nh
+            lam = 0.5d0 - 0.52d0*cos(0.07d0*dble(i))
+            lam = max(0.0d0,min(0.9d0+0.1d0*dble(m-1),lam))
+            flm = 12.0d0*sin(0.31d0*dble(i)) + 3.0d0*lam
+            hgt = 0.002d0
+            if (m.eq.1 .and. i.eq.300)  hgt = 1.0d0
+            if (m.eq.2 .and. i.eq.500)  hgt = 200.0d0
+            call sethist (i,lam,flm,hgt,0.05d0+0.02d0*mod(i,2),
+     &                    1.0d0+0.5d0*mod(i,3))
+         end do
+         nlmdahist = nh
+         call clearkernels
+         do i = 1, nl
+            gfsum(i) = 0.0d0
+            gwsum(i) = 0.0d0
+            gm1(i) = 0.0d0
+            fm1(i) = 0.0d0
+            fw1(i) = 0.0d0
+            do j = 1, nf
+               gwt(i,j) = 1.0d0
+               g1(i,j) = 0.0d0
+               gl1(i,j) = 0.0d0
+               gf1(i,j) = 0.0d0
+               glf1(i,j) = 0.0d0
+            end do
+         end do
+         do k = 1, 7
+            diff(k) = 0.0d0
+         end do
+         inrange = .true.
+c
+c     add each gaussian by both routines, each to its own arrays
+c
+         do k = 1, nh
+            if (inrange) then
+               call addkernelseq (k,gwt,gfsum,gwsum,inrange)
+            end if
+            call assert_logical (inrange,(m.eq.1 .or. k.lt.500),
+     &                           'addkernelseq range')
+            if (.not. inrange)  call addkernelhist (k,.true.)
+            g2 = gkernel
+            gl2 = glkernel
+            gf2 = gfkernel
+            glf2 = glfkernel
+            gm2 = gkernelmax
+            fm2 = fkernelsum
+            fw2 = fkernelwt
+            gkernel = g1
+            glkernel = gl1
+            gfkernel = gf1
+            glfkernel = glf1
+            gkernelmax = gm1
+            fkernelsum = fm1
+            fkernelwt = fw1
+            call addkernelhist (k,.true.)
+            g1 = gkernel
+            gl1 = glkernel
+            gf1 = gfkernel
+            glf1 = glfkernel
+            gm1 = gkernelmax
+            fm1 = fkernelsum
+            fw1 = fkernelwt
+            diff(1) = max(diff(1),maxval(abs(g2-g1)))
+            diff(2) = max(diff(2),maxval(abs(gl2-gl1)))
+            diff(3) = max(diff(3),maxval(abs(gf2-gf1)))
+            diff(4) = max(diff(4),maxval(abs(glf2-glf1)))
+            diff(5) = max(diff(5),maxval(abs(gm2-gm1)))
+            diff(6) = max(diff(6),maxval(abs(fm2-fm1)))
+            diff(7) = max(diff(7),maxval(abs(fw2-fw1)))
+            gkernel = g2
+            glkernel = gl2
+            gfkernel = gf2
+            glfkernel = glf2
+            gkernelmax = gm2
+            fkernelsum = fm2
+            fkernelwt = fw2
+         end do
+         do k = 1, 7
+            call assert_real (diff(k),0.0d0,eps,
+     &                        'addkernelseq matches addkernelhist')
+         end do
+         call assert_logical (minval(g1).eq.0.0d0,.true.,
+     &                        'addkernelseq leaves empty bins')
+      end do
+c
+c     a bias too large for the weights must leave the arrays alone
+c
+      call clearkernels
+      gkernelmax(nl) = 501.0d0 * gasconst * kelvin
+      inrange = .true.
+      call sethist (1,0.97d0,0.0d0,0.002d0,0.05d0,1.0d0)
+      call addkernelseq (1,gwt,gfsum,gwsum,inrange)
+      call assert_logical (inrange,.false.,'addkernelseq large bias')
+      call assert_real (maxval(abs(gkernel)),0.0d0,0.0d0,
+     &                  'addkernelseq adds nothing out of range')
       return
       end
 c

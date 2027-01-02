@@ -80,6 +80,28 @@ void bootiter_(int* na, int* ia, int* nb, int* ib, double* ea, double* eb, doubl
 #define tinker_f_bootiter bootiter_
 void boothbar_(int* na, int* ia, int* nb, int* ib, double* ua0, double* ua1, double* ub0, double* ub1, double* vola, double* volb, double* ea, double* eb, double* cref, double* rta, double* rtb, double* pres, double* cbar, double* hbr);
 #define tinker_f_boothbar boothbar_
+void bootcheb_(int* nnode, double* node, double* wnode);
+#define tinker_f_bootcheb bootcheb_
+void bootcoef_(int* nnode, double* node, double* wnode, double* x, double* coef);
+#define tinker_f_bootcoef bootcoef_
+void boottab_(int* nnode, double* node, double* sgn, double* s0, int* nblk, int* boff, double* uo, double* ut, double* vol, double* w, double* e, double* pres, double* bsum, double* btab);
+#define tinker_f_boottab boottab_
+void bootpick_(int* nnode, int* nblk, int* boff, int* ndraw, int* icut, int* ncut, double* uo, double* vol, double* w, double* pres, double* bsum, double* btab, int* n, int* i1, int* i2, double* add, double* tsum, double* ttab, int* ok);
+#define tinker_f_bootpick bootpick_
+void bootfermi_(int* nnode, double* coef, double* es, double* ttab, int* i1, int* i2, double* add, double* uo, double* ut, double* vol, double* e, double* pres, int* nsum, double* fs, int* ok);
+#define tinker_f_bootfermi bootfermi_
+void bootbar_(int* nnode, double* node, double* wnode, double* s0, int* na, int* nb, int* ia1, int* ia2, int* ib1, int* ib2, double* adda, double* addb, double* ua0, double* ua1, double* ub0, double* ub1, double* vola, double* volb, double* ea, double* eb, double* hsuma, double* hsumb, double* taba, double* tabb, double* cref, double* rt, double* pres, double* cinit, int* maxiter, double* cnew, double* hbr, int* conv, int* ok);
+#define tinker_f_bootbar bootbar_
+void bootblock_(int* n, int* nblk, int* i, int* lo, int* hi);
+#define tinker_f_bootblock bootblock_
+void bootspan_(int* lo, int* hi, int* map, int* i1, int* i2);
+#define tinker_f_bootspan bootspan_
+void bootlist_(int* n, int* nblk, int* ndraw, int* icut, int* ncut, int* map, int* nlist, int* list);
+#define tinker_f_bootlist bootlist_
+void bootoff_(int* n, int* nblk, int* map, int* boff);
+#define tinker_f_bootoff bootoff_
+void bootncut_(int* n, int* nblk, int* icut, int* ncut, int* map, int* nfrm);
+#define tinker_f_bootncut bootncut_
 int barnbst_(int* n);
 #define tinker_f_barnbst barnbst_
 double barsd_(int* n, double* s, double* s2);
@@ -434,6 +456,10 @@ inline void tinker_f_updbiashead(int* ihis, tinker_fchars title, tinker_fchars l
 }
 int lmdabin_(double* lambda);
 #define tinker_f_lmdabin lmdabin_
+void rdrow_(char* record, int* nfield, int* iend, char* form, int* ni, int* nr, int* ival, double* rval, int* ok, tinker_fchar_len_t record_cap, tinker_fchar_len_t form_cap);
+inline void tinker_f_rdrow(tinker_fchars record, int* nfield, int* iend, tinker_fchars form, int* ni, int* nr, int* ival, double* rval, int* ok) {
+    return rdrow_(record.string, nfield, iend, form.string, ni, nr, ival, rval, ok, record.capacity, form.capacity);
+}
 void setlmdaphase_();
 #define tinker_f_setlmdaphase setlmdaphase_
 void elmdadyn_();
@@ -1402,6 +1428,8 @@ void buildkernels_();
 #define tinker_f_buildkernels buildkernels_
 void addkernelhist_(int* ihist, int* dofkern);
 #define tinker_f_addkernelhist addkernelhist_
+void addkernelseq_(int* ihist, double* gwt, double* gfsum, double* gwsum, int* inrange);
+#define tinker_f_addkernelseq addkernelseq_
 void buildfkernel_();
 #define tinker_f_buildfkernel buildfkernel_
 double ostgdep_(int* ihist);
@@ -2665,6 +2693,10 @@ inline int tinker_f_number(tinker_fchars string) {
 void numeral_(int* number, char* string, int* size, tinker_fchar_len_t string_cap);
 inline void tinker_f_numeral(int* number, tinker_fchars string, int* size) {
     return numeral_(number, string.string, size, string.capacity);
+}
+void numexp_(double* value, int* ndec, char* string, tinker_fchar_len_t string_cap);
+inline void tinker_f_numexp(double* value, int* ndec, tinker_fchars string) {
+    return numexp_(value, ndec, string.string, string.capacity);
 }
 
 // numgrad.f

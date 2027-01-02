@@ -42,6 +42,8 @@ c
       call test_lmda_ostboot
       call test_lmda_wrong
       call test_lmda_keys
+      call test_lmda_layout
+      call test_lmda_numexp
       return
       end
 c
@@ -366,6 +368,14 @@ c
       call barfind ('water2.freeenergy','Delta G',found,value,err)
       call assert_real (value,head(7),1.0d-9,
      &                  'test_analyzelmda metadyn delta g')
+c
+c     rows without their fixed columns must give the same results
+c
+      call layfree ('water2','waterf','.meta','Gaussian History',12)
+      call run_prog ('analyzelmda','2 waterf','out2.txt',ist)
+      call assert_int (ist,0,'test_analyzelmda metadyn layout status')
+      call assert_files ('water2.series','waterf.series',0.0d0,
+     &                   'test_analyzelmda metadyn layout')
    30 continue
       call popdir
       call tnist_clean ('lmda_metadyn')
@@ -1033,6 +1043,191 @@ c
    20    format (i12,1p,2d26.16)
       end do
       close (unit=unit)
+      return
+      end
+c
+c
+c     ##############################################################
+c     ##                                                          ##
+c     ##  subroutine test_lmda_layout  --  rows in other layouts  ##
+c     ##                                                          ##
+c     ##############################################################
+c
+c
+c     "test_lmda_layout" checks that the rows of an ABF history and of
+c     a TI file give the same results whether or not they have the
+c     fixed columns written by dynamics, which are read by a faster
+c     route
+c
+c
+      subroutine test_lmda_layout
+      implicit none
+      integer i,j,ist
+      real*8 lam(60),f(60)
+      real*8 wlam(3),val(20,3)
+c
+c
+      call pushdir ('file/analyzelmda')
+      call lmdawipe ('lay?')
+      do i = 1, 60
+         lam(i) = 0.25d0 * dble(mod(i-1,5))
+         f(i) = -7.0d0 + 3.0d0*sin(1.3d0*dble(i))
+      end do
+      call abfwrite ('laya',5,60,lam,f)
+      call layfree ('laya','layb','.abf','Sample History',12)
+      call run_prog ('analyzelmda','3 laya','out.txt',ist)
+      if (ist .eq. -1)  goto 10
+      call run_prog ('analyzelmda','3 layb','out.txt',ist)
+      call assert_int (ist,0,'test_analyzelmda abf layout status')
+      call assert_files ('laya.series','layb.series',0.0d0,
+     &                   'test_analyzelmda abf layout series')
+      call assert_files ('laya.freeenergy','layb.freeenergy',0.0d0,
+     &                   'test_analyzelmda abf layout total')
+c
+c     a TI file names itself in the output, so use one name for both
+c
+      do j = 1, 3
+         wlam(j) = 0.5d0 * dble(j-1)
+         do i = 1, 20
+            val(i,j) = -5.0d0*wlam(j) + cos(2.1d0*dble(i*j))
+         end do
+      end do
+      call tiwrite ('layc',3,20,wlam,val,4321)
+      call run_prog ('analyzelmda','5 layc','out.txt',ist)
+      call layfree ('layc','layd','.ti','dE/dL',9)
+      call execute_command_line ('mv layd.ti layc.ti')
+      call run_prog ('analyzelmda','5 layc','out.txt',ist)
+      call assert_int (ist,0,'test_analyzelmda ti layout status')
+      call assert_files ('layc.freeenergy','layc.freeenergy_2',0.0d0,
+     &                   'test_analyzelmda ti layout total')
+   10 continue
+      call execute_command_line ('rm -f lay?.* out.txt')
+      call popdir
+      return
+      end
+c
+c
+c     ##############################################################
+c     ##                                                          ##
+c     ##  subroutine layfree  --  change the layout of data rows  ##
+c     ##                                                          ##
+c     ##############################################################
+c
+c
+c     "layfree" copies the file "old" with the given suffix and its
+c     key to "new", where the rows after the line with the text "head"
+c     in turn get one more blank before the second field, get a first
+c     field of "iw" columns shifted by one at the same length, or lose
+c     the decimal point of a whole number lambda
+c
+c
+      subroutine layfree (old,new,ext,head,iw)
+      implicit none
+      integer i,iw,ios
+      integer iold,inew
+      integer iend
+      integer freeunit
+      integer step
+      real*8 lam
+      logical body
+      character*(*) old,new
+      character*(*) ext,head
+      character*240 line
+c
+c
+      call execute_command_line ('cp '//old//'.key '//new//'.key')
+      iold = freeunit ()
+      open (unit=iold,file=old//ext,status='old')
+      inew = freeunit ()
+      open (unit=inew,file=new//ext,status='replace')
+      body = .false.
+      i = 0
+      do
+         read (iold,'(a)',iostat=ios)  line
+         if (ios .ne. 0)  exit
+         if (body .and. line.ne.' ') then
+            i = i + 1
+            if (mod(i,3) .eq. 0) then
+               line = line(1:iw)//' '//line(iw+1:239)
+            else if (mod(i,3) .eq. 1) then
+               line = ' '//line(1:iw)//line(iw+2:240)
+            else
+               read (line,*)  step,lam
+               iend = 26 + iw
+               if (ext .eq. '.ti')  iend = 14 + iw
+               if (lam .eq. aint(lam)) then
+                  line(iw+1:iend) = ' '
+                  write (line(iend:iend),'(i1)')  nint(lam)
+               end if
+            end if
+         end if
+         if (index(line,head) .ne. 0)  body = .true.
+         write (inew,'(a)')  trim(line)
+      end do
+      close (unit=iold)
+      close (unit=inew)
+      return
+      end
+c
+c
+c     ###########################################################
+c     ##                                                       ##
+c     ##  subroutine test_lmda_numexp  --  fast number format  ##
+c     ##                                                       ##
+c     ###########################################################
+c
+c
+c     "test_lmda_numexp" checks that "numexp" gives the same text as
+c     the format it replaces for numbers of every size, for numbers on
+c     or next to a rounding tie or a power of ten, and for values that
+c     are not finite
+c
+c
+      subroutine test_lmda_numexp
+      implicit none
+      integer i,j,nbad
+      real*8 x,r,zero
+      character*20 text,ref
+      character*24 wide,wref
+c
+c
+      nbad = 0
+      r = 0.5d0
+      zero = 0.0d0
+      do j = -14, 14
+         do i = 1, 3000
+            r = mod(r*16807.0d0,2147483647.0d0)
+            if (r .lt. 1.0d0)  r = r + 1.0d0
+            x = (r/2147483647.0d0) * 10.0d0**j
+            if (mod(i,5) .eq. 1)  x = aint(1.0d3*x/10.0d0**j)*10.0d0**j
+            if (mod(i,5) .eq. 2)  x = aint(r)*0.5d0**mod(i,40)
+            if (mod(i,5) .eq. 3)  x = (1.0d0-1.0d-13*mod(i,99))
+     &                                   * 10.0d0**j
+            if (mod(i,5) .eq. 4)  x = (1.0d10+dble(i)+0.5d0)
+     &                                   * 10.0d0**j
+            if (mod(i,2) .eq. 0)  x = -x
+            call numexp (x,10,text)
+            write (ref,10)  x
+   10       format (1p,d20.10)
+            if (text .ne. ref)  nbad = nbad + 1
+            call numexp (x,12,wide)
+            write (wref,20)  x
+   20       format (1p,d24.12)
+            if (wide .ne. wref)  nbad = nbad + 1
+         end do
+      end do
+      do i = 1, 6
+         if (i .eq. 1)  x = zero
+         if (i .eq. 2)  x = -zero
+         if (i .eq. 3)  x = 1.0d0 / zero
+         if (i .eq. 4)  x = zero / zero
+         if (i .eq. 5)  x = 1.0d-200
+         if (i .eq. 6)  x = 99999999999.5d0
+         call numexp (x,10,text)
+         write (ref,10)  x
+         if (text .ne. ref)  nbad = nbad + 1
+      end do
+      call assert_int (nbad,0,'test_analyzelmda number format')
       return
       end
 c

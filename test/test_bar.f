@@ -73,6 +73,12 @@ c
      &   call test_bar_chain
       if (.not. skiptest(tname//'_block','amoeba',5))
      &   call test_bar_block
+      if (.not. skiptest(tname//'_blksum','amoeba',2))
+     &   call test_bar_blksum
+      if (.not. skiptest(tname//'_blkmap','amoeba',2))
+     &   call test_bar_blkmap
+      if (.not. skiptest(tname//'_blktab','amoeba',5))
+     &   call test_bar_blktab
       if (.not. skiptest(tname//'_ref','amoeba',5))
      &   call test_bar_ref
       if (.not. skiptest(tname//'_overflow','amoeba',2))
@@ -1283,21 +1289,19 @@ c
 c
       subroutine test_bar_block
       implicit none
-      integer i,j,k,m,ist,ios
-      integer n,ngrp,istep
+      integer i,j,k,m,ist
+      integer n
       integer lo,hi
-      integer iold,inew
+      integer inew
       integer freeunit
       real*8 eps,h,e,ref
       real*8 value,err
       real*8 val1(4),err1(4)
-      real*8 sim,trl,ener
+      real*8 ener
       real*8 lam(51),u(51)
       real*8 ave(2),bsum,var
-      logical found,body
+      logical found
       character*32 label(4)
-      character*240 line
-      character*240 grp(3)
       data label  / 'Free Energy via Forward FEP',
      &              'Free Energy via BAR Iteration',
      &              'Free Energy via BAR Bootstrap',
@@ -1314,43 +1318,9 @@ c
       close (unit=inew)
       call execute_command_line ('cp fepblk1.key fepblk5.key')
 c
-c     write each sample, a native record followed by the records at
-c     its trial lambda values, five times
+c     write each sample five times
 c
-      iold = freeunit ()
-      open (unit=iold,file='fepblk1.fep',status='old')
-      inew = freeunit ()
-      open (unit=inew,file='fepblk5.fep',status='replace')
-      body = .false.
-      ngrp = 0
-      ios = 0
-      do while (ios .eq. 0)
-         read (iold,'(a)',iostat=ios)  line
-         found = .false.
-         if (ios.eq.0 .and. body .and. line.ne.' ') then
-            read (line,*)  istep,sim,trl,ener
-            found = (abs(sim-trl) .gt. 1.0d-6)
-         end if
-         if (.not. found) then
-            do k = 1, 5
-               do i = 1, ngrp
-                  write (inew,'(a)')  trim(grp(i))
-               end do
-            end do
-            ngrp = 0
-         end if
-         if (ios .eq. 0) then
-            if (body .and. line.ne.' ') then
-               ngrp = ngrp + 1
-               grp(ngrp) = line
-            else
-               write (inew,'(a)')  trim(line)
-            end if
-            if (index(line,'Sim Lambda') .ne. 0)  body = .true.
-         end if
-      end do
-      close (unit=iold)
-      close (unit=inew)
+      call fepcopy ('fepblk1.fep','fepblk5.fep',5,0,0)
       call fepjoin ('fepblk1.fep 500 1000','out.txt',ist)
       if (ist .eq. -1)  goto 20
       do k = 1, 4
@@ -1453,6 +1423,484 @@ c
    20 continue
       call execute_command_line ('rm -f fepblk* out.txt')
       call popdir
+      return
+      end
+c
+c
+c     ##############################################################
+c     ##                                                          ##
+c     ##  subroutine test_bar_blksum  --  trials from block sums  ##
+c     ##                                                          ##
+c     ##############################################################
+c
+c
+c     "test_bar_blksum" checks that a bootstrap trial found from sums
+c     over blocks matches the estimators applied to a list of the same
+c     frames, with no block cut short and with a few or most of the
+c     frames used of a block that is; it then checks that a trial is
+c     turned down when its free energy is outside of the tables, and
+c     when nearly all of the weight is in frames taken off again
+c
+c
+      subroutine test_bar_blksum
+      use units
+      implicit none
+      integer nnode,maxa,maxb
+      parameter (nnode=16)
+      parameter (maxa=130)
+      parameter (maxb=93)
+      integer i,j,k,m
+      integer na,nb,ma,mb
+      integer ia1,ia2,ib1,ib2
+      integer ia(200),ib(200)
+      integer boffa(6),boffb(5)
+      integer nda(5),ndb(4)
+      integer icut(5),ncuta(5),ncutb(5)
+      real*8 rt,pres,s,x
+      real*8 cref,xa,xb,s0
+      real*8 dg,dh,u,v
+      real*8 cinit,c1,c2,h1,h2
+      real*8 adda,addb
+      real*8 node(nnode)
+      real*8 wnode(nnode)
+      real*8 suma(2),sumb(2)
+      real*8 bsa(2,5),bsb(2,4)
+      real*8 ta(nnode,4)
+      real*8 tb(nnode,4)
+      real*8 bta(nnode,4,5)
+      real*8 btb(nnode,4,4)
+      real*8 ua0(maxa),ua1(maxa)
+      real*8 ub0(maxb),ub1(maxb)
+      real*8 vola(maxa),volb(maxb)
+      real*8 wa(maxa),hwa(maxa)
+      real*8 wb(maxb),hwb(maxb)
+      real*8 ea(maxa),eb(maxb)
+      logical conv1,conv2,ok
+      data boffa  / 0, 26, 52, 77, 104, 130 /
+      data boffb  / 0, 23, 47, 70, 93 /
+      data nda  / 2, 0, 1, 0, 1 /
+      data ndb  / 0, 1, 1, 1 /
+      data icut  / 0, 2, 2, 3, 4 /
+      data ncuta  / 0, 3, 24, 13, 1 /
+      data ncutb  / 0, 21, 2, 22, 23 /
+c
+c
+c     harmonic states with frame volumes, at a pressure of 1 atm
+c
+      na = maxa
+      nb = maxb
+      rt = gasconst * 298.0d0
+      pres = 1.0d0 / prescon
+      s = 1.2d0
+      do i = 1, na
+         x = 1.5d0 * sin(1.7d0*dble(i))
+         ua0(i) = 0.5d0*x**2 - 5000.0d0
+         ua1(i) = 0.5d0*(x-s)**2 - 4999.5d0
+         vola(i) = 1000.0d0 + 10.0d0*cos(dble(i))
+      end do
+      do i = 1, nb
+         x = s + 1.5d0*sin(2.3d0*dble(i))
+         ub0(i) = 0.5d0*x**2 - 5000.0d0
+         ub1(i) = 0.5d0*(x-s)**2 - 4999.5d0
+         volb(i) = 1000.0d0 - 5.0d0*cos(dble(i))
+      end do
+      cref = 0.45d0
+      cinit = 0.5d0
+      call bootprep (na,nb,ua0,ua1,ub0,ub1,vola,volb,rt,rt,pres,cref,
+     &               xa,xb,wa,hwa,wb,hwb,ea,eb)
+      s0 = log(dble(nb)/dble(na))
+      call bootcheb (nnode,node,wnode)
+      call boottab (nnode,node,-1.0d0,s0,5,boffa,ua0,ua1,vola,wa,ea,
+     &              pres,bsa,bta)
+      call boottab (nnode,node,1.0d0,s0,4,boffb,ub1,ub0,volb,wb,eb,
+     &              pres,bsb,btb)
+c
+c     list the frames of each trial and apply the estimators to them
+c
+      do m = 1, 5
+         na = 0
+         do k = 1, 5
+            do j = 1, nda(k)
+               do i = boffa(k)+1, boffa(k+1)
+                  na = na + 1
+                  ia(na) = i
+               end do
+            end do
+         end do
+         nb = 0
+         do k = 1, 4
+            do j = 1, ndb(k)
+               do i = boffb(k)+1, boffb(k+1)
+                  nb = nb + 1
+                  ib(nb) = i
+               end do
+            end do
+         end do
+         if (m .ne. 1) then
+            do i = 1, ncuta(m)
+               na = na + 1
+               ia(na) = boffa(icut(m)) + i
+            end do
+            do i = 1, ncutb(m)
+               nb = nb + 1
+               ib(nb) = boffb(icut(m)) + i
+            end do
+         end if
+         call bootiter (na,ia,nb,ib,ea,eb,cref,rt,rt,cinit,100,c1,
+     &                  conv1)
+         call boothbar (na,ia,nb,ib,ua0,ua1,ub0,ub1,vola,volb,ea,eb,
+     &                  cref,rt,rt,pres,c1,h1)
+c
+c     find the same values from the sums over the blocks
+c
+         call bootpick (nnode,5,boffa,nda,icut(m),ncuta(m),ua0,vola,wa,
+     &                  pres,bsa,bta,ma,ia1,ia2,adda,suma,ta,ok)
+         call assert_logical (ok,.true.,'test_bar blksum state 0')
+         call assert_int (ma,na,'test_bar blksum state 0 frames')
+         call assert_logical (ia2-ia1.lt.13,.true.,
+     &                        'test_bar blksum few frames left')
+         call bootfep (na,ia,ua0,ua1,vola,wa,hwa,xa,rt,pres,dg,dh,u,v)
+         call assert_real (-rt*(xa+log(suma(1)/dble(ma))),dg,1.0d-10,
+     &                     'test_bar blksum fore FEP')
+         call bootpick (nnode,4,boffb,ndb,icut(m),ncutb(m),ub1,volb,wb,
+     &                  pres,bsb,btb,mb,ib1,ib2,addb,sumb,tb,ok)
+         call assert_logical (ok,.true.,'test_bar blksum state 1')
+         call assert_int (mb,nb,'test_bar blksum state 1 frames')
+         call bootfep (nb,ib,ub1,ub0,volb,wb,hwb,xb,rt,pres,dg,dh,u,v)
+         call assert_real (-rt*(xb+log(sumb(1)/dble(mb))),dg,1.0d-10,
+     &                     'test_bar blksum back FEP')
+         call bootbar (nnode,node,wnode,s0,ma,mb,ia1,ia2,ib1,ib2,adda,
+     &                 addb,ua0,ua1,ub0,ub1,vola,volb,ea,eb,suma(2),
+     &                 sumb(2),ta,tb,cref,rt,pres,cinit,100,c2,h2,
+     &                 conv2,ok)
+         call assert_logical (ok,.true.,'test_bar blksum BAR')
+         call assert_logical (conv2,conv1,'test_bar blksum converged')
+         call assert_real (c2,c1,1.0d-10,'test_bar blksum BAR value')
+         call assert_real (h2,h1,1.0d-6,'test_bar blksum enthalpy')
+      end do
+c
+c     a trial that starts outside of the tables is turned down
+c
+      ok = .true.
+      call bootbar (nnode,node,wnode,s0,ma,mb,ia1,ia2,ib1,ib2,adda,
+     &              addb,ua0,ua1,ub0,ub1,vola,volb,ea,eb,suma(2),
+     &              sumb(2),ta,tb,cref,rt,pres,cref+3.0d0*rt,100,c2,h2,
+     &              conv2,ok)
+      call assert_logical (ok,.false.,'test_bar blksum range')
+c
+c     so is one whose weight is in the frames taken off a block
+c
+      wa(52) = 1.0d8
+      call boottab (nnode,node,-1.0d0,s0,5,boffa,ua0,ua1,vola,wa,ea,
+     &              pres,bsa,bta)
+      call bootpick (nnode,5,boffa,nda,2,24,ua0,vola,wa,pres,bsa,bta,
+     &               ma,ia1,ia2,adda,suma,ta,ok)
+      call assert_logical (ok,.false.,'test_bar blksum precision')
+      return
+      end
+c
+c
+c     ###############################################################
+c     ##                                                           ##
+c     ##  subroutine test_bar_blkmap  --  blocks with lost frames  ##
+c     ##                                                           ##
+c     ###############################################################
+c
+c
+c     "test_bar_blkmap" draws blocks of unequal size from 53 samples,
+c     of which some give no frame, and checks that the block sums and
+c     the list of frames of each trial both hold the frames found by
+c     going through the samples one at a time, when the last block is
+c     cut short at any point
+c
+c
+      subroutine test_bar_blkmap
+      implicit none
+      integer nnode,n,nblk
+      parameter (nnode=1)
+      parameter (n=53)
+      parameter (nblk=5)
+      integer i,j,k,m
+      integer kt,lo,hi
+      integer nfrm,nlist,nused
+      integer i1,i2,ncf
+      integer icut,ncut
+      integer nshort,nlost
+      integer map(n)
+      integer frame(n)
+      integer boff(nblk+1)
+      integer ndraw(nblk)
+      integer list(2*n)
+      integer nref(n),ngot(n)
+      real*8 add,wref,href
+      real*8 node(nnode)
+      real*8 uo(n),ut(n)
+      real*8 vol(n),w(n),e(n)
+      real*8 bsum(2,nblk)
+      real*8 btab(4,nblk)
+      real*8 tsum(2),ttab(4)
+      logical ok
+c
+c
+c     every fourth sample and three in a row give no frame
+c
+      nfrm = 0
+      do i = 1, n
+         frame(i) = 0
+         if (mod(i,4).ne.0 .and. (i.lt.13 .or. i.gt.15)) then
+            nfrm = nfrm + 1
+            frame(i) = nfrm
+            uo(nfrm) = 3.0d0 + sin(dble(i))
+            ut(nfrm) = 2.0d0 + cos(dble(i))
+            vol(nfrm) = 10.0d0 + dble(i)
+            w(nfrm) = 1.0d0 + 0.5d0*sin(3.0d0*dble(i))
+            e(nfrm) = 1.0d0
+         end if
+         map(i) = nfrm
+      end do
+      node(1) = 0.0d0
+      call bootoff (n,nblk,map,boff)
+      call assert_int (boff(nblk+1),nfrm,'test_bar blkmap frames')
+      call boottab (nnode,node,1.0d0,0.0d0,nblk,boff,uo,ut,vol,w,e,
+     &              0.1d0,bsum,btab)
+c
+c     draw blocks until there are as many samples as in the window,
+c     where the order of the blocks differs for each trial
+c
+      nshort = 0
+      nlost = 0
+      do kt = 1, 40
+         do k = 1, nblk
+            ndraw(k) = 0
+         end do
+         do i = 1, nfrm
+            nref(i) = 0
+            ngot(i) = 0
+         end do
+         icut = 0
+         ncut = 0
+         wref = 0.0d0
+         href = 0.0d0
+         nused = 0
+         m = n
+         j = kt
+         do while (m .gt. 0)
+            j = mod(7*j+3+kt,101)
+            k = mod(j,nblk) + 1
+            call bootblock (n,nblk,k,lo,hi)
+            if (hi-lo+1 .le. m) then
+               ndraw(k) = ndraw(k) + 1
+            else
+               icut = k
+               ncut = m
+               nshort = nshort + 1
+               hi = lo + m - 1
+            end if
+            m = m - (hi-lo+1)
+            do i = lo, hi
+               if (frame(i) .ne. 0) then
+                  nused = nused + 1
+                  nref(frame(i)) = nref(frame(i)) + 1
+                  wref = wref + w(frame(i))
+                  href = href + uo(frame(i)) + 0.1d0*vol(frame(i))
+               else if (icut .ne. 0) then
+                  nlost = nlost + 1
+               end if
+            end do
+         end do
+c
+c     compare the list of frames and the sums over the blocks
+c
+         call bootlist (n,nblk,ndraw,icut,ncut,map,nlist,list)
+         call assert_int (nlist,nused,'test_bar blkmap list size')
+         do i = 1, nlist
+            ngot(list(i)) = ngot(list(i)) + 1
+         end do
+         k = 0
+         do i = 1, nfrm
+            k = k + abs(ngot(i)-nref(i))
+         end do
+         call assert_int (k,0,'test_bar blkmap listed frames')
+         call bootncut (n,nblk,icut,ncut,map,ncf)
+         call bootpick (nnode,nblk,boff,ndraw,icut,ncf,uo,vol,w,0.1d0,
+     &                  bsum,btab,nlist,i1,i2,add,tsum,ttab,ok)
+         call assert_logical (ok,.true.,'test_bar blkmap sums')
+         call assert_int (nlist,nused,'test_bar blkmap sum size')
+         call assert_real (tsum(1),wref,1.0d-10,
+     &                     'test_bar blkmap weights')
+         call assert_real (tsum(2),href,1.0d-10,
+     &                     'test_bar blkmap enthalpy')
+      end do
+      call assert_logical (nshort.gt.10 .and. nlost.gt.10,.true.,
+     &                     'test_bar blkmap cut blocks')
+      return
+      end
+c
+c
+c     ################################################################
+c     ##                                                            ##
+c     ##  subroutine test_bar_blktab  --  FEP mode from block sums  ##
+c     ##                                                            ##
+c     ################################################################
+c
+c
+c     "test_bar_blktab" gives every sample of the file "test_bar_chain"
+c     uses twenty times in a row, after the trial energies of every
+c     seventh sample are removed; with one block for each original
+c     sample, FEP mode sums over the blocks of the larger file but not
+c     those of the original, and both must give the same bootstrap from
+c     the same seed; the values must also not change if the records do
+c     not have the column layout written by dynamics
+c
+c
+      subroutine test_bar_blktab
+      implicit none
+      integer k,m,ist
+      integer unit,freeunit
+      real*8 eps,value,err
+      real*8 val1(6),err1(6)
+      logical found
+      character*40 args(3)
+      character*32 label(6)
+      data args  / 'feptab1.fep 500 1000', 'feptab20.fep 500 100',
+     &             'feptabf.fep 500 1000' /
+      data label  / 'Free Energy via Forward FEP',
+     &              'Free Energy via Backward FEP',
+     &              'Free Energy via BAR Iteration',
+     &              'Free Energy via BAR Bootstrap',
+     &              'Enthalpy via Direct Estimate',
+     &              'Enthalpy via BAR Estimate' /
+c
+c
+      eps = 1.5d-4
+      call pushdir ('file/bar')
+      call execute_command_line ('rm -f feptab* out.txt')
+      call fepcopy ('chain.fep','feptab1.fep',1,7,1)
+      call fepcopy ('feptab1.fep','feptab20.fep',20,0,0)
+      call fepcopy ('feptab1.fep','feptabf.fep',1,0,2)
+      unit = freeunit ()
+      open (unit=unit,file='feptab1.key',status='replace')
+      write (unit,'(a)')  'randomseed 4321'
+      close (unit=unit)
+      call execute_command_line ('cp feptab1.key feptab20.key')
+      call execute_command_line ('cp feptab1.key feptabf.key')
+      do m = 1, 3
+         call fepjoin (trim(args(m)),'out.txt',ist)
+         if (ist .eq. -1)  goto 10
+         do k = 1, 6
+            call barfind ('out.txt',label(k),found,value,err)
+            call assert_logical (found,.true.,'test_bar blktab total')
+            if (m .eq. 1) then
+               val1(k) = value
+               err1(k) = err
+               call assert_logical (err.gt.0.01d0,.true.,
+     &                              'test_bar blktab error')
+            else
+               call assert_real (value,val1(k),eps,
+     &                           'test_bar blktab value')
+               call assert_real (err,err1(k),eps,
+     &                           'test_bar blktab repeat')
+            end if
+         end do
+      end do
+   10 continue
+      call execute_command_line ('rm -f feptab* out.txt')
+      call popdir
+      return
+      end
+c
+c
+c     ################################################################
+c     ##                                                            ##
+c     ##  subroutine fepcopy  --  repeat the samples of a FEP file  ##
+c     ##                                                            ##
+c     ################################################################
+c
+c
+c     "fepcopy" copies a FEP file with each sample, a native record
+c     followed by the records at its trial lambda values, written
+c     "ncopy" times in a row; if "nskip" is not zero, every sample of
+c     that number in turn keeps only its native record; the records
+c     are copied as they are if "layout" is 0, get a constant volume
+c     in the columns written by dynamics if it is 1, and if it is 2
+c     have wider columns, a shifted first field at the same length,
+c     or a lambda of zero without a decimal point, in turn
+c
+c
+      subroutine fepcopy (oldfile,newfile,ncopy,nskip,layout)
+      implicit none
+      integer i,k,ios
+      integer ncopy,nskip
+      integer layout
+      integer iold,inew
+      integer ngrp,nsamp
+      integer istep
+      integer freeunit
+      real*8 sim,trl,ener
+      logical body,more
+      character*(*) oldfile,newfile
+      character*240 line
+      character*240 grp(3)
+c
+c
+      iold = freeunit ()
+      open (unit=iold,file=oldfile,status='old')
+      inew = freeunit ()
+      open (unit=inew,file=newfile,status='replace')
+      body = .false.
+      ngrp = 0
+      nsamp = 0
+      ios = 0
+      do while (ios .eq. 0)
+         read (iold,'(a)',iostat=ios)  line
+         more = .false.
+         if (ios.eq.0 .and. body .and. line.ne.' ') then
+            read (line,*)  istep,sim,trl,ener
+            more = (abs(sim-trl) .gt. 1.0d-6)
+            if (layout .ne. 0) then
+               k = mod(istep/10,3)
+               if (layout.eq.2 .and. k.eq.0) then
+                  write (line,10)  istep,sim,trl,ener,1000.0d0
+   10             format (i12,2f15.8,f21.8,f19.4)
+               else
+                  write (line,20)  istep,sim,trl,ener,1000.0d0
+   20             format (i11,2f14.8,f20.8,f18.4)
+                  if (layout .eq. 2) then
+                     if (k .eq. 1) then
+                        line = ' '//line(1:11)//line(13:77)
+                     else if (sim .eq. 0.0d0) then
+                        line(12:25) = '             0'
+                     end if
+                  end if
+               end if
+            end if
+         end if
+         if (.not.more .and. ngrp.ne.0) then
+            nsamp = nsamp + 1
+            if (nskip .ne. 0) then
+               if (mod(nsamp,nskip) .eq. 0)  ngrp = 1
+            end if
+            do k = 1, ncopy
+               do i = 1, ngrp
+                  write (inew,'(a)')  trim(grp(i))
+               end do
+            end do
+            ngrp = 0
+         end if
+         if (ios .eq. 0) then
+            if (body .and. line.ne.' ') then
+               ngrp = ngrp + 1
+               grp(ngrp) = line
+            else
+               if (layout.eq.1 .and. index(line,'Sim Lambda').ne.0)
+     &            line = trim(line)//'            Volume'
+               write (inew,'(a)')  trim(line)
+            end if
+            if (index(line,'Sim Lambda') .ne. 0)  body = .true.
+         end if
+      end do
+      close (unit=iold)
+      close (unit=inew)
       return
       end
 c

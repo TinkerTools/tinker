@@ -210,3 +210,100 @@ c
       end if
       return
       end
+c
+c
+c     #############################################################
+c     ##                                                         ##
+c     ##  subroutine numexp  --  fast exponential number format  ##
+c     ##                                                         ##
+c     #############################################################
+c
+c
+c     "numexp" writes a number with "ndec" decimal places, from 1 to
+c     12, right-justified in a string of at least ndec+7 characters,
+c     exactly as the format 1p,dw.d does, but several times faster
+c
+c     note the number is scaled to an integer with all of its digits,
+c     by one operation with an exact power of ten, so the rounding
+c     error is known; a fraction too close to one half to be sure how
+c     it rounds and a number out of range are left to the format
+c
+c
+      subroutine numexp (value,ndec,string)
+      implicit none
+      integer i,j,k,n
+      integer ndec,last
+      integer*8 m,mnext
+      real*8 value,a,frac
+      real*8 big
+      real*8 p10(0:22)
+      logical minus
+      character*12 form
+      character*(*) string
+      save p10
+      data p10  / 1.0d0, 1.0d1, 1.0d2, 1.0d3, 1.0d4, 1.0d5, 1.0d6,
+     &            1.0d7, 1.0d8, 1.0d9, 1.0d10, 1.0d11, 1.0d12, 1.0d13,
+     &            1.0d14, 1.0d15, 1.0d16, 1.0d17, 1.0d18, 1.0d19,
+     &            1.0d20, 1.0d21, 1.0d22 /
+c
+c
+c     find the power of ten, as a guess from the binary exponent that
+c     may be one too low, and scale the number to "ndec"+1 digits
+c
+      a = abs(value)
+      big = p10(ndec+1)
+      if (a .eq. 0.0d0) then
+         n = 0
+         m = 0
+         goto 20
+      end if
+      if (.not. (a.ge.1.0d-10 .and. a.lt.big))  goto 30
+      n = floor(0.30103d0*dble(exponent(a)-1))
+   10 continue
+      k = ndec - n
+      if (k .gt. 22)  goto 30
+      a = abs(value) * p10(k)
+      if (a .ge. big) then
+         n = n + 1
+         goto 10
+      end if
+c
+c     round to the nearest integer unless that is uncertain
+c
+      m = int(a,8)
+      frac = a - dble(m)
+      if (abs(frac-0.5d0) .lt. 1.0d-15*big)  goto 30
+      if (frac .gt. 0.5d0)  m = m + 1
+      if (dble(m).lt.p10(ndec) .or. dble(m).ge.big)  goto 30
+c
+c     write the exponent, then the digits from the last to the first
+c
+   20 continue
+      minus = (sign(1.0d0,value) .lt. 0.0d0)
+      last = len(string)
+      string = ' '
+      string(last-3:last) = 'D+00'
+      if (n .lt. 0)  string(last-2:last-2) = '-'
+      n = abs(n)
+      string(last-1:last-1) = char(48+n/10)
+      string(last:last) = char(48+mod(n,10))
+      j = last - 4
+      do i = 1, ndec
+         mnext = m / 10
+         string(j:j) = char(48+int(m-10*mnext))
+         m = mnext
+         j = j - 1
+      end do
+      string(j:j) = '.'
+      string(j-1:j-1) = char(48+int(m))
+      if (minus)  string(j-2:j-2) = '-'
+      return
+c
+c     use the format for any other number
+c
+   30 continue
+      write (form,40)  len(string),ndec
+   40 format ('(1p,d',i2.2,'.',i2.2,')')
+      write (string,form)  value
+      return
+      end

@@ -1492,6 +1492,188 @@ c
       end
 c
 c
+c     #################################################################
+c     ##                                                             ##
+c     ##  subroutine addkernelseq -- add a source to a full rebuild  ##
+c     ##                                                             ##
+c     #################################################################
+c
+c
+c     "addkernelseq" gives the kernels and the kernel mean force of
+c     "addkernelhist", to within rounding, with fewer exponentials for
+c     a rebuild that adds every gaussian in turn, as done to analyze a
+c     history; it keeps the weight exp(g/RT) of every grid point, and
+c     multiplies it by the increase from one gaussian, which comes
+c     from a power series unless the gaussian is tall
+c
+c     note the weights are not scaled by the largest bias in the row,
+c     so "inrange" is set to false when they could not hold another
+c     gaussian; it is then not added, and it and all later ones are
+c     left to "addkernelhist", which can continue from the arrays of
+c     the module as they are set here
+c
+c     variables and parameters:
+c
+c     ihist     index of the gaussian to add
+c     gwt       weight of each grid point, one for an empty grid
+c     gfsum     sum over flambda of the weight times flambda
+c     gwsum     sum over flambda of the weight
+c     inrange   false if the gaussian was not added
+c
+c
+      subroutine addkernelseq (ihist,gwt,gfsum,gwsum,inrange)
+      use bath
+      use dlmda
+      use math
+      use ost
+      use units
+      implicit none
+      real*8 tmax,gmax
+      parameter (tmax=0.02d0)
+      parameter (gmax=500.0d0)
+      integer ihist,img
+      integer i,j
+      integer lsrc,fsrc,llog
+      integer i1,i2,j1,j2
+      integer nlcut,nfcut
+      integer nbincut
+      real*8 sigl,sigf
+      real*8 lcut,fcut
+      real*8 pref,rtinv
+      real*8 sourcel,sourcef
+      real*8 flmda,delta
+      real*8 fexp,ffac
+      real*8 e,t,ef
+      real*8 oldg,newg
+      real*8 oldwt,delwt,addwt
+      real*8 scale
+      real*8 gwt(nlmda,*)
+      real*8 gfsum(*)
+      real*8 gwsum(*)
+      real*8 lexp(nlmda)
+      real*8 lfac(nlmda)
+      real*8 wfac(nlmda)
+      logical inrange,tall
+c
+c
+c     unpack saved source location and get gaussian parameters
+c
+      call k_to_ij (osthist(ihist),nlmda,lsrc,fsrc)
+      sigl = ostwlhist(ihist)
+      sigf = ostwfhist(ihist)
+      pref = osthhist(ihist) / (2.0d0*pi*sigl*sigf)
+      sourcef = lmdafhist(ihist)
+      rtinv = 1.0d0 / (gasconst*kelvin)
+      lcut = oststdev * sigl
+      fcut = oststdev * sigf
+      nlcut = nbincut(lcut,wlmda)
+      nfcut = nbincut(fcut,wflmda)
+      j1 = max(1,fsrc-nfcut)
+      j2 = min(nflmda,fsrc+nfcut)
+c
+c     check the largest bias of each row the gaussian may reach once
+c     it is added with both of its mirror images
+c
+      inrange = .true.
+      do i = max(1,lsrc-nlcut), min(nlmda,lsrc+nlcut)
+         if ((gkernelmax(i)+3.0d0*abs(pref))*rtinv .gt. gmax)
+     &      inrange = .false.
+      end do
+      if (.not. inrange)  return
+      tall = (abs(pref)*rtinv .gt. tmax)
+c
+c     use the physical lambda source plus its two mirror images
+c
+      do img = 1, 3
+         if (img .eq. 1) then
+            llog = lsrc
+            sourcel = lmdalhist(ihist)
+         else if (img .eq. 2) then
+            llog = 2 - lsrc
+            sourcel = -lmdalhist(ihist)
+         else
+            llog = 2*nlmda - lsrc
+            sourcel = 2.0d0 - lmdalhist(ihist)
+         end if
+c
+c     find the rows within the gaussian cutoff, which form one range,
+c     and the gaussian factor of each
+c
+         i1 = nlmda + 1
+         i2 = 0
+         do i = max(1,llog-nlcut), min(nlmda,llog+nlcut)
+            delta = dble(i-1)*wlmda - sourcel
+            if (abs(delta) .le. lcut) then
+               i1 = min(i1,i)
+               i2 = i
+               lexp(i) = pref * exp(-delta*delta/(2.0d0*sigl*sigl))
+               lfac(i) = -delta / (sigl*sigl)
+            end if
+         end do
+         if (i2 .eq. 0)  goto 10
+c
+c     update the g kernel, its running maximum, the derivatives that
+c     the interpolation reads and the weights; a point without bias
+c     carries no weight
+c
+         do j = j1, j2
+            flmda = dble(j-fli0) * wflmda
+            delta = flmda - sourcef
+            if (abs(delta) .le. fcut) then
+               fexp = exp(-delta*delta/(2.0d0*sigf*sigf))
+               ffac = -delta / (sigf*sigf)
+               if (tall) then
+                  do i = i1, i2
+                     wfac(i) = exp(lexp(i)*fexp*rtinv) - 1.0d0
+                  end do
+               else
+                  do i = i1, i2
+                     t = lexp(i) * fexp * rtinv
+                     wfac(i) = t*(1.0d0+t*(1.0d0/2.0d0
+     &                            +t*(1.0d0/6.0d0+t*(1.0d0/24.0d0
+     &                            +t*(1.0d0/120.0d0
+     &                            +t*(1.0d0/720.0d0))))))
+                  end do
+               end if
+               do i = i1, i2
+                  e = lexp(i) * fexp
+                  ef = ffac * e
+                  oldg = gkernel(i,j)
+                  newg = oldg + e
+                  oldwt = gwt(i,j)
+                  delwt = oldwt * wfac(i)
+                  addwt = delwt
+                  if (oldg .eq. 0.0d0)  addwt = oldwt + delwt
+                  if (newg .eq. 0.0d0)  addwt = 0.0d0
+                  gwt(i,j) = oldwt + delwt
+                  gwsum(i) = gwsum(i) + addwt
+                  gfsum(i) = gfsum(i) + flmda*addwt
+                  gkernel(i,j) = newg
+                  gkernelmax(i) = max(gkernelmax(i),newg)
+                  gfkernel(i,j) = gfkernel(i,j) + ef
+                  glkernel(i,j) = glkernel(i,j) + lfac(i)*e
+                  glfkernel(i,j) = glfkernel(i,j) + lfac(i)*ef
+               end do
+            end if
+         end do
+c
+c     set the f kernel accumulators, which carry the largest bias in
+c     the row as a common factor, and the kernel mean force
+c
+         do i = i1, i2
+            if (gwsum(i) .gt. 0.0d0) then
+               scale = exp(-gkernelmax(i)*rtinv)
+               fkernelsum(i) = gfsum(i) * scale
+               fkernelwt(i) = gwsum(i) * scale
+               fkernelmean(i) = gfsum(i) / gwsum(i)
+            end if
+         end do
+   10    continue
+      end do
+      return
+      end
+c
+c
 c     #########################################################
 c     ##                                                     ##
 c     ##  subroutine buildfkernel -- build the ost f kernel  ##
@@ -2155,13 +2337,16 @@ c
       use iounit
       use ost
       implicit none
-      integer i,k,ihis
+      integer i,ihis
       integer ihist
-      integer osthist0
       integer trimtext
-      logical fixed
+      integer iend(7)
+      integer ival(2)
+      real*8 rval(5)
+      logical ok
       character*240 record
       character*(*) ostfile
+      data iend  / 12, 24, 50, 76, 102, 128, 154 /
 c
 c
 c     reallocate ost arrays to match the history file
@@ -2226,33 +2411,20 @@ c
       maxwlhist = 0.0d0
       maxwfhist = 0.0d0
 c
-c     read saved gaussian histogram entries, by the fixed format
-c     of "prtosthist" when a row has its exact layout, which is much
-c     faster than a free-format read; each of the seven fields must
-c     end in its last column, with a blank starting the next field,
-c     since blanks inside a field are ignored by a fixed-format read
+c     read saved gaussian histogram entries, as "prtosthist" writes
+c     them
 c
       do ihist = 1, nlmdahist
          read (ihis,10,err=90,end=90)  record
-         fixed = (trimtext(record) .eq. 154)
-         do i = 1, 6
-            k = 12 * min(i,2) + 26 * max(i-2,0)
-            if (record(k:k).eq.' ' .or. record(k+1:k+1).ne.' ')
-     &         fixed = .false.
-         end do
-         if (fixed) then
-            read (record,13,err=12,end=12)  lmdaihist(ihist),osthist0,
-     &         lmdalhist(ihist),lmdafhist(ihist),osthhist(ihist),
-     &         ostwlhist(ihist),ostwfhist(ihist)
-   13       format (2i12,5d26.16)
-            goto 14
-         end if
-   12    continue
-         read (record,*,err=90,end=90)  lmdaihist(ihist),osthist0,
-     &      lmdalhist(ihist),lmdafhist(ihist),osthhist(ihist),
-     &      ostwlhist(ihist),ostwfhist(ihist)
-   14    continue
-         osthist(ihist) = osthist0
+         call rdrow (record,7,iend,'(2i12,5d26.0)',2,5,ival,rval,ok)
+         if (.not. ok)  goto 90
+         lmdaihist(ihist) = ival(1)
+         osthist(ihist) = ival(2)
+         lmdalhist(ihist) = rval(1)
+         lmdafhist(ihist) = rval(2)
+         osthhist(ihist) = rval(3)
+         ostwlhist(ihist) = rval(4)
+         ostwfhist(ihist) = rval(5)
          maxwlhist = max(maxwlhist,ostwlhist(ihist))
          maxwfhist = max(maxwfhist,ostwfhist(ihist))
       end do
@@ -2366,6 +2538,9 @@ c     ###########################################################
 c
 c
 c     "prtosthist" writes a requested range of gaussian histories
+c
+c     note "rdosthist" holds the columns of this row format for its
+c     fast read, so change both together
 c
 c
       subroutine prtosthist (ihis,ifirst,ilast)
@@ -2638,9 +2813,14 @@ c
       integer i,ihis
       integer ihist
       integer trimtext
+      integer iend(4)
+      integer ival(1)
+      real*8 rval(3)
       real*8 metadeltag
+      logical ok
       character*240 record
       character*(*) metafile
+      data iend  / 12, 38, 64, 90 /
 c
 c
 c     reallocate metadynamics arrays to match the history file
@@ -2680,12 +2860,17 @@ c
          metaihist(i) = 0
       end do
 c
-c     read saved metadynamics gaussian entries
+c     read saved metadynamics gaussian entries, as "prtmetahist"
+c     writes them
 c
       do ihist = 1, nmetahist
          read (ihis,10,err=90,end=90)  record
-         read (record,*,err=90,end=90)  metaihist(ihist),
-     &      metalhist(ihist),metahhist(ihist),metawhist(ihist)
+         call rdrow (record,4,iend,'(i12,3d26.0)',1,3,ival,rval,ok)
+         if (.not. ok)  goto 90
+         metaihist(ihist) = ival(1)
+         metalhist(ihist) = rval(1)
+         metahhist(ihist) = rval(2)
+         metawhist(ihist) = rval(3)
       end do
    10 format (a240)
 c
@@ -2807,6 +2992,9 @@ c     ###############################################################
 c
 c
 c     "prtmetahist" writes a requested range of metadynamics gaussians
+c
+c     note "rdmetahist" holds the columns of this row format for its
+c     fast read, so change both together
 c
 c
       subroutine prtmetahist (ihis,ifirst,ilast)

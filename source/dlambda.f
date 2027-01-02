@@ -2030,6 +2030,73 @@ c
 c
 c     ############################################################
 c     ##                                                        ##
+c     ##  subroutine rdrow  --  read one row of a history file  ##
+c     ##                                                        ##
+c     ############################################################
+c
+c
+c     "rdrow" reads the integers and then the real values at the start
+c     of a row of a history file; a row with the exact layout it was
+c     written with is read by a fixed format, which is much faster
+c     than the free-format read used for any other row
+c
+c     note each field must end in its last column, with a blank
+c     starting the next field and nothing after the last one, since a
+c     fixed format ignores blanks inside a field and reads parts of
+c     numbers from fields that are shifted; the format must use zero
+c     decimal places, so that a number without a decimal point has
+c     the value it shows
+c
+c     variables and parameters:
+c
+c     record   text of the row
+c     nfield   number of fields in a row as written
+c     iend     last column of each field
+c     form     fixed format to read the values
+c     ni       number of integers to read
+c     nr       number of real values to read
+c     ival     values of the integers
+c     rval     values of the real numbers
+c     ok       false if the row could not be read
+c
+c
+      subroutine rdrow (record,nfield,iend,form,ni,nr,ival,rval,ok)
+      implicit none
+      integer i,k,nfield
+      integer ni,nr
+      integer iend(*)
+      integer ival(*)
+      real*8 rval(*)
+      logical ok
+      character*(*) record
+      character*(*) form
+c
+c
+c     use the fixed format if the row has the layout as written
+c
+      ok = .true.
+      if (len_trim(record) .ne. iend(nfield))  goto 10
+      do i = 1, nfield-1
+         k = iend(i)
+         if (record(k:k).eq.' ' .or. record(k+1:k+1).ne.' ')  goto 10
+      end do
+      read (record,form,err=10,end=10)  (ival(i),i=1,ni),
+     &                                  (rval(i),i=1,nr)
+      return
+c
+c     otherwise use a free-format read
+c
+   10 continue
+      read (record,*,err=20,end=20)  (ival(i),i=1,ni),(rval(i),i=1,nr)
+      return
+   20 continue
+      ok = .false.
+      return
+      end
+c
+c
+c     ############################################################
+c     ##                                                        ##
 c     ##  subroutine setlmdaphase -- split the sample interval  ##
 c     ##                                                        ##
 c     ############################################################
@@ -2925,11 +2992,11 @@ c
          lmda1 = dble(ilmda1-1) * wlmda
          fl0 = fprof(ilmda0)
          fl1 = fprof(ilmda1)
-         slope = (fl1-fl0) / wlmda
 c
 c     integrate only to lambda if it lies inside this interval
 c
          if (lmda .lt. lmda1) then
+            slope = (fl1-fl0) / wlmda
             x = lmda - lmda0
             eflmda = eflmda + fl0*x + 0.5d0*slope*x*x
             dfdl = fl0 + slope*x

@@ -244,11 +244,10 @@ c
          call fatal
       end if
 c
-c     an ost history uses the fused kernel updates of dynamics, and
-c     its kernels are built once, row by row, by "ostseries"
+c     only the rows are read here, since the kernels of an ost
+c     history are built once, row by row, by "ostseries"
 c
       if (use_ost) then
-         fastkernel = .true.
          call rdosthist (ihis,histfile)
          call ostkey
       else if (use_meta) then
@@ -385,37 +384,6 @@ c
 c
 c
       bootdraw = min(nblk,int(dble(nblk)*random())+1)
-      return
-      end
-c
-c
-c     ###########################################################
-c     ##                                                       ##
-c     ##  subroutine bootblock  --  find one block of samples  ##
-c     ##                                                       ##
-c     ###########################################################
-c
-c
-c     "bootblock" finds the first and last sample "lo" and "hi" of
-c     block "i" when "n" samples are split into "nblk" contiguous
-c     blocks of nearly equal size, where "nblk" is at most "n"
-c
-c     note block i ends at sample i*n/nblk, which is found in a form
-c     that cannot overflow for any number of samples and blocks
-c
-c
-      subroutine bootblock (n,nblk,i,lo,hi)
-      implicit none
-      integer n,nblk,i
-      integer lo,hi
-      integer nq
-      integer*8 nr
-c
-c
-      nq = n / nblk
-      nr = mod(n,nblk)
-      lo = (i-1)*nq + int((i-1)*nr/nblk) + 1
-      hi = i*nq + int(i*nr/nblk)
       return
       end
 c
@@ -951,9 +919,13 @@ c
       use ost
       implicit none
       integer iunit
-      integer ihist
+      integer i,j,ihist
       integer nsave
-      integer step
+      real*8, allocatable :: gwt(:,:)
+      real*8, allocatable :: gfsum(:)
+      real*8, allocatable :: gwsum(:)
+      logical inrange
+      character*20 text(7)
 c
 c
 c     write a column header for the history table
@@ -970,17 +942,38 @@ c
 c     rebuild the kernels and both mean forces cumulatively over
 c     the saved history, which also sets the free energy estimates
 c
+      allocate (gwt(nlmda,nflmda))
+      allocate (gfsum(nlmda))
+      allocate (gwsum(nlmda))
+      do i = 1, nlmda
+         gfsum(i) = 0.0d0
+         gwsum(i) = 0.0d0
+         do j = 1, nflmda
+            gwt(i,j) = 1.0d0
+         end do
+      end do
+      inrange = .true.
       nlmdahist = 0
       call clearkernels
       do ihist = 1, nsave
          nlmdahist = ihist
-         call addosthist (ihist)
-         step = lmdaihist(ihist)
-         write (iunit,30)  ihist,step,lmdalhist(ihist),lmdafhist(ihist),
-     &      deltagkernel,deltagsample,osthhist(ihist),ostwlhist(ihist),
-     &      ostwfhist(ihist)
-   30    format (i7,i12,1p,7d20.10)
+         call addfsample (ihist)
+         if (inrange)  call addkernelseq (ihist,gwt,gfsum,gwsum,inrange)
+         if (.not. inrange)  call addkernelhist (ihist,.true.)
+         call ostmeanforce
+         call numexp (lmdalhist(ihist),10,text(1))
+         call numexp (lmdafhist(ihist),10,text(2))
+         call numexp (deltagkernel,10,text(3))
+         call numexp (deltagsample,10,text(4))
+         call numexp (osthhist(ihist),10,text(5))
+         call numexp (ostwlhist(ihist),10,text(6))
+         call numexp (ostwfhist(ihist),10,text(7))
+         write (iunit,30)  ihist,lmdaihist(ihist),text
+   30    format (i7,i12,7a20)
       end do
+      deallocate (gwt)
+      deallocate (gfsum)
+      deallocate (gwsum)
       return
       end
 c
@@ -1088,6 +1081,9 @@ c
       real*8 flstart
       real*8 flmda
       real*8 lambda
+      character*24 ltext
+      character*22 gtext
+      character*22, allocatable :: ftext(:)
 c
 c
 c     get the flambda origin of the grid
@@ -1109,15 +1105,21 @@ c
    30 format (/,' OST g Kernel Grid :',
      &        //,1x,'iLambda',7x,'iFLambda',6x,'Lambda',
      &           16x,'FLambda',15x,'gKernel',/)
+      allocate (ftext(nflmda))
+      do iflmda = 1, nflmda
+         flmda = dble(iflmda-fli0) * wflmda
+         call numexp (flmda,12,ftext(iflmda))
+      end do
       do ilmda = 1, nlmda
          lambda = dble(ilmda-1) * wlmda
+         call numexp (lambda,12,ltext)
          do iflmda = 1, nflmda
-            flmda = dble(iflmda-fli0) * wflmda
-            write (iunit,40)  ilmda,iflmda,lambda,flmda,
-     &                       gkernel(ilmda,iflmda)
-   40       format (i8,i15,1p,d24.12,2d22.12)
+            call numexp (gkernel(ilmda,iflmda),12,gtext)
+            write (iunit,40)  ilmda,iflmda,ltext,ftext(iflmda),gtext
+   40       format (i8,i15,a24,2a22)
          end do
       end do
+      deallocate (ftext)
       return
       end
 c
@@ -1244,6 +1246,7 @@ c
       integer nsave
       real*8 metadeltag
       real*8 freeeng
+      character*20 text(4)
 c
 c
 c     write a column header for the history table
@@ -1267,9 +1270,12 @@ c
          nmetahist = ihist
          call addmetagrid (ihist)
          freeeng = metadeltag()
-         write (iunit,30)  ihist,metaihist(ihist),metalhist(ihist),
-     &                     freeeng,metahhist(ihist),metawhist(ihist)
-   30    format (i7,i12,1p,4d20.10)
+         call numexp (metalhist(ihist),10,text(1))
+         call numexp (freeeng,10,text(2))
+         call numexp (metahhist(ihist),10,text(3))
+         call numexp (metawhist(ihist),10,text(4))
+         write (iunit,30)  ihist,metaihist(ihist),text
+   30    format (i7,i12,4a20)
       end do
 c
 c     restore the full saved history free energy
@@ -1458,6 +1464,7 @@ c
       integer ihist
       real*8 efreetot
       real*8 freeeng
+      character*20 text(3)
 c
 c
 c     write a column header for the sample table
@@ -1479,9 +1486,11 @@ c
       do ihist = 1, nlmdahist
          call addabfhist (ihist)
          freeeng = efreetot()
-         write (iunit,30)  ihist,lmdaihist(ihist),lmdalhist(ihist),
-     &                    lmdafhist(ihist),freeeng
-   30    format (i7,i12,1p,3d20.10)
+         call numexp (lmdalhist(ihist),10,text(1))
+         call numexp (lmdafhist(ihist),10,text(2))
+         call numexp (freeeng,10,text(3))
+         write (iunit,30)  ihist,lmdaihist(ihist),text
+   30    format (i7,i12,3a20)
       end do
 c
 c     keep the free energy of the full saved history
@@ -1580,19 +1589,21 @@ c
       integer nsamp,nwin,nwhead
       integer npair,norphan
       integer nvol,nzero,izero
-      integer nbst,nbstin,nsmax
+      integer nbst,nbstin
       integer na,nb,iw,istat
-      integer kt,maxiter,ifree
+      integer ifree
       integer ntota,ntotb
-      integer npboot,nwork
+      integer npboot,defbst
+      parameter (defbst=10000)
       integer ntf,ntc,nlist
-      integer nblkin,nblk
-      integer iblk,lo,hi
-      integer barnbst
-      integer bootdraw
+      integer nblkin
       integer freeunit
       integer trimtext
       integer nboot(2)
+      integer nfield
+      integer iend(5)
+      integer ival(1)
+      real*8 rval(4)
       integer, allocatable :: rstep(:)
       integer, allocatable :: sfirst(:)
       integer, allocatable :: slast(:)
@@ -1600,11 +1611,8 @@ c
       integer, allocatable :: wsel(:)
       integer, allocatable :: woff(:)
       integer, allocatable :: wsamp(:)
-      integer, allocatable :: draw(:)
       integer, allocatable :: mapa(:)
       integer, allocatable :: mapb(:)
-      integer, allocatable :: ia(:)
-      integer, allocatable :: ib(:)
       integer, allocatable :: pstat(:)
       integer, allocatable :: pna(:)
       integer, allocatable :: pnb(:)
@@ -1617,14 +1625,11 @@ c
       integer, allocatable :: plist(:)
       real*8 temp,tol
       real*8 patm,pres,rt
-      real*8 u0,u1,v0,v1
+      real*8 u0,u1
       real*8 lfirst,lsecond
       real*8 cumul
       real*8 barsd,hdir,tds
-      real*8 cfore,cback
-      real*8 hfore,hback
-      real*8 ctrial,htrial
-      real*8 sum(4),val(5)
+      real*8 sum(4)
       real*8 tsum(5),tsum2(5)
       real*8 dgfep(4),dgbar(4)
       real*8 sdu(2),uave(4)
@@ -1639,20 +1644,13 @@ c
       real*8, allocatable :: rvol(:)
       real*8, allocatable :: slmda(:)
       real*8, allocatable :: wlmda(:)
+      real*8, allocatable :: hsamp(:)
       real*8, allocatable :: pa0(:)
       real*8, allocatable :: pa1(:)
       real*8, allocatable :: pva(:)
       real*8, allocatable :: pb0(:)
       real*8, allocatable :: pb1(:)
       real*8, allocatable :: pvb(:)
-      real*8, allocatable :: wa(:)
-      real*8, allocatable :: hwa(:)
-      real*8, allocatable :: ea(:)
-      real*8, allocatable :: wb(:)
-      real*8, allocatable :: hwb(:)
-      real*8, allocatable :: eb(:)
-      real*8, allocatable :: pxa(:)
-      real*8, allocatable :: pxb(:)
       real*8, allocatable :: pcref(:)
       real*8, allocatable :: pfep(:,:)
       real*8, allocatable :: pbar(:,:)
@@ -1662,12 +1660,13 @@ c
       logical header
       logical found,totals
       logical hasvol,usevol
-      logical allf,allc,tconv
+      logical ok
       logical avail
       character*240 record
       character*240 freefile
       character*(*) fepfile
       character*80 line
+      data iend  / 11, 25, 39, 59, 77 /
 c
 c
 c     get any requested number of bootstrap trials and blocks
@@ -1745,24 +1744,28 @@ c
       if (index(record,'Sim Lambda') .eq. 0)  goto 130
       m = 0
       n = 0
+      nfield = 4
+      if (hasvol)  nfield = 5
+      rval(4) = 0.0d0
   150 continue
       read (ifep,160,err=180,end=180)  record
   160 format (a240)
       if (record .eq. ' ')  goto 150
       m = m + 1
-      rvol(m) = 0.0d0
-      if (hasvol) then
-         if (m.eq.nrow .and. trimtext(record).lt.77)  goto 180
-         read (record,*,err=170,end=170)  rstep(m),rsim(m),rtrl(m),
-     &                                    rene(m),rvol(m)
-      else
-         if (m.eq.nrow .and. trimtext(record).lt.59)  goto 180
-         read (record,*,err=170,end=170)  rstep(m),rsim(m),rtrl(m),
-     &                                    rene(m)
+      if (m .eq. nrow) then
+         if (trimtext(record) .lt. iend(nfield))  goto 180
       end if
-      n = m
-      goto 150
-  170 continue
+      call rdrow (record,nfield,iend,'(i11,2f14.0,f20.0,f18.0)',1,
+     &            nfield-1,ival,rval,ok)
+      if (ok) then
+         rstep(m) = ival(1)
+         rsim(m) = rval(1)
+         rtrl(m) = rval(2)
+         rene(m) = rval(3)
+         rvol(m) = rval(4)
+         n = m
+         goto 150
+      end if
       if (m .lt. nrow) then
          write (iout,175)  record(1:trimtext(record))
   175    format (/,' FEPCALC  --  Unreadable Record in the FEP File :',
@@ -1875,15 +1878,11 @@ c
       call grouplmdawin (nsamp,slmda,tol,nwin,wlmda,swin,wsel,
      &                   woff,wsamp)
       deallocate (slmda)
-      nsmax = 0
-      do i = 1, nwin
-         nsmax = max(nsmax,wsel(i))
-      end do
 c
 c     perform dynamic allocation of some local arrays
 c
       n = max(1,woff(nwin+1))
-      allocate (draw(n))
+      allocate (hsamp(n))
       allocate (mapa(n))
       allocate (mapb(n))
       allocate (pa0(n))
@@ -1892,15 +1891,6 @@ c
       allocate (pb0(n))
       allocate (pb1(n))
       allocate (pvb(n))
-      allocate (wa(n))
-      allocate (hwa(n))
-      allocate (ea(n))
-      allocate (wb(n))
-      allocate (hwb(n))
-      allocate (eb(n))
-      n = max(1,nsmax)
-      allocate (ia(n))
-      allocate (ib(n))
       allocate (pstat(npair))
       allocate (pna(npair))
       allocate (pnb(npair))
@@ -1915,8 +1905,6 @@ c
       allocate (pbar(4,npair))
       allocate (psdu(2,npair))
       allocate (phs(3,npair))
-      allocate (pxa(npair))
-      allocate (pxb(npair))
       allocate (pcref(npair))
       allocate (psum(8,npair))
 c
@@ -1926,9 +1914,12 @@ c     at window "iw+1", and a sample of window "iw+1" gives a state 1
 c     frame if it has the energy at window "iw"; then find the free
 c     energy values from all of the frames of each pair
 c
+      do m = 1, woff(nwin+1)
+         i = sfirst(wsamp(m))
+         hsamp(m) = rene(i) + pres*rvol(i)
+      end do
       rt = gasconst * temp
       npboot = 0
-      nwork = 0
       ntota = 0
       ntotb = 0
       do iw = 1, npair
@@ -1939,7 +1930,6 @@ c
          pskip(iw) = 0
          do m = 1, wsel(iw)
             i = wsamp(woff(iw)+m)
-            mapa(woff(iw)+m) = 0
             j = 0
             do k = sfirst(i)+1, slast(i)
                if (j.eq.0 .and. abs(rtrl(k)-wlmda(iw+1)).lt.tol)  j = k
@@ -1950,14 +1940,13 @@ c
                pa1(ntota+na) = rene(j)
                pva(ntota+na) = 0.0d0
                if (usevol)  pva(ntota+na) = rvol(sfirst(i))
-               mapa(woff(iw)+m) = na
             else
                pskip(iw) = pskip(iw) + 1
             end if
+            mapa(woff(iw)+m) = na
          end do
          do m = 1, wsel(iw+1)
             i = wsamp(woff(iw+1)+m)
-            mapb(woff(iw+1)+m) = 0
             j = 0
             do k = sfirst(i)+1, slast(i)
                if (j.eq.0 .and. abs(rtrl(k)-wlmda(iw)).lt.tol)  j = k
@@ -1968,10 +1957,10 @@ c
                pb0(ntotb+nb) = rene(j)
                pvb(ntotb+nb) = 0.0d0
                if (usevol)  pvb(ntotb+nb) = rvol(sfirst(i))
-               mapb(woff(iw+1)+m) = nb
             else
                pskip(iw) = pskip(iw) + 1
             end if
+            mapb(woff(iw+1)+m) = nb
          end do
          ntota = ntota + na
          ntotb = ntotb + nb
@@ -1995,152 +1984,25 @@ c
             phs(1,iw) = hbar(1)
             phs(3,iw) = hbar(3)
             pcref(iw) = 0.0d0
-            if (istat .eq. 0)  pcref(iw) = dgbar(1)
-            call bootprep (na,nb,pa0(k),pa1(k),pb0(j),pb1(j),pva(k),
-     &                     pvb(j),rt,rt,pres,pcref(iw),pxa(iw),pxb(iw),
-     &                     wa(k),hwa(k),wb(j),hwb(j),ea(k),eb(j))
             if (istat .eq. 0) then
+               pcref(iw) = dgbar(1)
                npboot = npboot + 1
-               nwork = nwork + na + nb
             end if
          end if
       end do
 c
 c     set the number of bootstrap trials, shared by all of the pairs,
-c     from the frames of the pairs used in each trial, with no trials
-c     if no pair has a BAR free energy
+c     with no trials if no pair has a BAR free energy
 c
       nbst = nbstin
-      if (nbst .eq. 0)  nbst = barnbst (nwork)
+      if (nbst .eq. 0)  nbst = defbst
       if (npboot .eq. 0)  nbst = 0
-      maxiter = 100
 c
-c     apply the estimators of every pair to bootstrap trials that
-c     resample the samples of each window once, so that the totals
-c     over the pairs include the correlation between pairs sharing a
-c     window; contiguous blocks of samples are drawn until there are
-c     as many samples as in the window, with the last block cut short
-c     if needed; each BAR trial starts from the BAR value of its pair
+c     apply the estimators of every pair to the bootstrap trials
 c
-      do iw = 1, npair
-         do k = 1, 8
-            psum(k,iw) = 0.0d0
-         end do
-         pconv(iw) = 0
-         ptry(iw) = 0
-      end do
-      do k = 1, 5
-         tsum(k) = 0.0d0
-         tsum2(k) = 0.0d0
-      end do
-      ntf = 0
-      ntc = 0
-      do kt = 1, nbst
-         do iw = 1, nwin
-            nblk = min(nblkin,wsel(iw))
-            m = 0
-            do while (m .lt. wsel(iw))
-               iblk = bootdraw (nblk)
-               call bootblock (wsel(iw),nblk,iblk,lo,hi)
-               do i = lo, min(hi,lo+wsel(iw)-m-1)
-                  m = m + 1
-                  draw(woff(iw)+m) = i
-               end do
-            end do
-         end do
-         allf = .true.
-         allc = .true.
-         do k = 1, 5
-            val(k) = 0.0d0
-         end do
-         do iw = 1, npair
-            if (pstat(iw) .ne. 0)  goto 230
-            na = 0
-            do m = 1, wsel(iw)
-               j = mapa(woff(iw)+draw(woff(iw)+m))
-               if (j .ne. 0) then
-                  na = na + 1
-                  ia(na) = j
-               end if
-            end do
-            nb = 0
-            do m = 1, wsel(iw+1)
-               j = mapb(woff(iw+1)+draw(woff(iw+1)+m))
-               if (j .ne. 0) then
-                  nb = nb + 1
-                  ib(nb) = j
-               end if
-            end do
-            if (na.eq.0 .or. nb.eq.0) then
-               allf = .false.
-               allc = .false.
-               goto 230
-            end if
-            k = paoff(iw) + 1
-            j = pboff(iw) + 1
-            call bootfep (na,ia,pa0(k),pa1(k),pva(k),wa(k),hwa(k),
-     &                    pxa(iw),rt,pres,cfore,hfore,u0,v0)
-            call bootfep (nb,ib,pb1(j),pb0(j),pvb(j),wb(j),hwb(j),
-     &                    pxb(iw),rt,pres,cback,hback,u1,v1)
-            cback = -cback
-            ptry(iw) = ptry(iw) + 1
-            psum(1,iw) = psum(1,iw) + cfore
-            psum(2,iw) = psum(2,iw) + cfore*cfore
-            psum(3,iw) = psum(3,iw) + cback
-            psum(4,iw) = psum(4,iw) + cback*cback
-            val(1) = val(1) + cfore
-            val(2) = val(2) + cback
-            call bootiter (na,ia,nb,ib,ea(k),eb(j),pcref(iw),rt,rt,
-     &                     pbar(1,iw),maxiter,ctrial,tconv)
-            if (tconv) then
-               call boothbar (na,ia,nb,ib,pa0(k),pa1(k),pb0(j),pb1(j),
-     &                        pva(k),pvb(j),ea(k),eb(j),pcref(iw),rt,
-     &                        rt,pres,ctrial,htrial)
-               pconv(iw) = pconv(iw) + 1
-               psum(5,iw) = psum(5,iw) + ctrial
-               psum(6,iw) = psum(6,iw) + ctrial*ctrial
-               psum(7,iw) = psum(7,iw) + htrial
-               psum(8,iw) = psum(8,iw) + htrial*htrial
-               val(3) = val(3) + ctrial
-               val(4) = val(4) + htrial
-            else
-               allc = .false.
-            end if
-  230       continue
-         end do
-c
-c     the direct enthalpy uses the same samples of the end windows
-c
-         if (wsel(1).gt.0 .and. wsel(nwin).gt.0) then
-            u0 = 0.0d0
-            do m = 1, wsel(1)
-               i = wsamp(woff(1)+draw(woff(1)+m))
-               u0 = u0 + rene(sfirst(i)) + pres*rvol(sfirst(i))
-            end do
-            u1 = 0.0d0
-            do m = 1, wsel(nwin)
-               i = wsamp(woff(nwin)+draw(woff(nwin)+m))
-               u1 = u1 + rene(sfirst(i)) + pres*rvol(sfirst(i))
-            end do
-            val(5) = u1/dble(wsel(nwin)) - u0/dble(wsel(1))
-            tsum(5) = tsum(5) + val(5)
-            tsum2(5) = tsum2(5) + val(5)*val(5)
-         end if
-         if (allf) then
-            ntf = ntf + 1
-            do k = 1, 2
-               tsum(k) = tsum(k) + val(k)
-               tsum2(k) = tsum2(k) + val(k)*val(k)
-            end do
-         end if
-         if (allc) then
-            ntc = ntc + 1
-            do k = 3, 4
-               tsum(k) = tsum(k) + val(k)
-               tsum2(k) = tsum2(k) + val(k)*val(k)
-            end do
-         end if
-      end do
+      call fepboot (nbst,nblkin,nwin,wsel,woff,hsamp,mapa,mapb,pstat,
+     &              paoff,pboff,pna,pnb,pa0,pa1,pb0,pb1,pva,pvb,pcref,
+     &              pbar,rt,pres,psum,ptry,pconv,tsum,tsum2,ntf,ntc)
 c
 c     find the bootstrap errors of each pair
 c
@@ -2375,13 +2237,11 @@ c     and sum the BAR enthalpy and entropy over the pairs
 c
          u0 = 0.0d0
          do m = 1, wsel(1)
-            i = wsamp(woff(1)+m)
-            u0 = u0 + rene(sfirst(i)) + pres*rvol(sfirst(i))
+            u0 = u0 + hsamp(woff(1)+m)
          end do
          u1 = 0.0d0
          do m = 1, wsel(nwin)
-            i = wsamp(woff(nwin)+m)
-            u1 = u1 + rene(sfirst(i)) + pres*rvol(sfirst(i))
+            u1 = u1 + hsamp(woff(nwin)+m)
          end do
          hdir = u1/dble(wsel(nwin)) - u0/dble(wsel(1))
          write (ifree,670)
@@ -2426,7 +2286,7 @@ c
       deallocate (wsel)
       deallocate (woff)
       deallocate (wsamp)
-      deallocate (draw)
+      deallocate (hsamp)
       deallocate (mapa)
       deallocate (mapb)
       deallocate (pa0)
@@ -2435,14 +2295,6 @@ c
       deallocate (pb0)
       deallocate (pb1)
       deallocate (pvb)
-      deallocate (wa)
-      deallocate (hwa)
-      deallocate (ea)
-      deallocate (wb)
-      deallocate (hwb)
-      deallocate (eb)
-      deallocate (ia)
-      deallocate (ib)
       deallocate (pstat)
       deallocate (pna)
       deallocate (pnb)
@@ -2457,10 +2309,431 @@ c
       deallocate (pbar)
       deallocate (psdu)
       deallocate (phs)
-      deallocate (pxa)
-      deallocate (pxb)
       deallocate (pcref)
       deallocate (psum)
+      return
+      end
+c
+c
+c     ###############################################################
+c     ##                                                           ##
+c     ##  subroutine fepboot  --  bootstrap trials of FEP windows  ##
+c     ##                                                           ##
+c     ###############################################################
+c
+c
+c     "fepboot" applies the FEP, BAR and enthalpy estimators of every
+c     window pair to bootstrap trials that resample the samples of
+c     each window once, so that the totals over the pairs include the
+c     correlation between pairs sharing a window; contiguous blocks
+c     of samples are drawn until there are as many samples as in the
+c     window, with the last block cut short if needed; each BAR trial
+c     starts from the BAR value of its pair
+c
+c     note a trial uses the sums over each block as found once by
+c     "boottab", unless the blocks are so small that this saves no
+c     time or "bootbar" cannot use the sums, where the estimators are
+c     applied to a list of the frames in the trial
+c
+c     variables and parameters:
+c
+c     nbst     number of bootstrap trials
+c     nblkin   number of blocks in each window
+c     nwin     number of lambda windows
+c     wsel     number of samples in each window
+c     woff     samples of window k follow element woff(k) of arrays
+c     hsamp    enthalpy of each sample in its own window
+c     mapa     state 0 frames among the samples of a window so far
+c     mapb     state 1 frames among the samples of a window so far
+c     pstat    zero for each pair with a BAR free energy
+c     paoff    state 0 frames of pair k follow element paoff(k)
+c     pboff    state 1 frames of pair k follow element pboff(k)
+c     pna      number of state 0 frames of each pair
+c     pnb      number of state 1 frames of each pair
+c     pa0      energies of state 0 frames under state 0
+c     pa1      energies of state 0 frames under state 1
+c     pb0      energies of state 1 frames under state 0
+c     pb1      energies of state 1 frames under state 1
+c     pva      volumes of state 0 frames, or zero if not used
+c     pvb      volumes of state 1 frames, or zero if not used
+c     pcref    reference free energy of each pair
+c     pbar     BAR free energy of each pair, as its first element
+c     rt       gas constant times the temperature
+c     pres     pressure in kcal/mol/Ang**3
+c     psum     sums over the trials of each pair of the value and its
+c                square for forward FEP, backward FEP, BAR and the
+c                BAR enthalpy
+c     ptry     number of trials with frames in both states of a pair
+c     pconv    number of converged BAR trials of each pair
+c     tsum     sums over the trials of the total forward FEP, backward
+c                FEP, BAR, BAR enthalpy and direct enthalpy
+c     tsum2    sums over the trials of the squares of these totals
+c     ntf      number of trials in the FEP totals
+c     ntc      number of trials in the BAR totals
+c
+c
+      subroutine fepboot (nbst,nblkin,nwin,wsel,woff,hsamp,mapa,mapb,
+     &                    pstat,paoff,pboff,pna,pnb,pa0,pa1,pb0,pb1,
+     &                    pva,pvb,pcref,pbar,rt,pres,psum,ptry,pconv,
+     &                    tsum,tsum2,ntf,ntc)
+      implicit none
+      integer nnode,maxtab,maxiter
+      parameter (nnode=16)
+      parameter (maxtab=1000)
+      parameter (maxiter=100)
+      integer i,j,k,m,n
+      integer iw,jw,kt
+      integer nbst,nblkin,nblk
+      integer nwin,npair
+      integer na,nb,ntab
+      integer ia1,ia2,ib1,ib2
+      integer lo,hi
+      integer ntf,ntc
+      integer bootdraw
+      integer wsel(*)
+      integer woff(*)
+      integer mapa(*)
+      integer mapb(*)
+      integer pstat(*)
+      integer paoff(*)
+      integer pboff(*)
+      integer pna(*)
+      integer pnb(*)
+      integer ptry(*)
+      integer pconv(*)
+      integer, allocatable :: ia(:)
+      integer, allocatable :: ib(:)
+      integer, allocatable :: nblkw(:)
+      integer, allocatable :: ndraw(:)
+      integer, allocatable :: icut(:)
+      integer, allocatable :: ncut(:)
+      integer, allocatable :: boffa(:,:)
+      integer, allocatable :: boffb(:,:)
+      real*8 rt,pres
+      real*8 s0,hend
+      real*8 adda,addb
+      real*8 cfore,cback
+      real*8 hfore,hback
+      real*8 ctrial,htrial
+      real*8 uave,vave
+      real*8 val(5)
+      real*8 suma(2),sumb(2)
+      real*8 node(nnode)
+      real*8 wnode(nnode)
+      real*8 taba(nnode,4)
+      real*8 tabb(nnode,4)
+      real*8 hsamp(*)
+      real*8 pa0(*),pa1(*)
+      real*8 pb0(*),pb1(*)
+      real*8 pva(*),pvb(*)
+      real*8 pcref(*)
+      real*8 pbar(4,*)
+      real*8 psum(8,*)
+      real*8 tsum(5),tsum2(5)
+      real*8, allocatable :: pxa(:)
+      real*8, allocatable :: pxb(:)
+      real*8, allocatable :: wa(:)
+      real*8, allocatable :: hwa(:)
+      real*8, allocatable :: ea(:)
+      real*8, allocatable :: wb(:)
+      real*8, allocatable :: hwb(:)
+      real*8, allocatable :: eb(:)
+      real*8, allocatable :: hblk(:)
+      real*8, allocatable :: bsuma(:,:,:)
+      real*8, allocatable :: bsumb(:,:,:)
+      real*8, allocatable :: btaba(:,:,:,:)
+      real*8, allocatable :: btabb(:,:,:,:)
+      logical allf,allc
+      logical conv,ok
+      logical, allocatable :: usetab(:)
+c
+c
+c     zero out the sums over the trials
+c
+      npair = nwin - 1
+      do iw = 1, npair
+         do k = 1, 8
+            psum(k,iw) = 0.0d0
+         end do
+         ptry(iw) = 0
+         pconv(iw) = 0
+      end do
+      do k = 1, 5
+         tsum(k) = 0.0d0
+         tsum2(k) = 0.0d0
+      end do
+      ntf = 0
+      ntc = 0
+      if (nbst .eq. 0)  return
+c
+c     find the number of blocks in each window, the pairs with enough
+c     samples in each block to use sums over the blocks, and the
+c     largest number of blocks those pairs have
+c
+      allocate (nblkw(nwin))
+      allocate (usetab(npair))
+      do iw = 1, nwin
+         nblkw(iw) = min(nblkin,wsel(iw))
+      end do
+      ntab = 0
+      do iw = 1, npair
+         n = max(nblkw(iw),nblkw(iw+1))
+         usetab(iw) = (pstat(iw).eq.0 .and. n.le.maxtab .and.
+     &                    nnode*n.le.min(wsel(iw),wsel(iw+1)))
+         if (usetab(iw))  ntab = max(ntab,n)
+      end do
+c
+c     perform dynamic allocation of some local arrays
+c
+      n = 1
+      do iw = 1, nwin
+         n = max(n,wsel(iw))
+      end do
+      allocate (ia(n))
+      allocate (ib(n))
+      allocate (icut(nwin))
+      allocate (ncut(nwin))
+      n = max(1,woff(nwin+1))
+      allocate (ndraw(n))
+      allocate (hblk(n))
+      allocate (wa(n))
+      allocate (hwa(n))
+      allocate (ea(n))
+      allocate (wb(n))
+      allocate (hwb(n))
+      allocate (eb(n))
+      allocate (pxa(npair))
+      allocate (pxb(npair))
+      allocate (boffa(ntab+1,npair))
+      allocate (boffb(ntab+1,npair))
+      allocate (bsuma(2,ntab,npair))
+      allocate (bsumb(2,ntab,npair))
+      allocate (btaba(nnode,4,ntab,npair))
+      allocate (btabb(nnode,4,ntab,npair))
+c
+c     find the terms of each frame, then sum them over each block
+c
+      call bootcheb (nnode,node,wnode)
+      do iw = 1, npair
+         i = paoff(iw) + 1
+         j = pboff(iw) + 1
+         if (pstat(iw) .eq. 0) then
+            call bootprep (pna(iw),pnb(iw),pa0(i),pa1(i),pb0(j),pb1(j),
+     &                     pva(i),pvb(j),rt,rt,pres,pcref(iw),pxa(iw),
+     &                     pxb(iw),wa(i),hwa(i),wb(j),hwb(j),ea(i),
+     &                     eb(j))
+         end if
+         if (usetab(iw)) then
+            s0 = log(dble(pnb(iw))/dble(pna(iw)))
+            nblk = nblkw(iw)
+            call bootoff (wsel(iw),nblk,mapa(woff(iw)+1),boffa(1,iw))
+            call boottab (nnode,node,-1.0d0,s0,nblk,boffa(1,iw),pa0(i),
+     &                    pa1(i),pva(i),wa(i),ea(i),pres,
+     &                    bsuma(1,1,iw),btaba(1,1,1,iw))
+            nblk = nblkw(iw+1)
+            call bootoff (wsel(iw+1),nblk,mapb(woff(iw+1)+1),
+     &                    boffb(1,iw))
+            call boottab (nnode,node,1.0d0,s0,nblk,boffb(1,iw),pb1(j),
+     &                    pb0(j),pvb(j),wb(j),eb(j),pres,
+     &                    bsumb(1,1,iw),btabb(1,1,1,iw))
+         end if
+      end do
+c
+c     sum the enthalpy of each block of the two end windows
+c
+      do iw = 1, nwin, nwin-1
+         nblk = nblkw(iw)
+         do k = 1, nblk
+            call bootblock (wsel(iw),nblk,k,lo,hi)
+            hblk(woff(iw)+k) = 0.0d0
+            do i = woff(iw)+lo, woff(iw)+hi
+               hblk(woff(iw)+k) = hblk(woff(iw)+k) + hsamp(i)
+            end do
+         end do
+      end do
+c
+c     draw the blocks of every window for the next trial, and count
+c     how many times each is used whole; "ncut" samples are used of
+c     a last block that is cut short
+c
+      do kt = 1, nbst
+         do iw = 1, nwin
+            nblk = nblkw(iw)
+            do k = woff(iw)+1, woff(iw)+nblk
+               ndraw(k) = 0
+            end do
+            icut(iw) = 0
+            ncut(iw) = 0
+            m = wsel(iw)
+            do while (m .gt. 0)
+               k = bootdraw (nblk)
+               call bootblock (wsel(iw),nblk,k,lo,hi)
+               n = hi - lo + 1
+               if (n .le. m) then
+                  ndraw(woff(iw)+k) = ndraw(woff(iw)+k) + 1
+               else
+                  icut(iw) = k
+                  ncut(iw) = m
+               end if
+               m = m - n
+            end do
+         end do
+         allf = .true.
+         allc = .true.
+         do k = 1, 5
+            val(k) = 0.0d0
+         end do
+         do iw = 1, npair
+            if (pstat(iw) .ne. 0)  goto 10
+            jw = iw + 1
+            i = paoff(iw) + 1
+            j = pboff(iw) + 1
+c
+c     apply the estimators to the sums over the blocks drawn
+c
+            ok = usetab(iw)
+            if (ok) then
+               call bootncut (wsel(iw),nblkw(iw),icut(iw),ncut(iw),
+     &                        mapa(woff(iw)+1),n)
+               call bootpick (nnode,nblkw(iw),boffa(1,iw),
+     &                        ndraw(woff(iw)+1),icut(iw),n,pa0(i),
+     &                        pva(i),wa(i),pres,bsuma(1,1,iw),
+     &                        btaba(1,1,1,iw),na,ia1,ia2,adda,suma,
+     &                        taba,ok)
+            end if
+            if (ok) then
+               call bootncut (wsel(jw),nblkw(jw),icut(jw),ncut(jw),
+     &                        mapb(woff(jw)+1),n)
+               call bootpick (nnode,nblkw(jw),boffb(1,iw),
+     &                        ndraw(woff(jw)+1),icut(jw),n,pb1(j),
+     &                        pvb(j),wb(j),pres,bsumb(1,1,iw),
+     &                        btabb(1,1,1,iw),nb,ib1,ib2,addb,sumb,
+     &                        tabb,ok)
+            end if
+            if (ok) then
+               cfore = -rt * (pxa(iw)+log(suma(1)/dble(na)))
+               cback = rt * (pxb(iw)+log(sumb(1)/dble(nb)))
+               s0 = log(dble(pnb(iw))/dble(pna(iw)))
+               call bootbar (nnode,node,wnode,s0,na,nb,ia1,ia2,ib1,ib2,
+     &                       adda,addb,pa0(i),pa1(i),pb0(j),pb1(j),
+     &                       pva(i),pvb(j),ea(i),eb(j),suma(2),sumb(2),
+     &                       taba,tabb,pcref(iw),rt,pres,pbar(1,iw),
+     &                       maxiter,ctrial,htrial,conv,ok)
+            end if
+c
+c     or apply them to a list of the frames in the trial
+c
+            if (.not. ok) then
+               call bootlist (wsel(iw),nblkw(iw),ndraw(woff(iw)+1),
+     &                        icut(iw),ncut(iw),mapa(woff(iw)+1),
+     &                        na,ia)
+               call bootlist (wsel(jw),nblkw(jw),ndraw(woff(jw)+1),
+     &                        icut(jw),ncut(jw),mapb(woff(jw)+1),
+     &                        nb,ib)
+               if (na.eq.0 .or. nb.eq.0) then
+                  allf = .false.
+                  allc = .false.
+                  goto 10
+               end if
+               call bootfep (na,ia,pa0(i),pa1(i),pva(i),wa(i),hwa(i),
+     &                       pxa(iw),rt,pres,cfore,hfore,uave,vave)
+               call bootfep (nb,ib,pb1(j),pb0(j),pvb(j),wb(j),hwb(j),
+     &                       pxb(iw),rt,pres,cback,hback,uave,vave)
+               cback = -cback
+               call bootiter (na,ia,nb,ib,ea(i),eb(j),pcref(iw),rt,rt,
+     &                        pbar(1,iw),maxiter,ctrial,conv)
+               if (conv) then
+                  call boothbar (na,ia,nb,ib,pa0(i),pa1(i),pb0(j),
+     &                           pb1(j),pva(i),pvb(j),ea(i),eb(j),
+     &                           pcref(iw),rt,rt,pres,ctrial,htrial)
+               end if
+            end if
+c
+c     add the values of the pair to the sums over the trials
+c
+            ptry(iw) = ptry(iw) + 1
+            psum(1,iw) = psum(1,iw) + cfore
+            psum(2,iw) = psum(2,iw) + cfore*cfore
+            psum(3,iw) = psum(3,iw) + cback
+            psum(4,iw) = psum(4,iw) + cback*cback
+            val(1) = val(1) + cfore
+            val(2) = val(2) + cback
+            if (conv) then
+               pconv(iw) = pconv(iw) + 1
+               psum(5,iw) = psum(5,iw) + ctrial
+               psum(6,iw) = psum(6,iw) + ctrial*ctrial
+               psum(7,iw) = psum(7,iw) + htrial
+               psum(8,iw) = psum(8,iw) + htrial*htrial
+               val(3) = val(3) + ctrial
+               val(4) = val(4) + htrial
+            else
+               allc = .false.
+            end if
+   10       continue
+         end do
+c
+c     the direct enthalpy uses the same samples of the end windows;
+c     the second pass subtracts the value set by the first, which
+c     leaves the last window minus the first
+c
+         if (wsel(1).gt.0 .and. wsel(nwin).gt.0) then
+            do iw = 1, nwin, nwin-1
+               nblk = nblkw(iw)
+               hend = 0.0d0
+               do k = woff(iw)+1, woff(iw)+nblk
+                  hend = hend + dble(ndraw(k))*hblk(k)
+               end do
+               if (icut(iw) .ne. 0) then
+                  call bootblock (wsel(iw),nblk,icut(iw),lo,hi)
+                  do i = woff(iw)+lo, woff(iw)+lo+ncut(iw)-1
+                     hend = hend + hsamp(i)
+                  end do
+               end if
+               val(5) = hend/dble(wsel(iw)) - val(5)
+            end do
+            tsum(5) = tsum(5) + val(5)
+            tsum2(5) = tsum2(5) + val(5)*val(5)
+         end if
+         if (allf) then
+            ntf = ntf + 1
+            do k = 1, 2
+               tsum(k) = tsum(k) + val(k)
+               tsum2(k) = tsum2(k) + val(k)*val(k)
+            end do
+         end if
+         if (allc) then
+            ntc = ntc + 1
+            do k = 3, 4
+               tsum(k) = tsum(k) + val(k)
+               tsum2(k) = tsum2(k) + val(k)*val(k)
+            end do
+         end if
+      end do
+c
+c     perform deallocation of some local arrays
+c
+      deallocate (nblkw)
+      deallocate (usetab)
+      deallocate (ia)
+      deallocate (ib)
+      deallocate (icut)
+      deallocate (ncut)
+      deallocate (ndraw)
+      deallocate (hblk)
+      deallocate (wa)
+      deallocate (hwa)
+      deallocate (ea)
+      deallocate (wb)
+      deallocate (hwb)
+      deallocate (eb)
+      deallocate (pxa)
+      deallocate (pxb)
+      deallocate (boffa)
+      deallocate (boffb)
+      deallocate (bsuma)
+      deallocate (bsumb)
+      deallocate (btaba)
+      deallocate (btabb)
       return
       end
 c
@@ -2510,7 +2783,10 @@ c
       integer, allocatable :: woff(:)
       integer, allocatable :: wrow(:)
       integer, allocatable :: bcnt(:)
-      real*8 tol,lmda,dedl
+      integer iend(4)
+      integer ival(1)
+      real*8 rval(2)
+      real*8 tol
       real*8 cumul
       real*8 dg,dgvar,dgse
       real*8 bsum,bsum2
@@ -2526,9 +2802,11 @@ c
       real*8, allocatable :: wgt(:)
       logical header,avail
       logical span,totals
+      logical ok
       character*240 record
       character*240 freefile
       character*(*) tifile
+      data iend  / 9, 23, 43, 63 /
 c
 c
 c     get any requested number of bootstrap trials and blocks
@@ -2594,10 +2872,11 @@ c
          if (m .eq. nrow)  goto 100
          goto 110
       end if
-      read (record,*,err=110,end=110)  k,lmda,dedl
+      call rdrow (record,4,iend,'(i9,f14.0,e20.0)',1,2,ival,rval,ok)
+      if (.not. ok)  goto 110
       n = n + 1
-      rlmda(n) = lmda
-      rdedl(n) = dedl
+      rlmda(n) = rval(1)
+      rdedl(n) = rval(2)
       if (m .lt. nrow)  goto 80
       goto 100
   110 continue
@@ -3567,7 +3846,9 @@ c     ##########################################################
 c
 c
 c     "addlmdawin" appends the lambda value "lmda" to the list of
-c     windows unless it lies within "tol" of a window already listed
+c     windows unless it lies within "tol" of a window already listed;
+c     the newest windows are checked first, as the values come from a
+c     simulation that moves through the windows in order
 c
 c
       subroutine addlmdawin (lmda,tol,nwin,wl)
@@ -3577,7 +3858,7 @@ c
       real*8 wl(*)
 c
 c
-      do k = 1, nwin
+      do k = nwin, 1, -1
          if (abs(wl(k)-lmda) .lt. tol)  return
       end do
       nwin = nwin + 1
@@ -3644,15 +3925,23 @@ c
       real*8 wl(*)
 c
 c
-c     assign each value to its window and count those of each
+c     assign each value to its window and count those of each, where
+c     a value equal to the one before it is in the same window
 c
       do k = 1, nwin
          cnt(k) = 0
       end do
       do i = 1, n
+         if (i .gt. 1) then
+            if (vals(i) .eq. vals(i-1)) then
+               win(i) = win(i-1)
+               goto 10
+            end if
+         end if
          do k = 1, nwin
             if (abs(wl(k)-vals(i)) .lt. tol)  win(i) = k
          end do
+   10    continue
          cnt(win(i)) = cnt(win(i)) + 1
       end do
 c
