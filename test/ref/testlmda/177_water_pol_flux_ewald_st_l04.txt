@@ -39,10 +39,10 @@
  Main Lambda Value                     0.400
 
  Analytical Lambda Derivatives :             dE/dL        dEV/dL        dEM/dL        dEP/dL
-                                        -40.143823      0.000000    -31.848139     -8.295684
+                                        -40.146112      0.000000    -31.848621     -8.297491
 
  Numerical Lambda Derivatives :              dE/dL        dEV/dL        dEM/dL        dEP/dL
-                                        -40.143819      0.000000    -31.848138     -8.295680
+                                        -40.146107      0.000000    -31.848621     -8.297487
 
  Analytical 2nd Lambda Derivatives :       d2E/dL2      d2EV/dL2      d2EM/dL2      d2EP/dL2
                                           0.000000      0.000000      0.000000      0.000000

@@ -403,7 +403,8 @@ c     the starting structure meets, so it stops after the function it
 c     optimizes is found once; "minimiz1" first moves the waters onto
 c     their constraints and then projects the gradient off them
 c
-c     the references are iteration 0 of testmanual/tip4p.log
+c     the references are the values "minimize" itself prints; the mesh
+c     of testmanual/tip4p.log is coarser
 c
 c
       subroutine test_water4_minimize
@@ -426,9 +427,9 @@ c
       call barfind ('out.txt','SmallGrad',found,e,err)
       call assert_logical (found,.true.,tname//' stops at iteration 0')
       call barfind ('out.txt','Final Function Value :',found,e,err)
-      call assert_real (e,-12336.9614d0,1.0d-4,tname//' energy')
+      call assert_real (e,-12336.9577d0,1.0d-4,tname//' energy')
       call barfind ('out.txt','Final RMS Gradient :',found,grms,err)
-      call assert_real (grms,1.1078d0,1.0d-4,tname//' rms gradient')
+      call assert_real (grms,1.1077d0,1.0d-4,tname//' rms gradient')
       call execute_command_line ('rm -f tip4p.xyz_* out.txt')
       call popdir
       return

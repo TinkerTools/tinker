@@ -1,26 +1,26 @@
- Total Potential Energy :                -50.3485 kcal/mol
+ Total Potential Energy :                -50.3507 kcal/mol
 
  EngCnt  Van der Waals                            -0.0794                9
- EngCnt  Atomic Multipoles                       -48.8495               18
- EngCnt  Polarization                             -1.4195               17
+ EngCnt  Atomic Multipoles                       -48.8512               18
+ EngCnt  Polarization                             -1.4200               17
 
- Internal Virial Tensor :                   7.908        6.958       29.323
-                                            6.958       33.986      -21.345
-                                           29.323      -21.345       13.741
+ Internal Virial Tensor :                   7.901        6.956       29.324
+                                            6.956       33.988      -21.345
+                                           29.324      -21.345       13.737
 
  Cartesian Gradient Breakdown over Individual Atoms :
 
   Type      Atom              dE/dX       dE/dY       dE/dZ          Norm
 
- Anlyt         1           -10.2266      6.3892     -0.0298       12.0584
- Anlyt         2             6.9477     -2.1589     -5.2514        8.9727
- Anlyt         3             3.9805     -3.6510      3.8819        6.6515
- Anlyt         4            -3.9323    -12.6966     -4.0564       13.8968
- Anlyt         5             0.3296      5.9709      1.0730        6.0755
- Anlyt         6             2.8838      6.1539      4.3734        8.0817
+ Anlyt         1           -10.2194      6.3984     -0.0254       12.0572
+ Anlyt         2             6.9566     -2.1693     -5.2492        8.9808
+ Anlyt         3             3.9827     -3.6540      3.8816        6.6544
+ Anlyt         4            -3.9330    -12.6962     -4.0559       13.8965
+ Anlyt         5             0.3280      5.9665      1.0736        6.0712
+ Anlyt         6             2.8851      6.1546      4.3753        8.0837
 
  Analytical Lambda Derivatives :             dE/dL        dEV/dL        dEM/dL        dEP/dL
-                                        -34.275253     -0.016713    -33.437657     -0.820883
+                                        -34.277133     -0.016713    -33.437667     -0.822753
 
  Analytical 2nd Lambda Derivatives :       d2E/dL2      d2EV/dL2      d2EM/dL2      d2EP/dL2
                                           0.000000      0.000000      0.000000      0.000000

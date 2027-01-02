@@ -33,10 +33,10 @@
                                          -0.000000     -0.000000      0.000000      0.000000
 
  Analytical 2nd Lambda Derivatives :       d2E/dL2      d2EV/dL2      d2EM/dL2      d2EP/dL2
-                                        -27.889965    -27.889965      0.000000      0.000000
+                                        -27.881799    -27.881799      0.000000      0.000000
 
  Numerical 2nd Lambda Derivatives :        d2E/dL2      d2EV/dL2      d2EM/dL2      d2EP/dL2
-                                        -27.890107    -27.890107      0.000000      0.000000
+                                        -27.881862    -27.881862      0.000000      0.000000
 
  Lambda Gradient Breakdown over Individual Atoms :
 

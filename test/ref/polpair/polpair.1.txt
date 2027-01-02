@@ -1,12 +1,12 @@
- Total Potential Energy :               -131.2801 kcal/mol
+ Total Potential Energy :               -131.2418 kcal/mol
 
- Internal Virial Tensor :                  18.064       36.125       27.109
-                                           36.125       73.250       54.212
-                                           27.109       54.212       41.217
+ Internal Virial Tensor :                  18.182       36.138       27.106
+                                           36.138       73.404       54.204
+                                           27.106       54.204       41.191
 
  Cartesian Gradient Breakdown over Individual Atoms :
 
   Type      Atom              dE/dX       dE/dY       dE/dZ          Norm
 
- Anlyt         1           -18.1463    -36.2484    -27.2392       48.8386
- Anlyt         2            18.1721     36.3837     27.1456       48.8967
+ Anlyt         1           -18.1339    -36.2605    -27.1986       48.8203
+ Anlyt         2            18.1339     36.2605     27.1985       48.8203

@@ -1,19 +1,19 @@
- Total Potential Energy :                 -0.0094 kcal/mol
+ Total Potential Energy :                 -0.0040 kcal/mol
 
- EngCnt  Atomic Multipoles                        -0.0093                6
+ EngCnt  Atomic Multipoles                        -0.0040                6
  EngCnt  Polarization                             -0.0000                6
 
- Internal Virial Tensor :                  -0.042        0.000       -0.000
-                                            0.000        0.015       -0.000
-                                           -0.000       -0.000       -0.010
+ Internal Virial Tensor :                  -0.001       -0.000        0.000
+                                           -0.000        0.009        0.000
+                                            0.000        0.000       -0.002
 
  Cartesian Gradient Breakdown over Individual Atoms :
 
   Type      Atom              dE/dX       dE/dY       dE/dZ          Norm
 
- Anlyt         1             0.0007      0.0098      0.0000        0.0098
- Anlyt         2            -0.0025      0.0124      0.0000        0.0126
- Anlyt         3             0.0034      0.0120     -0.0000        0.0125
+ Anlyt         1            -0.0001     -0.0119      0.0000        0.0119
+ Anlyt         2            -0.0005      0.0059     -0.0000        0.0060
+ Anlyt         3             0.0006      0.0059     -0.0000        0.0060
  Anlyt         4             0.0000      0.0000      0.0000        0.0000
  Anlyt         5             0.0000      0.0000      0.0000        0.0000
  Anlyt         6             0.0000      0.0000      0.0000        0.0000

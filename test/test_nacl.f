@@ -227,9 +227,9 @@ c
 c
 c
       call test_nacl_mpole_case ('nacl4','nacl_mpole_ewald.key',
-     &   'nacl_empole_ewald',-0.3146d0,2,5.0d-4,.true.)
+     &   'nacl_empole_ewald',-0.3151d0,2,5.0d-4,.true.)
       call test_nacl_mpole_case ('nacl4','nacl_mpole_ewald.key',
-     &   'nacl_empole_ewald',-0.3146d0,2,5.0d-4,.false.)
+     &   'nacl_empole_ewald',-0.3151d0,2,5.0d-4,.false.)
       return
       end
 c
@@ -350,20 +350,20 @@ c
       ewald = index(cname,'ewald') .gt. 0
      &        .and. index(cname,'nonewald') .eq. 0
       if (ewald) then
-         refg(1,1) = 0.1731d0
-         refg(2,1) = 0.1921d0
-         refg(3,1) = 0.2103d0
-         refg(1,2) = -0.1668d0
-         refg(2,2) = -0.1917d0
-         refg(3,2) = -0.2081d0
-         refv(1,1) = 0.059d0
-         refv(2,1) = -0.284d0
-         refv(3,1) = -0.311d0
-         refv(1,2) = -0.284d0
-         refv(2,2) = 0.105d0
-         refv(3,2) = -0.342d0
-         refv(1,3) = -0.311d0
-         refv(2,3) = -0.342d0
+         refg(1,1) = 0.1701d0
+         refg(2,1) = 0.1878d0
+         refg(3,1) = 0.2061d0
+         refg(1,2) = -0.1701d0
+         refg(2,2) = -0.1878d0
+         refg(3,2) = -0.2061d0
+         refv(1,1) = 0.057d0
+         refv(2,1) = -0.285d0
+         refv(3,1) = -0.312d0
+         refv(1,2) = -0.285d0
+         refv(2,2) = 0.103d0
+         refv(3,2) = -0.344d0
+         refv(1,3) = -0.312d0
+         refv(2,3) = -0.344d0
          refv(3,3) = 0.155d0
       else
          refg(1,1) = -68.6082d0

@@ -29,41 +29,41 @@
  Main Lambda Value                     0.500
 
  Analytical Lambda Derivatives :             dE/dL        dEV/dL        dEM/dL        dEP/dL
-                                        -62.695636      0.000000    -62.695636      0.000000
+                                        -62.695625      0.000000    -62.695625      0.000000
 
  Numerical Lambda Derivatives :              dE/dL        dEV/dL        dEM/dL        dEP/dL
-                                        -62.695634      0.000000    -62.695634      0.000000
+                                        -62.695623      0.000000    -62.695623      0.000000
 
  Analytical 2nd Lambda Derivatives :       d2E/dL2      d2EV/dL2      d2EM/dL2      d2EP/dL2
-                                       -184.016363      0.000000   -184.016363      0.000000
+                                       -184.016316      0.000000   -184.016316      0.000000
 
  Numerical 2nd Lambda Derivatives :        d2E/dL2      d2EV/dL2      d2EM/dL2      d2EP/dL2
-                                       -184.016350      0.000000   -184.016350      0.000000
+                                       -184.016313      0.000000   -184.016313      0.000000
 
  Lambda Gradient Breakdown over Individual Atoms :
 
   Type      Atom           dFx/dL        dFy/dL        dFz/dL          Norm
 
- Anlyt         1       -11.111539      9.733744    -12.458027     19.323936
- Numer         1       -11.111539      9.733744    -12.458027     19.323936
+ Anlyt         1       -11.111534      9.733748    -12.458017     19.323929
+ Numer         1       -11.111534      9.733748    -12.458017     19.323929
  Anlyt         2        -3.080380      3.465748     -0.709749      4.690831
  Numer         2        -3.080380      3.465748     -0.709749      4.690831
- Anlyt         3        14.112847    -13.153066     13.782770     23.709499
- Numer         3        14.112846    -13.153066     13.782769     23.709498
- Anlyt         4         4.827322      1.373524      4.445355      6.704535
- Numer         4         4.827321      1.373524      4.445355      6.704534
- Anlyt         5        -2.812785     -1.376332     -3.482822      4.683599
- Numer         5        -2.812785     -1.376332     -3.482822      4.683599
- Anlyt         6        -1.935681     -0.043465     -1.577376      2.497371
- Numer         6        -1.935681     -0.043465     -1.577375      2.497371
+ Anlyt         3        14.113032    -13.153234     13.782604     23.709606
+ Numer         3        14.113032    -13.153233     13.782603     23.709605
+ Anlyt         4         4.827366      1.373524      4.445364      6.704573
+ Numer         4         4.827366      1.373524      4.445364      6.704572
+ Anlyt         5        -2.812800     -1.376322     -3.482826      4.683608
+ Numer         5        -2.812800     -1.376322     -3.482826      4.683608
+ Anlyt         6        -1.935683     -0.043465     -1.577376      2.497373
+ Numer         6        -1.935683     -0.043465     -1.577376      2.497373
 
  Total Gradient Norm and RMS Gradient per Atom :
 
- Anlyt      Total Gradient Norm Value               32.104244
- Numer      Total Gradient Norm Value               32.104243
+ Anlyt      Total Gradient Norm Value               32.104328
+ Numer      Total Gradient Norm Value               32.104327
 
- Anlyt      RMS Gradient over All Atoms             13.106503
- Numer      RMS Gradient over All Atoms             13.106503
+ Anlyt      RMS Gradient over All Atoms             13.106537
+ Numer      RMS Gradient over All Atoms             13.106537
 
  Analytical dV/dL :               50.893      -40.590       39.378
                                  -40.590        7.250      -33.713

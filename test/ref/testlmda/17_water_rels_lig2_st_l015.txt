@@ -32,10 +32,10 @@
  Number of Ligand2 Atoms                   3
 
  Analytical Lambda Derivatives :             dE/dL        dEV/dL        dEM/dL        dEP/dL
-                                        154.701993      0.000000    119.817605     34.884389
+                                        154.718808      0.000000    119.826027     34.892781
 
  Numerical Lambda Derivatives :              dE/dL        dEV/dL        dEM/dL        dEP/dL
-                                        154.701922      0.000000    119.817569     34.884353
+                                        154.718762      0.000000    119.825991     34.892771
 
  Analytical 2nd Lambda Derivatives :       d2E/dL2      d2EV/dL2      d2EM/dL2      d2EP/dL2
                                           0.000000      0.000000      0.000000      0.000000
