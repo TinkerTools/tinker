@@ -144,14 +144,15 @@ c
          copt(6) = 0.122d0
       end if
 c
-c     perform dynamic allocation of some local arrays
+c     perform dynamic allocation of some local arrays, where the
+c     extra list entry stays zero to end a list of every atom
 c
-      allocate (list(n))
+      allocate (list(n+1))
 c
 c     set defaults for numbers and lists of polarizable atoms
 c
       nlist = 0
-      do i = 1, n
+      do i = 1, n+1
          list(i) = 0
       end do
 c

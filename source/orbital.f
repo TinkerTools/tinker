@@ -58,14 +58,15 @@ c
       allocate (pnpl(nbond))
       allocate (listpi(n))
 c
-c     perform dynamic allocation of some local arrays
+c     perform dynamic allocation of some local arrays, where the
+c     extra list entry stays zero to end a list of every atom
 c
-      allocate (list(n))
+      allocate (list(n+1))
 c
 c     set the default values for the pisystem variables
 c
       nlist = 0
-      do i = 1, n
+      do i = 1, n+1
          list(i) = 0
       end do
       reorbit = 1

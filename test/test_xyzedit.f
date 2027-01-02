@@ -16,7 +16,8 @@ c     "test_xyzedit" runs each of the XYZEDIT menu options once on a
 c     small AMBER99SB fixture, with answers given as arguments or on
 c     standard input, and compares the edited coordinates against a
 c     reference; options taking answers both ways are run both ways
-c     against one reference; the template and solvent file prompts
+c     against one reference; atoms are also removed and inserted with
+c     a list as long as the system; the template and solvent prompts
 c     must stop after five missing files, ion placement must stop
 c     when too few solvent molecules can be replaced, and a simple
 c     XYZ input missing its last atom line must stop with an error
@@ -39,6 +40,8 @@ c
      &                       '/dev/null','ala','m03.xyz')
       call test_xyzedit_run ('test_xyzedit_m04','ala.xyz 4',
      &                       'm04.in','ala','m04.xyz')
+      call test_xyzedit_run ('test_xyzedit_m04_full','six.xyz 4',
+     &                       'full.in','six','m04full.xyz')
       call test_xyzedit_run ('test_xyzedit_m05','ala.xyz 5',
      &                       'm05.in','ala','m05.xyz')
       call test_xyzedit_run ('test_xyzedit_m06',
@@ -48,6 +51,8 @@ c
      &                       'm07.in','ala','m07.xyz')
       call test_xyzedit_run ('test_xyzedit_m07_range','ala.xyz 7',
      &                       'm07range.in','ala','m07.xyz')
+      call test_xyzedit_run ('test_xyzedit_m07_full','six.xyz 7',
+     &                       'full.in','six','m07full.xyz')
       call test_xyzedit_run ('test_xyzedit_m08','ala.xyz 8',
      &                       'm08.in','ala','m08.xyz')
       call test_xyzedit_run ('test_xyzedit_m08_args',

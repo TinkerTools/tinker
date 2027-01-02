@@ -239,12 +239,13 @@ c
          end if
       end if
 c
-c     remove a specified list of individual atoms
+c     remove a specified list of individual atoms, where the extra
+c     list entry stays zero to end a list as long as the system
 c
       if (mode .eq. 4) then
-         allocate (list(n))
+         allocate (list(n+1))
          nlist = 0
-         do i = 1, n
+         do i = 1, n+1
             list(i) = 0
          end do
          write (iout,110)
@@ -295,9 +296,9 @@ c
 c     remove atoms with any of a specified list of atom types
 c
       if (mode .eq. 5) then
-         allocate (list(n))
+         allocate (list(n+1))
          nlist = 0
-         do i = 1, n
+         do i = 1, n+1
             list(i) = 0
          end do
          write (iout,140)
@@ -405,9 +406,9 @@ c
 c     insert a specified list of individual atoms
 c
       if (mode .eq. 7) then
-         allocate (list(n))
+         allocate (list(n+1))
          nlist = 0
-         do i = 1, n
+         do i = 1, n+1
             list(i) = 0
          end do
          write (iout,190)
